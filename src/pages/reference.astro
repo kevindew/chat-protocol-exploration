@@ -1,13 +1,35 @@
 ---
+import { loadSpec } from '../lib/spec.ts';
+import { apiVersions } from '../lib/versions.ts';
+
+// Newest first, so Scalar's version menu reads like a changelog.
+const sources = apiVersions(loadSpec())
+  .toReversed()
+  .map(({ version, status, default: isDefault }) => ({
+    title: `${version} (${isDefault ? 'default' : status})`,
+    slug: version,
+    url: `/openapi/${version}.yaml`,
+    default: isDefault,
+  }));
 ---
+
 <html lang="en">
-  <head><meta charset="utf-8" /><title>Reference</title></head>
+  <head>
+    <meta charset="utf-8" />
+    <title>Reference</title>
+  </head>
   <body>
-    <div id="reference"></div>
+    <div id="reference" data-sources={JSON.stringify(sources)}></div>
     <script>
       import { createApiReference } from '@scalar/api-reference';
       import '@scalar/api-reference/style.css';
-      createApiReference('#reference', { url: '/openapi.scalar.yaml', withDefaultFonts: false, telemetry: false });
+
+      const element = document.getElementById('reference')!;
+      createApiReference(element, {
+        sources: JSON.parse(element.dataset.sources ?? '[]'),
+        withDefaultFonts: false,
+        telemetry: false,
+      });
     </script>
   </body>
 </html>

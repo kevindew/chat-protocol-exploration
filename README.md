@@ -21,16 +21,17 @@ Then open <http://localhost:4321>.
 
 The API is versioned by date, with a `chat-api-version` header. The
 document describes every version: anything a version added is marked
-`x-since-version`, and `src/lib/versions.mjs` derives each version's own
+`x-since-version`, and `src/lib/versions.ts` derives each version's own
 document by leaving out what came later.
 
 ## Checking the document
 
 ```bash
-pnpm test
+pnpm check
 ```
 
-This lints the document with Redocly and checks every example against its
+This checks formatting, lints the code, type checks it and runs the unit
+tests. It also lints the document with Redocly and checks every example against its
 schema, including the Server-Sent Event streams, which Redocly doesn't check.
 It checks the examples in each version's document too, so an example can't
 use something its version doesn't have.
