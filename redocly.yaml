@@ -5,3 +5,6 @@ rules:
   operation-2xx-response: off
   # The first server is the mock API, which runs locally on purpose.
   no-server-example.com: off
+  # A user message's oneOf says which one of its own properties it has. The
+  # rule looks for each required property in the oneOf's branches alone.
+  no-required-schema-properties-undefined: off
