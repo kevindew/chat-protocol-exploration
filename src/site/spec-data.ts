@@ -3,7 +3,6 @@
 import { marked } from 'marked';
 import type { StreamEvent } from '../lib/api-types.ts';
 import { parseEventStream } from '../lib/event-stream.ts';
-import { parseMediaType } from '../lib/media-types.ts';
 import { loadSpec } from '../lib/spec.ts';
 import { apiVersions, defaultVersion, lookup } from '../lib/versions.ts';
 
@@ -14,31 +13,10 @@ type RawExample = {
   dataValue?: unknown;
   serializedValue?: string;
 };
-type RawMediaType = { examples?: Record<string, RawExample | Ref> };
-type RawResponse = {
-  summary?: string;
-  description?: string;
-  headers?: Record<string, unknown>;
-  content?: Record<string, RawMediaType | Ref>;
-};
 type RawOperation = {
   operationId: string;
   summary: string;
-  description?: string;
   tags?: string[];
-  requestBody?: { content?: Record<string, RawMediaType | Ref> };
-  responses: Record<string, RawResponse | Ref>;
-};
-
-export type Example = {
-  name: string;
-  summary: string;
-  description?: string;
-  /** The version the example's media type is for, if it's for one. */
-  version?: string;
-  contentType: string;
-  dataValue?: unknown;
-  serializedValue?: string;
 };
 
 export type Operation = {
@@ -46,16 +24,7 @@ export type Operation = {
   method: string;
   path: string;
   summary: string;
-  description?: string;
   tags: string[];
-  requestExamples: Example[];
-  responses: {
-    status: string;
-    summary?: string;
-    description?: string;
-    headers: string[];
-    examples: Example[];
-  }[];
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'query'];
@@ -71,24 +40,6 @@ const resolve = <T>(node: T | Ref): T =>
 
 export const markdown = (text = '') => marked.parse(text, { async: false });
 
-const examplesOf = (content: Record<string, RawMediaType | Ref> = {}) =>
-  Object.entries(content).flatMap(([contentType, mediaType]) =>
-    Object.entries(resolve(mediaType).examples ?? {}).map(
-      ([name, exampleOrRef]): Example => {
-        const example = resolve(exampleOrRef);
-        return {
-          name,
-          summary: example.summary ?? name,
-          description: example.description,
-          version: parseMediaType(contentType).params.version,
-          contentType,
-          dataValue: example.dataValue,
-          serializedValue: example.serializedValue,
-        };
-      },
-    ),
-  );
-
 export function operations(): Operation[] {
   const paths = spec.paths as Record<string, Record<string, RawOperation>>;
   return Object.entries(paths).flatMap(([path, pathItem]) =>
@@ -99,21 +50,7 @@ export function operations(): Operation[] {
         method: method.toUpperCase(),
         path,
         summary: operation.summary,
-        description: operation.description,
         tags: operation.tags ?? [],
-        requestExamples: examplesOf(operation.requestBody?.content),
-        responses: Object.entries(operation.responses).map(
-          ([status, responseOrRef]) => {
-            const response = resolve(responseOrRef);
-            return {
-              status,
-              summary: response.summary,
-              description: response.description,
-              headers: Object.keys(response.headers ?? {}),
-              examples: examplesOf(response.content),
-            };
-          },
-        ),
       };
     }),
   );
