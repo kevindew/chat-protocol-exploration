@@ -2,7 +2,7 @@ openapi: 3.2.0
 $self: https://chat-protocol-exploration.example/openapi.yaml
 info:
   title: Chat API
-  version: 0.1.0
+  version: "2027-03-01"
   summary: Converse with the chat agent on behalf of an end user, without AG-UI.
   description: |
     An exploration of the Chat API with the AG-UI protocol taken out.
@@ -22,9 +22,34 @@ info:
     The server assigns every id. The end user is identified by the
     `end-user-id` header on every request, and the client by its OAuth 2.0
     access token.
+
+    ## Versions
+
+    The API is versioned by date. A client sends the version it was built
+    for in the `chat-api-version` header, and gets requests and responses
+    in that version's shape for as long as the version is supported, even
+    after newer versions are released. Without the header, the API uses
+    the default version, `2026-12-12`.
+
+    | Version | Status | What it adds |
+    | --- | --- | --- |
+    | `2026-12-12` | Current, default | Text messages, with Markdown replies. |
+    | `2027-03-01` | Proposed | Components on assistant messages, such as a question with options, and messages that respond to them. |
+
+    Everything this document describes that a version added is marked with
+    `x-since-version`.
   license:
     name: MIT
     identifier: MIT
+x-api-versions:
+  - version: "2026-12-12"
+    status: current
+    default: true
+    summary: Text messages, with Markdown replies.
+  - version: "2027-03-01"
+    status: proposed
+    default: false
+    summary: Components on assistant messages, and messages that respond to them.
 servers:
   - name: mock
     url: /
@@ -77,6 +102,7 @@ paths:
         Without a `message`, the response is the new, empty conversation as
         JSON.
       parameters:
+        - $ref: "#/components/parameters/ApiVersion"
         - $ref: "#/components/parameters/EndUserId"
       requestBody:
         required: false
@@ -100,6 +126,8 @@ paths:
             The conversation was created. With a `message` in the request the
             body is the reply stream; without one it is the conversation.
           headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
             Location:
               $ref: "#/components/headers/ConversationLocation"
           content:
@@ -132,13 +160,19 @@ paths:
 
         This is a fixed path, so it takes precedence over
         `/v1/conversations/{conversationId}`.
+
+        Clients send `chat-api-version` again when they follow the redirect,
+        as with any request: the version is never part of a URL.
       parameters:
+        - $ref: "#/components/parameters/ApiVersion"
         - $ref: "#/components/parameters/EndUserId"
       responses:
         "303":
           summary: See the latest conversation
           description: The end user's latest conversation is at `Location`.
           headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
             Location:
               $ref: "#/components/headers/ConversationLocation"
         "401":
@@ -146,6 +180,9 @@ paths:
         "404":
           summary: No conversations
           description: The end user has no conversations, or they have all expired.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             application/json:
               schema:
@@ -162,6 +199,7 @@ paths:
           $ref: "#/components/responses/InternalError"
   /v1/conversations/{conversationId}:
     parameters:
+      - $ref: "#/components/parameters/ApiVersion"
       - $ref: "#/components/parameters/EndUserId"
       - $ref: "#/components/parameters/ConversationId"
     get:
@@ -172,6 +210,11 @@ paths:
         "200":
           summary: The conversation
           description: The conversation, without its messages.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
+            Vary:
+              $ref: "#/components/headers/VaryApiVersion"
           content:
             application/json:
               schema:
@@ -200,6 +243,7 @@ paths:
           $ref: "#/components/responses/InternalError"
   /v1/conversations/{conversationId}/messages:
     parameters:
+      - $ref: "#/components/parameters/ApiVersion"
       - $ref: "#/components/parameters/EndUserId"
       - $ref: "#/components/parameters/ConversationId"
     get:
@@ -213,12 +257,20 @@ paths:
         a client shows when it reopens a conversation. Follow
         `earlierMessagesUrl` to load older ones as the user scrolls up, and
         `laterMessagesUrl` to come back down.
+
+        Messages are given in the requested version's shape, whichever
+        version the client used when they were sent.
       parameters:
         - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           summary: A page of messages
           description: A page of messages, oldest first.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
+            Vary:
+              $ref: "#/components/headers/VaryApiVersion"
           content:
             application/json:
               schema:
@@ -227,23 +279,11 @@ paths:
                 firstExchange:
                   $ref: "#/components/examples/MessagesPage"
                 withFeedback:
-                  summary: After the user gave feedback
-                  dataValue:
-                    messages:
-                      - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
-                        role: user
-                        content: Tell me about Statutory Sick Pay
-                        createdAt: "2026-12-12T10:15:02.114Z"
-                      - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
-                        role: assistant
-                        content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
-                        createdAt: "2026-12-12T10:15:03.902Z"
-                        feedback:
-                          reaction: positive
-                          createdAt: "2026-12-12T10:16:40.531Z"
-                        feedbackUrl: null
-                    earlierMessagesUrl: null
-                    laterMessagesUrl: null
+                  $ref: "#/components/examples/MessagesPageWithFeedback"
+                withComponent:
+                  $ref: "#/components/examples/MessagesPageWithComponent"
+                withComponentAsText:
+                  $ref: "#/components/examples/MessagesPageWithComponentAsText"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -262,6 +302,9 @@ paths:
         Adds the end user's message to the conversation and streams the
         assistant's reply as Server-Sent Events.
 
+        The message is text the end user typed or, from `2027-03-01`, a
+        response to a component on the latest assistant message.
+
         A conversation replies to one message at a time. Adding a message
         while a reply is still streaming returns `409`.
       requestBody:
@@ -272,13 +315,23 @@ paths:
               $ref: "#/components/schemas/NewUserMessage"
             examples:
               followUp:
-                summary: A follow-up question
+                summary: A text message
                 dataValue:
                   content: How do I claim it?
+              followUpWithType:
+                summary: A text message, with its type
+                dataValue:
+                  type: text
+                  content: How do I claim it?
+              componentResponse:
+                $ref: "#/components/examples/ComponentResponseInput"
       responses:
         "200":
           summary: The reply stream
           description: The assistant's reply, as a stream of events.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             text/event-stream:
               $ref: "#/components/mediaTypes/ReplyStream"
@@ -287,16 +340,28 @@ paths:
         "404":
           $ref: "#/components/responses/ConversationNotFound"
         "409":
-          summary: Reply in progress
-          description: The conversation is still replying to an earlier message.
+          summary: Conflict
+          description: |
+            The conversation is still replying to an earlier message, or the
+            message responds to a component that can't be responded to: it
+            already has a response, or it's no longer on the latest message.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
               examples:
                 replyInProgress:
+                  summary: A reply is in progress
                   dataValue:
                     error: The conversation is already replying to a message
+                componentClosed:
+                  summary: The component can't be responded to
+                  x-since-version: "2027-03-01"
+                  dataValue:
+                    error: The component can no longer be responded to
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
@@ -307,6 +372,7 @@ paths:
           $ref: "#/components/responses/InternalError"
   /v1/conversations/{conversationId}/messages/{messageId}/feedback:
     parameters:
+      - $ref: "#/components/parameters/ApiVersion"
       - $ref: "#/components/parameters/EndUserId"
       - $ref: "#/components/parameters/ConversationId"
       - $ref: "#/components/parameters/MessageId"
@@ -339,6 +405,9 @@ paths:
         "201":
           summary: Feedback recorded
           description: The reaction was recorded.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             application/json:
               schema:
@@ -355,6 +424,9 @@ paths:
           description: |
             The conversation isn't the end user's, or the message isn't in it,
             has expired, or is a user message.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             application/json:
               schema:
@@ -366,6 +438,9 @@ paths:
         "409":
           summary: Already reacted
           description: The message already has a reaction.
+          headers:
+            chat-api-version:
+              $ref: "#/components/headers/ApiVersion"
           content:
             application/json:
               schema:
@@ -384,6 +459,19 @@ paths:
           $ref: "#/components/responses/InternalError"
 components:
   parameters:
+    ApiVersion:
+      in: header
+      name: chat-api-version
+      required: false
+      description: |
+        The version of the API the client was built for, as a date. The
+        request is read, and the response given, in that version's shape.
+
+        Without this header the API uses the default version, `2026-12-12`.
+        A version that isn't supported returns `422`.
+      schema:
+        $ref: "#/components/schemas/ApiVersion"
+      example: "2026-12-12"
     EndUserId:
       in: header
       name: end-user-id
@@ -422,6 +510,18 @@ components:
         type: string
         contentEncoding: base64url
   headers:
+    ApiVersion:
+      description: The version the request was handled with, including when it is the default.
+      required: true
+      schema:
+        $ref: "#/components/schemas/ApiVersion"
+      example: "2026-12-12"
+    VaryApiVersion:
+      description: The response depends on the `chat-api-version` header, so caches must key on it.
+      required: true
+      schema:
+        type: string
+        const: chat-api-version
     ConversationLocation:
       description: The path of the conversation.
       required: true
@@ -435,6 +535,12 @@ components:
       examples:
         reply:
           $ref: "#/components/examples/ReplyStream"
+        withComponent:
+          $ref: "#/components/examples/ComponentReplyStream"
+        withComponentAsText:
+          $ref: "#/components/examples/ComponentAsTextReplyStream"
+        componentResponse:
+          $ref: "#/components/examples/ComponentResponseReplyStream"
         failed:
           $ref: "#/components/examples/FailedReplyStream"
     ReplyStreamWithConversation:
@@ -444,23 +550,72 @@ components:
         reply:
           $ref: "#/components/examples/NewConversationReplyStream"
   schemas:
+    ApiVersion:
+      type: string
+      description: A version of the API, named by the date it was released.
+      enum: ["2026-12-12", "2027-03-01"]
+      default: "2026-12-12"
     CreateConversation:
       type: object
       description: The conversation to start.
       properties:
         message:
-          $ref: "#/components/schemas/NewUserMessage"
+          $ref: "#/components/schemas/TextMessageInput"
       additionalProperties: false
     NewUserMessage:
+      description: |
+        A message from the end user. `type` says what kind of message it is,
+        and is `text` when left out, so `{"content": "..."}` is a text
+        message.
+
+        Kinds of message can be added in new versions. A kind a version
+        doesn't support returns `422`.
+      oneOf:
+        - $ref: "#/components/schemas/TextMessageInput"
+        - $ref: "#/components/schemas/ComponentResponseInput"
+      discriminator:
+        propertyName: type
+        mapping:
+          text: "#/components/schemas/TextMessageInput"
+          component_response: "#/components/schemas/ComponentResponseInput"
+        defaultMapping: "#/components/schemas/TextMessageInput"
+    TextMessageInput:
       type: object
-      description: A message from the end user.
+      description: Text the end user typed.
       properties:
+        type:
+          type: string
+          const: text
+          description: Optional, as text is the default kind of message.
         content:
           type: string
           minLength: 1
           maxLength: 2000
           description: What the end user said, as plain text.
       required: [content]
+      additionalProperties: false
+    ComponentResponseInput:
+      type: object
+      x-since-version: "2027-03-01"
+      description: |
+        The end user's response to a component on the latest assistant
+        message, such as the option they chose. The agent sees it as the end
+        user's next turn, and the message's `content` is set to a text
+        version of it.
+      properties:
+        type:
+          type: string
+          const: component_response
+        messageId:
+          type: string
+          format: uuid
+          description: The assistant message the component is on.
+        componentId:
+          type: string
+          description: The component's `id`.
+        response:
+          $ref: "#/components/schemas/ComponentResponse"
+      required: [type, messageId, componentId, response]
       additionalProperties: false
     Conversation:
       type: object
@@ -528,10 +683,27 @@ components:
           const: user
         content:
           type: string
-          description: What the end user said, as plain text.
+          description: |
+            What the end user said, as plain text. For a response to a
+            component, a text version of the response, such as the label of
+            the option chosen.
         createdAt:
           type: string
           format: date-time
+        componentResponse:
+          x-since-version: "2027-03-01"
+          description: The component the message responds to, and the response. Only on responses to components.
+          type: object
+          properties:
+            messageId:
+              type: string
+              format: uuid
+            componentId:
+              type: string
+            response:
+              $ref: "#/components/schemas/ComponentResponse"
+          required: [messageId, componentId, response]
+          additionalProperties: false
       required: [id, role, content, createdAt]
       additionalProperties: false
     AssistantMessage:
@@ -547,7 +719,23 @@ components:
         content:
           type: string
           contentMediaType: text/markdown
-          description: The reply, as Markdown.
+          description: |
+            The reply, as Markdown.
+
+            In versions before `2027-03-01`, which can't show components, the
+            reply's components are written out here as text instead, so the
+            end user can answer in words.
+        components:
+          x-since-version: "2027-03-01"
+          type: array
+          description: |
+            Interactive components to show after the reply's content, such as
+            a question with options. Left out when the reply has none.
+
+            Only components on the conversation's latest assistant message
+            can be responded to.
+          items:
+            $ref: "#/components/schemas/Component"
         createdAt:
           type: string
           format: date-time
@@ -575,6 +763,166 @@ components:
           type: string
           format: date-time
       required: [id, role, createdAt]
+      additionalProperties: false
+    Component:
+      x-since-version: "2027-03-01"
+      description: |
+        An interactive part of an assistant message, which the end user
+        responds to by adding a `component_response` message.
+
+        Kinds of component can be added in new versions. A client is only
+        sent the kinds its version supports.
+      oneOf:
+        - $ref: "#/components/schemas/SingleSelectComponent"
+        - $ref: "#/components/schemas/MultipleSelectComponent"
+        - $ref: "#/components/schemas/ConfirmationComponent"
+      discriminator:
+        propertyName: type
+        mapping:
+          single_select: "#/components/schemas/SingleSelectComponent"
+          multiple_select: "#/components/schemas/MultipleSelectComponent"
+          confirmation: "#/components/schemas/ConfirmationComponent"
+    SingleSelectComponent:
+      x-since-version: "2027-03-01"
+      type: object
+      description: A question the end user answers by choosing one option.
+      properties:
+        id:
+          type: string
+          description: Unique within the message.
+        type:
+          type: string
+          const: single_select
+        prompt:
+          type: string
+        options:
+          type: array
+          minItems: 2
+          items:
+            $ref: "#/components/schemas/Option"
+        response:
+          description: The end user's response, or `null` if they haven't responded.
+          oneOf:
+            - $ref: "#/components/schemas/SingleSelectResponse"
+            - type: "null"
+      required: [id, type, prompt, options, response]
+      additionalProperties: false
+    MultipleSelectComponent:
+      x-since-version: "2027-03-01"
+      type: object
+      description: A question the end user answers by choosing any of the options.
+      properties:
+        id:
+          type: string
+          description: Unique within the message.
+        type:
+          type: string
+          const: multiple_select
+        prompt:
+          type: string
+        options:
+          type: array
+          minItems: 2
+          items:
+            $ref: "#/components/schemas/Option"
+        response:
+          description: The end user's response, or `null` if they haven't responded.
+          oneOf:
+            - $ref: "#/components/schemas/MultipleSelectResponse"
+            - type: "null"
+      required: [id, type, prompt, options, response]
+      additionalProperties: false
+    ConfirmationComponent:
+      x-since-version: "2027-03-01"
+      type: object
+      description: |
+        Asks the end user to confirm before the agent goes on, such as before
+        it acts for them: the human in the loop.
+      properties:
+        id:
+          type: string
+          description: Unique within the message.
+        type:
+          type: string
+          const: confirmation
+        prompt:
+          type: string
+        confirmLabel:
+          type: string
+        declineLabel:
+          type: string
+        response:
+          description: The end user's response, or `null` if they haven't responded.
+          oneOf:
+            - $ref: "#/components/schemas/ConfirmationResponse"
+            - type: "null"
+      required: [id, type, prompt, confirmLabel, declineLabel, response]
+      additionalProperties: false
+    Option:
+      x-since-version: "2027-03-01"
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique within the component.
+        label:
+          type: string
+        hint:
+          type: string
+        exclusive:
+          type: boolean
+          description: In a multiple select, choosing this option clears the others, as with "None of these".
+      required: [id, label]
+      additionalProperties: false
+    ComponentResponse:
+      x-since-version: "2027-03-01"
+      description: A response to a component. Its `type` is the component's `type`.
+      oneOf:
+        - $ref: "#/components/schemas/SingleSelectResponse"
+        - $ref: "#/components/schemas/MultipleSelectResponse"
+        - $ref: "#/components/schemas/ConfirmationResponse"
+      discriminator:
+        propertyName: type
+        mapping:
+          single_select: "#/components/schemas/SingleSelectResponse"
+          multiple_select: "#/components/schemas/MultipleSelectResponse"
+          confirmation: "#/components/schemas/ConfirmationResponse"
+    SingleSelectResponse:
+      x-since-version: "2027-03-01"
+      type: object
+      properties:
+        type:
+          type: string
+          const: single_select
+        optionId:
+          type: string
+      required: [type, optionId]
+      additionalProperties: false
+    MultipleSelectResponse:
+      x-since-version: "2027-03-01"
+      type: object
+      properties:
+        type:
+          type: string
+          const: multiple_select
+        optionIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+      required: [type, optionIds]
+      additionalProperties: false
+    ConfirmationResponse:
+      x-since-version: "2027-03-01"
+      type: object
+      properties:
+        type:
+          type: string
+          const: confirmation
+        confirmed:
+          type: boolean
+      required: [type, confirmed]
       additionalProperties: false
     NewFeedback:
       type: object
@@ -605,7 +953,8 @@ components:
         A stream opens with `conversation.created` (only when starting a
         conversation), then `user_message.received` and
         `assistant_message.started`. It carries the reply's Markdown in
-        `assistant_message.delta` events and ends with exactly one of
+        `assistant_message.delta` events, then any components in
+        `assistant_message.component` events, and ends with exactly one of
         `assistant_message.completed` or `error`.
 
         Clients should ignore events with an `event` they don't recognise, so
@@ -623,6 +972,7 @@ components:
         - $ref: "#/components/schemas/UserMessageReceivedEvent"
         - $ref: "#/components/schemas/AssistantMessageStartedEvent"
         - $ref: "#/components/schemas/AssistantMessageDeltaEvent"
+        - $ref: "#/components/schemas/AssistantMessageComponentEvent"
         - $ref: "#/components/schemas/AssistantMessageCompletedEvent"
         - $ref: "#/components/schemas/ErrorEvent"
     ConversationCreatedEvent:
@@ -692,6 +1042,26 @@ components:
                 type: string
                 minLength: 1
             required: [messageId, delta]
+            additionalProperties: false
+    AssistantMessageComponentEvent:
+      x-since-version: "2027-03-01"
+      description: A component for the reply, to show after its content.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: assistant_message.component
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              messageId:
+                type: string
+                format: uuid
+              component:
+                $ref: "#/components/schemas/Component"
+            required: [messageId, component]
             additionalProperties: false
     AssistantMessageCompletedEvent:
       description: |
@@ -769,7 +1139,8 @@ components:
       summary: Unauthorized
       description: |
         The access token is missing, invalid, expired or lacks the
-        `chat-api/invoke` scope. Returned by API Gateway.
+        `chat-api/invoke` scope. Returned by API Gateway, before the version
+        is read.
       content:
         application/json:
           schema:
@@ -781,6 +1152,9 @@ components:
     UnsupportedMediaType:
       summary: Unsupported media type
       description: The request body is not `application/json`.
+      headers:
+        chat-api-version:
+          $ref: "#/components/headers/ApiVersion"
       content:
         application/json:
           schema:
@@ -792,8 +1166,10 @@ components:
     InvalidBody:
       summary: Invalid request
       description: |
-        A header or the body failed validation. A body that isn't valid JSON
-        gets an error without `details`.
+        A header or the body failed validation, including a
+        `chat-api-version` that isn't supported or a kind of message the
+        version doesn't support. A body that isn't valid JSON gets an error
+        without `details`.
       content:
         application/json:
           schema:
@@ -810,19 +1186,32 @@ components:
                   fieldErrors:
                     content:
                       - content must not be empty
+            typeNotInVersion:
+              summary: A kind of message the version doesn't support
+              x-since-version: "2027-03-01"
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    type:
+                      - type component_response needs chat-api-version 2027-03-01 or later
+            unsupportedVersion:
+              $ref: "#/components/examples/UnsupportedVersion"
             notJson:
               summary: A body that isn't JSON
               dataValue:
                 error: Request body must be valid JSON
     InvalidParameters:
       summary: Invalid parameters
-      description: A header or parameter failed validation.
+      description: A header or parameter failed validation, including a `chat-api-version` that isn't supported.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ValidationError"
           examples:
             badEndUserId:
+              summary: An end user id that isn't a UUID
               dataValue:
                 error: Invalid request
                 details:
@@ -830,9 +1219,14 @@ components:
                   fieldErrors:
                     end-user-id:
                       - end-user-id must be a valid UUID
+            unsupportedVersion:
+              $ref: "#/components/examples/UnsupportedVersion"
     ConversationNotFound:
       summary: Conversation not found
       description: The conversation doesn't exist for this end user, or has expired.
+      headers:
+        chat-api-version:
+          $ref: "#/components/headers/ApiVersion"
       content:
         application/json:
           schema:
@@ -843,7 +1237,7 @@ components:
                 error: Conversation not found
     TooManyRequests:
       summary: Too many requests
-      description: A rate limit was exceeded. Returned by WAF or API Gateway.
+      description: A rate limit was exceeded. Returned by WAF or API Gateway, before the version is read.
       content:
         application/json:
           schema:
@@ -864,6 +1258,15 @@ components:
               dataValue:
                 error: Internal server error
   examples:
+    UnsupportedVersion:
+      summary: A version that isn't supported
+      dataValue:
+        error: Invalid request
+        details:
+          formErrors: []
+          fieldErrors:
+            chat-api-version:
+              - chat-api-version must be one of 2026-12-12, 2027-03-01
     EmptyConversation:
       summary: A conversation with no messages yet
       dataValue:
@@ -882,6 +1285,16 @@ components:
         expiresAt: "2027-12-12T10:15:03.902Z"
         replyInProgress: false
         messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+    ComponentResponseInput:
+      summary: A response to a component
+      x-since-version: "2027-03-01"
+      dataValue:
+        type: component_response
+        messageId: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
+        componentId: employment-status
+        response:
+          type: single_select
+          optionId: employed
     MessagesPage:
       summary: A conversation's first exchange
       dataValue:
@@ -896,6 +1309,102 @@ components:
             createdAt: "2026-12-12T10:15:03.902Z"
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
+        earlierMessagesUrl: null
+        laterMessagesUrl: null
+    MessagesPageWithFeedback:
+      summary: After the user gave feedback
+      dataValue:
+        messages:
+          - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
+            role: user
+            content: Tell me about Statutory Sick Pay
+            createdAt: "2026-12-12T10:15:02.114Z"
+          - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
+            role: assistant
+            content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            createdAt: "2026-12-12T10:15:03.902Z"
+            feedback:
+              reaction: positive
+              createdAt: "2026-12-12T10:16:40.531Z"
+            feedbackUrl: null
+        earlierMessagesUrl: null
+        laterMessagesUrl: null
+    MessagesPageWithComponent:
+      summary: A question, answered with a component
+      description: The same messages as a `2027-03-01` client sees them.
+      x-since-version: "2027-03-01"
+      dataValue:
+        messages:
+          - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
+            role: user
+            content: Can I get Statutory Sick Pay?
+            createdAt: "2026-12-12T11:02:10.020Z"
+          - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
+            role: assistant
+            content: It depends on how you work.
+            components:
+              - id: employment-status
+                type: single_select
+                prompt: Which of these describes you?
+                options:
+                  - id: employed
+                    label: Employed
+                  - id: self-employed
+                    label: Self-employed
+                  - id: not-working
+                    label: Not working
+                response:
+                  type: single_select
+                  optionId: employed
+            createdAt: "2026-12-12T11:02:11.480Z"
+            feedback: null
+            feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
+          - id: 9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91
+            role: user
+            content: Employed
+            componentResponse:
+              messageId: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
+              componentId: employment-status
+              response:
+                type: single_select
+                optionId: employed
+            createdAt: "2026-12-12T11:02:19.733Z"
+          - id: a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53
+            role: assistant
+            content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+            createdAt: "2026-12-12T11:02:20.905Z"
+            feedback: null
+            feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
+        earlierMessagesUrl: null
+        laterMessagesUrl: null
+    MessagesPageWithComponentAsText:
+      summary: A question, answered with a component, as text
+      description: |
+        The same messages as a `2026-12-12` client sees them: the component
+        is written into the assistant message's content, and the response is
+        the text of the option chosen.
+      dataValue:
+        messages:
+          - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
+            role: user
+            content: Can I get Statutory Sick Pay?
+            createdAt: "2026-12-12T11:02:10.020Z"
+          - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
+            role: assistant
+            content: "It depends on how you work.\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
+            createdAt: "2026-12-12T11:02:11.480Z"
+            feedback: null
+            feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
+          - id: 9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91
+            role: user
+            content: Employed
+            createdAt: "2026-12-12T11:02:19.733Z"
+          - id: a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53
+            role: assistant
+            content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+            createdAt: "2026-12-12T11:02:20.905Z"
+            feedback: null
+            feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
         earlierMessagesUrl: null
         laterMessagesUrl: null
     NewConversationReplyStream:
@@ -939,6 +1448,67 @@ components:
 
         event: assistant_message.completed
         data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","content":"Tell your employer you're sick by their deadline, or within 7 days if they don't have one.","createdAt":"2026-12-12T10:17:22.340Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}}
+
+    ComponentReplyStream:
+      summary: A reply with a component
+      description: Asking which option applies, as a `2027-03-01` client is sent it.
+      x-since-version: "2027-03-01"
+      serializedValue: |+
+        event: user_message.received
+        data: {"message":{"id":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","role":"user","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","createdAt":"2026-12-12T11:02:11.480Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
+
+        event: assistant_message.component
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","component":{"id":"employment-status","type":"single_select","prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"self-employed","label":"Self-employed"},{"id":"not-working","label":"Not working"}],"response":null}}
+
+        event: assistant_message.completed
+        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","content":"It depends on how you work.","components":[{"id":"employment-status","type":"single_select","prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"self-employed","label":"Self-employed"},{"id":"not-working","label":"Not working"}],"response":null}],"createdAt":"2026-12-12T11:02:11.480Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}}
+
+    ComponentAsTextReplyStream:
+      summary: A reply with a component, as text
+      description: |
+        The same reply as a `2026-12-12` client is sent it. That version
+        can't show components, so the question is written into the reply's
+        Markdown and the end user answers in words.
+      serializedValue: |+
+        event: user_message.received
+        data: {"message":{"id":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","role":"user","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","createdAt":"2026-12-12T11:02:11.480Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
+
+        event: assistant_message.delta
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working"}
+
+        event: assistant_message.completed
+        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","content":"It depends on how you work.\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working","createdAt":"2026-12-12T11:02:11.480Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}}
+
+    ComponentResponseReplyStream:
+      summary: Replying to a component response
+      x-since-version: "2027-03-01"
+      serializedValue: |+
+        event: user_message.received
+        data: {"message":{"id":"9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91","role":"user","content":"Employed","componentResponse":{"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"employment-status","response":{"type":"single_select","optionId":"employed"}},"createdAt":"2026-12-12T11:02:19.733Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","role":"assistant","createdAt":"2026-12-12T11:02:20.905Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"As an employee, you could get Statutory Sick Pay "}
+
+        event: assistant_message.delta
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"from your employer if you're too ill to work."}
+
+        event: assistant_message.completed
+        data: {"message":{"id":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","role":"assistant","content":"As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.","createdAt":"2026-12-12T11:02:20.905Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback"}}
 
     FailedReplyStream:
       summary: A reply that fails part way

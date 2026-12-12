@@ -1,0 +1,8 @@
+# Problems Redocly reports that aren't problems in the document.
+openapi/chat-api.yaml:
+  # A text message without a `type`. NewUserMessage's discriminator has an
+  # OpenAPI 3.2 `defaultMapping` to TextMessageInput for exactly this case,
+  # but Redocly doesn't apply defaultMapping yet. scripts/check-examples
+  # checks this example.
+  no-invalid-media-type-examples:
+    - '#/paths/~1v1~1conversations~1{conversationId}~1messages/post/requestBody/content/application~1json/examples/followUp/dataValue'
