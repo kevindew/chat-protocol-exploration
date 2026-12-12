@@ -25,4 +25,9 @@ export const concepts = [
     title: 'Messages from the end user',
     text: 'Text today, and responses to questions and other components next.',
   },
+  {
+    href: '/concepts/from-ag-ui/',
+    title: 'From AG-UI to this API',
+    text: 'Where the design started, what it kept and what it changed.',
+  },
 ];

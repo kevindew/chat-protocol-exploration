@@ -1,0 +1,242 @@
+---
+import StateNotice from '../../components/StateNotice.astro';
+import Page from '../../layouts/Page.astro';
+
+// What each AG-UI idea became in this API.
+const mapping: { agui: string[]; here: string[]; note: string }[] = [
+  {
+    agui: ['threadId'],
+    here: ['conversation'],
+    note: 'Held by the API, which stores its messages.',
+  },
+  {
+    agui: ['RunAgentInput.messages'],
+    here: ['POST …/messages'],
+    note: 'The client sends only the new message, not the whole history.',
+  },
+  {
+    agui: ['MESSAGES_SNAPSHOT'],
+    here: ['GET …/messages'],
+    note: 'A client reads the history from the API, a page at a time.',
+  },
+  {
+    agui: ['RUN_STARTED', 'RUN_FINISHED', 'RUN_ERROR'],
+    here: ['invokeStarted', 'invokeSucceeded', 'invokeFailed'],
+    note: 'Named for an AgentCore invocation. Nothing is stored if it fails.',
+  },
+  {
+    agui: ['TEXT_MESSAGE_START', 'TEXT_MESSAGE_CONTENT', 'TEXT_MESSAGE_END'],
+    here: ['textComponentStarted', 'textComponentDelta', 'textComponentEnded'],
+    note: 'Text is one kind of component in a message, rather than the message.',
+  },
+  {
+    agui: ['TEXT_MESSAGE_CHUNK'],
+    here: ['textComponent'],
+    note: 'A component sent whole, for a producer that doesn’t stream it.',
+  },
+  {
+    agui: ['TOOL_CALL_START', 'TOOL_CALL_ARGS', 'TOOL_CALL_END'],
+    here: [
+      'structuredComponentStarted',
+      'structuredComponentDelta',
+      'structuredComponentEnded',
+    ],
+    note: 'A component with typed data and a text fallback, instead of a tool call the app knows how to draw.',
+  },
+  {
+    agui: ['STATE_DELTA'],
+    here: ['structuredComponentDelta'],
+    note: 'JSON Patch, applied to a component’s data rather than shared state.',
+  },
+  {
+    agui: ['tool message'],
+    here: ['response'],
+    note: 'An answer to a component, recorded on the assistant message it answers.',
+  },
+  {
+    agui: ['ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA'],
+    here: ['activitySnapshot', 'activityDelta'],
+    note: 'What the agent is doing, which isn’t part of the message.',
+  },
+  {
+    agui: ['CUSTOM'],
+    here: ['metadata'],
+    note: 'Typed, starting with the new conversation’s id.',
+  },
+];
+---
+
+<Page title="From AG-UI to this API" section="concepts">
+  <span class="caption">Concepts</span>
+  <h1>From AG-UI to this API</h1>
+  <p class="lede">
+    Today’s Chat API streams AG-UI events. This design started from AG-UI, kept
+    the parts the app needed and replaced the rest. This page explains how it
+    got here.
+  </p>
+
+  <h2>Where we started</h2>
+  <p class="measure">
+    <a href="https://docs.ag-ui.com">AG-UI</a> is a protocol between an agent
+    and a front end. To start a run, the front end sends a
+    <code>RunAgentInput</code>: the thread’s messages, its shared state, the
+    tools the front end offers, and context. The agent answers with a stream of
+    events: the run starting and finishing, text messages, tool calls, state
+    changes, activity and custom events.
+  </p>
+  <p class="measure">
+    To learn what AG-UI makes possible, we built a set of prototypes on it: a
+    chat that streams text, a guardrail notice, questions with single and
+    multiple choice, suggested next actions, shared state, live progress, and
+    more open-ended generative UI. They showed what the app needs from the
+    protocol, and where AG-UI fits a public API less well.
+  </p>
+
+  <h2>What the prototypes showed</h2>
+  <ul class="measure">
+    <li>
+      <strong>The client holds the conversation.</strong> AG-UI suits an agent
+      and front end built together. Each run sends the history and state, and
+      the agent keeps nothing. An app calling an API on behalf of its end users
+      is better served by an API that keeps the conversation, so the app sends
+      only what the end user just said.
+    </li>
+    <li>
+      <strong>There are many ways to do one thing.</strong> In the prototypes,
+      the same guardrail notice could arrive four ways: as a custom event, an
+      activity, a tool call or a messages snapshot. An API with many clients
+      needs one way, written down.
+    </li>
+    <li>
+      <strong>Interactive UI is a tool call.</strong> A question to the end user
+      is a tool the front end declares and answers. The app draws it from the
+      tool’s name and arguments, so the UI is tied to how the agent works
+      inside, and the answer is a tool message.
+    </li>
+    <li>
+      <strong>Nothing helps an app that lags behind.</strong> Apps update
+      slowly. AG-UI has no idea of versions, so an older app meeting a new kind
+      of tool call has nothing to show.
+    </li>
+    <li>
+      <strong>The words describe the agent, not the conversation.</strong>{' '}
+      Threads, runs and tools are how an agent works. A client mostly needs
+      conversations, messages and what’s in them.
+    </li>
+  </ul>
+
+  <h2>How it got here</h2>
+  <ol class="measure">
+    <li>
+      <strong>An API for conversations.</strong> We described an API, in OpenAPI
+      3.2, that keeps each end user’s conversations and messages. Adding a
+      message streams the assistant’s message back as Server-Sent Events.
+    </li>
+    <li>
+      <strong>Versions.</strong> The API is versioned by date, so an app keeps
+      getting the shape it was built for.
+    </li>
+    <li>
+      <strong>The stream builds the message.</strong> The stream stopped
+      repeating whole messages. Each event says what happened at that moment,
+      and a client builds the message from them.
+    </li>
+    <li>
+      <strong>Messages made of components.</strong> A message became a list of
+      components: text, and structured components such as sources or a question.
+      Every structured component carries a text fallback, so a version that
+      doesn’t have it shows the text instead. Answers are messages of their own,
+      recorded beside the component they answer, which never changes.
+    </li>
+    <li>
+      <strong>Streaming an invocation.</strong> The stream follows one
+      invocation of the agent. Components are streamed or sent whole, the agent
+      says what it’s doing as activity, and metadata carries the rest. We
+      stopped calling assistant messages replies, as an assistant message
+      needn’t answer one.
+    </li>
+    <li>
+      <strong>The version in the media type.</strong> The version moved from a
+      header of its own into the media type, so the API document can give each
+      version its own request and response bodies.
+    </li>
+    <li>
+      <strong>Start and end events, on purpose.</strong> We questioned the start
+      and end events borrowed from AG-UI and kept them, because each tells the
+      client something it can act on.{' '}
+      <a href="/concepts/streaming/">Streaming</a> explains.
+    </li>
+  </ol>
+
+  <h2>What each idea became</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">AG-UI</th>
+        <th scope="col">This API</th>
+        <th scope="col">What changed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {mapping.map((row) => (
+        <tr>
+          <td>
+            {row.agui.map((name, i) => (
+              <>
+                {i > 0 && <br />}
+                <code>{name}</code>
+              </>
+            ))}
+          </td>
+          <td>
+            {row.here.map((name, i) => (
+              <>
+                {i > 0 && <br />}
+                <code>{name}</code>
+              </>
+            ))}
+          </td>
+          <td>{row.note}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>What we left out</h2>
+  <ul class="measure">
+    <li>
+      <strong>Shared state</strong> (<code>STATE_SNAPSHOT</code>,
+      <code>STATE_DELTA</code> and <code>RunAgentInput.state</code>). Nothing
+      replaces it yet.
+    </li>
+    <li>
+      <strong>Tools the front end offers</strong>, and the context and forwarded
+      properties a run is sent. The agent’s tools stay on the server.
+    </li>
+    <li>
+      <strong>Pausing a run for approval.</strong> A confirmation component asks
+      instead, and the agent goes ahead with the end user’s next message.
+    </li>
+    <li>
+      <strong>Steps and raw events.</strong> Activity covers what the end user
+      needs to see of the agent’s progress.
+    </li>
+  </ul>
+
+  <h2>What’s new</h2>
+  <ul class="measure">
+    <li>Versions, asked for in the media type.</li>
+    <li>
+      A fallback for every structured component, and unsupported components for
+      versions that don’t have them.
+    </li>
+    <li>Responses recorded on the assistant message, which never changes.</li>
+    <li>
+      Feedback on assistant messages, paging through messages, and a way back to
+      the latest conversation.
+    </li>
+  </ul>
+
+  <h2>Not yet considered</h2>
+  <StateNotice />
+</Page>
