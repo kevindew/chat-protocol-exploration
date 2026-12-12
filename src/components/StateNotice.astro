@@ -1,0 +1,18 @@
+---
+// A prominent warning that state hasn't been designed yet, on any page
+// where a reader might assume it has.
+---
+
+<div class="notice">
+  <span class="notice__icon" aria-hidden="true">
+    !
+  </span>
+  <p class="notice__text">
+    <span class="visually-hidden">Warning:</span>
+    We haven’t yet considered storing state, either with an assistant message or
+    for the conversation as a whole. Nothing is kept beyond the messages
+    themselves. AG-UI’s shared state has no counterpart here, so anything that
+    needs it, such as a plan the end user builds up over a conversation, isn’t
+    covered by this design.
+  </p>
+</div>

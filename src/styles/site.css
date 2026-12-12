@@ -326,6 +326,21 @@ main {
   font-weight: 700;
   margin: 20px 0;
 }
+.notice__text {
+  margin: 0;
+  max-width: 760px;
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
 .notice__icon {
   flex: none;
   width: 35px;
