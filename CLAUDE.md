@@ -1,0 +1,137 @@
+# CLAUDE.md
+
+Guidance for coding agents (and their human colleagues) working in this
+repository.
+
+## What this repo is
+
+An exploration of the Chat API with the AG-UI protocol taken out. It holds:
+
+- `openapi/chat-api.yaml`: an OpenAPI 3.2 description of the API, the
+  source of truth for everything else here
+- a site, built with Astro, for presenting the API to colleagues: concepts,
+  examples, a reference rendered by Scalar, and a mock of the API that
+  requests can be run against
+
+It's for exploring and explaining a design, not for running in production,
+but the work should still be production quality: readable, consistent and
+checked.
+
+The real service lives in
+[govuk-once/govuk-chat-v2](https://github.com/govuk-once/govuk-chat-v2/tree/main/services/chat-api).
+Follow its conventions unless this file says otherwise, and check it for
+precedent before inventing something new.
+
+## Terminology
+
+- A **conversation** is made of **user messages** and **assistant
+  messages**. Don't call them questions and answers: an assistant message
+  can be a question back to the user.
+- The **end user** is the person using the app, identified by the
+  `end-user-id` header. The **client** is the app calling the API on their
+  behalf, identified by its access token.
+- The API doesn't use AG-UI's terms (thread, run, turn, `RUN_STARTED` and
+  so on). Flag any that creep in.
+
+## The API document
+
+- Change the document first, then the site and the mock to match.
+- Every example must be valid against its schema. `pnpm check:examples`
+  checks them all, including each Server-Sent Event in a stream example,
+  which Redocly doesn't check.
+- Give stream examples as `serializedValue` text, the way they go over the
+  wire, and JSON examples as `dataValue`.
+- Prefer OpenAPI 3.2 features where they fit, such as `itemSchema` for
+  streams. Where a tool doesn't support one yet, work around it in the site
+  (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a
+  comment saying why, rather than avoiding the feature in the document. Note
+  each gap in the README's tooling notes.
+- The stream carries pieces of the exchange as they happen. The messages
+  the API lists are those pieces put together, so they're expected to
+  differ.
+
+### Versions
+
+The API is versioned by date, in the `chat-api-version` header, because
+clients live in an app that end users don't always update.
+
+- A client gets its version's shape for as long as the version is
+  supported. Never change what an existing version accepts or returns:
+  add a new version instead.
+- Without the header the API uses the default version, which only moves
+  when a version is retired.
+- Mark anything a version adds with `x-since-version: "<version>"`, and
+  declare the version in `x-api-versions`. `src/lib/versions.ts` derives
+  each version's document from those markers.
+- Design for extension. New kinds of input, events and components are
+  added as new `type`s, and clients ignore event types they don't know.
+
+## The site
+
+- Generate what the site shows about the API from the document (examples,
+  endpoints, versions) so it can't drift from it.
+- The look borrows from GOV.UK: Helvetica Neue and the GOV.UK colour
+  palette. Don't name GOV.UK on the site or use its crown, logo or
+  typeface (GDS Transport), as this isn't a GOV.UK service.
+- Write content in plain English, in the style of the GOV.UK content
+  guidelines: short sentences, active voice, and no jargon a reader would
+  have to look up.
+
+## Conventions
+
+### Tooling
+
+- `pnpm` manages dependencies.
+- TypeScript, run directly by Node with no build step except the site's.
+  Use `tsc` only to check types.
+- `prettier` formats and `eslint` lints. Don't change their config or
+  disable rules for taste.
+- Run `pnpm check` before committing. It's what a reviewer would run:
+  formatting, linting, type checking, the document's checks and the tests.
+
+### Code
+
+Keep code as simple as the problem allows:
+
+- Keep functions and modules small and focused, and keep the flow visible:
+  compose small, named steps in one place rather than a chain where each
+  function calls the next.
+- Name things for what they are or do, in the domain's terms.
+- Don't duplicate code more than twice. Search for an existing helper
+  before writing one.
+- Build for what's needed now, not for cases that don't happen yet.
+- Prefer self-documenting code to comments. Use a comment where code is
+  cryptic or to explain a decision the code can't express, and mark
+  temporary code with a `TODO:` saying what removes it.
+- Prefer precise types to documentation.
+
+### Tests
+
+- Tests sit beside the code they cover as `thing.test.ts`, run by vitest.
+- Cover the logic paths: branches, boundaries and error handling. Don't
+  assert incidental detail such as exact wording.
+- Only test cases the code handles, stay inside the unit under test, and
+  update or delete tests when behaviour changes rather than adding more
+  alongside. Think hard before adding a test: LLMs tend to write too many.
+
+### Git
+
+Git history is the primary documentation, so a `git blame` on any line
+should lead to a commit that explains it.
+
+- Commit as you go, and push to `main`.
+- Write [Tim Pope style](https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html)
+  messages: a capitalised, imperative subject of about 50 characters, a
+  blank line, then a body wrapped at about 72.
+- Explain why, not what. Open with the problem the commit solves, in plain
+  sentences, then record only what a future reader would question, such as
+  a surprising decision or a rejected alternative. If you don't know why a
+  change is being made, ask.
+- Keep commits atomic. Put refactors and scaffolding in their own commits,
+  ahead of the change that needs them. A body explaining several separate
+  parts of the diff is a sign the commit should be split.
+
+### Working in the open
+
+Everything here may become public. Never commit secrets, and don't write
+or commit production prompts.
