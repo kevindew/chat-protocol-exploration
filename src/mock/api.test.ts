@@ -155,7 +155,7 @@ async function startConversation(
 }
 
 type Listed = {
-  role: string;
+  messageType: string;
   components: {
     id: string;
     type: string;

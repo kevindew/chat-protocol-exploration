@@ -62,7 +62,7 @@ export function presentComponent<T extends Component>(
 }
 
 export function presentMessage(message: Message, version: ApiVersion) {
-  if (message.role === 'user') {
+  if (message.messageType === 'user') {
     if (supportsResponses(version)) return message;
     const { response, ...rest } = message;
     return rest;

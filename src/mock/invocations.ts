@@ -9,7 +9,7 @@ import type {
   UserMessage,
 } from '../lib/api-types.ts';
 import { formatServerSentEvent } from '../lib/event-stream.ts';
-import { buildExchange } from '../lib/exchange.ts';
+import { storedAssistantMessage } from '../lib/exchange.ts';
 import { presentEvents } from '../lib/versioned.ts';
 import {
   agentOutput,
@@ -103,11 +103,16 @@ function textEvents(text: string, whole = false, ended = true): StreamEvent[] {
   ];
 }
 
+/**
+ * The agent's events for a turn, up to `invokeFailed` if it fails. A turn
+ * that succeeds ends with `invokeSucceeded`, which the stream adds once it
+ * knows when the messages are stored.
+ */
 function invocationEvents(
   conversation: StoredConversation,
   turn: UserTurn,
   isNewConversation: boolean,
-): StreamEvent[] {
+): { messageId: string; events: StreamEvent[] } {
   const { text, whole, components = [], failAfter } = agentOutput(turn);
   const messageId = randomUUID();
   const activityId = randomUUID();
@@ -127,7 +132,7 @@ function invocationEvents(
   }
   events.push({
     event: 'invokeStarted',
-    data: { messageId, createdAt: now() },
+    data: { messageId, receivedAt: now() },
   });
   if (!whole) {
     events.push(
@@ -147,38 +152,50 @@ function invocationEvents(
   }
 
   if (failAfter !== undefined) {
-    return [
-      ...events,
-      ...textEvents(text.slice(0, failAfter), false, false),
-      {
-        event: 'invokeFailed',
-        data: { error: 'The agent could not finish the message' },
-      },
-    ];
+    events.push(...textEvents(text.slice(0, failAfter), false, false), {
+      event: 'invokeFailed',
+      data: { error: 'The agent could not finish the message' },
+    });
+  } else {
+    events.push(
+      ...textEvents(text, whole),
+      ...components.flatMap(componentEvents),
+    );
   }
-  return [
-    ...events,
-    ...textEvents(text, whole),
-    ...components.flatMap(componentEvents),
-    {
-      event: 'invokeSucceeded',
-      data: {
-        messageId,
-        feedbackUrl: `${conversationPath(conversation.id)}/messages/${messageId}/feedback`,
-      },
-    },
-  ];
+  return { messageId, events };
 }
+
+/** The end of a successful stream, with when the messages are stored. */
+function succeededEvent(
+  conversation: StoredConversation,
+  messageId: string,
+  firstOutputAt: string | undefined,
+): StreamEvent {
+  const createdAt = now();
+  return {
+    event: 'invokeSucceeded',
+    data: {
+      messageId,
+      feedbackUrl: `${conversationPath(conversation.id)}/messages/${messageId}/feedback`,
+      firstOutputAt: firstOutputAt ?? createdAt,
+      createdAt,
+    },
+  };
+}
+
+/** Whether an event sends some of the assistant message itself. */
+const isOutput = (event: StreamEvent) =>
+  /^(text|structured|unsupported)Component/.test(event.event);
 
 /** Stores the exchange, as the API does when the invocation succeeds. */
 function storeExchange(
   conversation: StoredConversation,
-  userMessage: UserMessage,
+  userMessage: Omit<UserMessage, 'createdAt'>,
   events: StreamEvent[],
   turn: UserTurn,
 ) {
-  const { assistantMessage } = buildExchange(events);
-  if (!assistantMessage) return;
+  const assistantMessage = storedAssistantMessage(events);
+  const { createdAt } = assistantMessage;
 
   if (turn.response && turn.respondingTo) {
     turn.respondingTo.responses = [
@@ -186,12 +203,13 @@ function storeExchange(
       {
         ...turn.response,
         userMessageId: userMessage.id,
-        createdAt: userMessage.createdAt,
+        createdAt: userMessage.receivedAt,
       },
     ];
+    turn.respondingTo.updatedAt = createdAt;
   }
-  conversation.messages.push(userMessage, assistantMessage);
-  conversation.lastActivityAt = assistantMessage.createdAt;
+  conversation.messages.push({ ...userMessage, createdAt }, assistantMessage);
+  conversation.lastActivityAt = createdAt;
 }
 
 const sleep = (ms: number) =>
@@ -230,10 +248,11 @@ export function streamInvocation({
   isNewConversation?: boolean;
   headers?: Record<string, string>;
 }): Response {
-  const userMessage: UserMessage = {
+  const userMessage: Omit<UserMessage, 'createdAt'> = {
     id: randomUUID(),
-    role: 'user',
-    createdAt: now(),
+    type: 'message',
+    messageType: 'user',
+    receivedAt: now(),
     components: [
       {
         id: randomUUID(),
@@ -243,19 +262,19 @@ export function streamInvocation({
     ],
     ...(turn.response && { response: turn.response }),
   };
-  const events = invocationEvents(conversation, turn, isNewConversation);
+  const { messageId, events } = invocationEvents(
+    conversation,
+    turn,
+    isNewConversation,
+  );
+  const failed = events.at(-1)?.event === 'invokeFailed';
   const encoder = new TextEncoder();
   let cancelled = false;
   conversation.invoking = true;
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const event of presentEvents(events, version)) {
-        await sleep(pauseBefore(event, timing));
-        if (cancelled) return;
-        if (event.event === 'invokeSucceeded') {
-          storeExchange(conversation, userMessage, events, turn);
-        }
+      const send = (event: StreamEvent) =>
         controller.enqueue(
           encoder.encode(
             formatServerSentEvent({
@@ -264,6 +283,21 @@ export function streamInvocation({
             }),
           ),
         );
+      let firstOutputAt: string | undefined;
+      for (const event of presentEvents(events, version)) {
+        await sleep(pauseBefore(event, timing));
+        if (cancelled) return;
+        if (isOutput(event)) firstOutputAt ??= now();
+        send(event);
+      }
+      if (!failed) {
+        const succeeded = succeededEvent(
+          conversation,
+          messageId,
+          firstOutputAt,
+        );
+        storeExchange(conversation, userMessage, [...events, succeeded], turn);
+        send(succeeded);
       }
       conversation.invoking = false;
       controller.close();

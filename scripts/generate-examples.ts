@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import * as prettier from 'prettier';
 import { stringify } from 'yaml';
 import type {
+  AssistantMessage,
   ComponentResponse,
   Message,
   Component,
@@ -18,10 +19,18 @@ import type {
   StructuredComponent,
 } from '../src/lib/api-types.ts';
 import { formatServerSentEvent } from '../src/lib/event-stream.ts';
-import { buildExchange } from '../src/lib/exchange.ts';
+import { storedAssistantMessage } from '../src/lib/exchange.ts';
 import { presentEvents, presentMessage } from '../src/lib/versioned.ts';
 
 const CONVERSATION = '3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14';
+
+/** A time a number of milliseconds after another. */
+const later = (at: string, ms: number) =>
+  new Date(Date.parse(at) + ms).toISOString();
+// How long after the agent starts a message it sends the first of it, and
+// the messages are stored.
+const FIRST_OUTPUT_MS = 640;
+const STORED_MS = 3210;
 const feedbackUrl = (id: string) =>
   `/conversations/${CONVERSATION}/messages/${id}/feedback`;
 
@@ -73,7 +82,7 @@ function exchange(opts: {
   }
   events.push({
     event: 'invokeStarted',
-    data: { messageId: assistant.id, createdAt: assistant.at },
+    data: { messageId: assistant.id, receivedAt: assistant.at },
   });
   for (const part of opts.parts) {
     if ('text' in part) {
@@ -135,6 +144,8 @@ function exchange(opts: {
           data: {
             messageId: assistant.id,
             feedbackUrl: feedbackUrl(assistant.id),
+            firstOutputAt: later(assistant.at, FIRST_OUTPUT_MS),
+            createdAt: later(assistant.at, STORED_MS),
           },
         },
   );
@@ -148,10 +159,12 @@ const serialize = (events: StreamEvent[]) =>
     )
     .join('');
 
-const userMessage = (user: UserSpec): Message => ({
+const userMessage = (user: UserSpec, createdAt: string): Message => ({
   id: user.id,
-  role: 'user',
-  createdAt: user.at,
+  type: 'message',
+  messageType: 'user',
+  receivedAt: user.at,
+  createdAt,
   components: [
     {
       id: user.textId,
@@ -162,10 +175,13 @@ const userMessage = (user: UserSpec): Message => ({
   ...(user.response && { response: user.response }),
 });
 
-const messagesOf = (user: UserSpec, events: StreamEvent[]): Message[] => [
-  userMessage(user),
-  buildExchange(events).assistantMessage!,
-];
+function messagesOf(
+  user: UserSpec,
+  events: StreamEvent[],
+): [Message, AssistantMessage] {
+  const assistant = storedAssistantMessage(events);
+  return [userMessage(user, assistant.createdAt), assistant];
+}
 
 const page = (messages: unknown[]) => ({
   messages,
@@ -370,10 +386,12 @@ const [questionUserMessage, questionAssistant] = messagesOf(
   questionUser,
   question,
 );
+const answerMessages = messagesOf(responseUser, answer);
 const questionMessages: Message[] = [
-  questionUserMessage!,
+  questionUserMessage,
   {
-    ...(questionAssistant as Extract<Message, { role: 'assistant' }>),
+    ...questionAssistant,
+    updatedAt: answerMessages[1].createdAt,
     responses: [
       {
         ...response,
@@ -382,8 +400,9 @@ const questionMessages: Message[] = [
       },
     ],
   },
-  ...messagesOf(responseUser, answer),
+  ...answerMessages,
 ];
+const FEEDBACK_AT = '2026-12-12T10:16:40.531Z';
 
 const examples = {
   MessagesPage: {
@@ -396,10 +415,8 @@ const examples = {
       firstMessages[0],
       {
         ...firstMessages[1],
-        feedback: {
-          reaction: 'positive',
-          createdAt: '2026-12-12T10:16:40.531Z',
-        },
+        updatedAt: FEEDBACK_AT,
+        feedback: { reaction: 'positive', createdAt: FEEDBACK_AT },
         feedbackUrl: null,
       },
     ]),

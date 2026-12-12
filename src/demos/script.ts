@@ -10,12 +10,13 @@ import type {
   StructuredComponent,
   UserMessage,
 } from '../lib/api-types.ts';
-import { buildExchange } from '../lib/exchange.ts';
+import { storedAssistantMessage } from '../lib/exchange.ts';
 
 export type Turn = {
   /** The messages before this turn's user message, as the client has them. */
   history: Message[];
-  userMessage: UserMessage;
+  /** The user message, with its `createdAt` only if the turn succeeds and stores it. */
+  userMessage: Omit<UserMessage, 'createdAt'>;
   events: StreamEvent[];
 };
 
@@ -73,24 +74,12 @@ export class Script {
   ) {
     const text = typeof said === 'string' ? said : said.text;
     const response = typeof said === 'string' ? undefined : said.response;
-    const userMessage: UserMessage = {
-      id: this.id(),
-      role: 'user',
-      createdAt: this.#at(20),
-      components: [
-        {
-          id: this.id(),
-          type: 'textComponent',
-          content: [{ type: 'plain', text }],
-        },
-      ],
-      ...(response && { response }),
-    };
-    if (response) this.#record(response, userMessage);
-
+    const userId = this.id();
+    const textId = this.id();
+    const receivedAt = this.#at(20);
     const messageId = this.id();
     const events: StreamEvent[] = [
-      { event: 'invokeStarted', data: { messageId, createdAt: this.#at(1) } },
+      { event: 'invokeStarted', data: { messageId, receivedAt: this.#at(1) } },
       ...parts.flatMap((part) => part(this.id)),
       fail
         ? { event: 'invokeFailed', data: { error: fail } }
@@ -99,17 +88,37 @@ export class Script {
             data: {
               messageId,
               feedbackUrl: `/conversations/${this.#conversationId}/messages/${messageId}/feedback`,
+              firstOutputAt: this.#at(1),
+              createdAt: this.#at(5),
             },
           },
     ];
+    const received: Omit<UserMessage, 'createdAt'> = {
+      id: userId,
+      type: 'message',
+      messageType: 'user',
+      receivedAt,
+      components: [
+        {
+          id: textId,
+          type: 'textComponent',
+          content: [{ type: 'plain', text }],
+        },
+      ],
+      ...(response && { response }),
+    };
+    const last = events.at(-1)!;
+    const stored: UserMessage | undefined =
+      last.event === 'invokeSucceeded'
+        ? { ...received, createdAt: last.data.createdAt }
+        : undefined;
+    if (response && stored) this.#record(response, stored);
     this.turns.push({
       history: structuredClone(this.messages),
-      userMessage,
+      userMessage: stored ?? received,
       events,
     });
-    if (!fail) {
-      this.messages.push(userMessage, buildExchange(events).assistantMessage!);
-    }
+    if (stored) this.messages.push(stored, storedAssistantMessage(events));
     return this;
   }
 
@@ -128,7 +137,7 @@ export class Script {
   #record(response: ComponentResponse, userMessage: UserMessage) {
     const message = this.messages.find(
       (m): m is AssistantMessage =>
-        m.role === 'assistant' &&
+        m.messageType === 'assistant' &&
         m.components.some((c) => c.id === response.componentId),
     );
     if (!message) throw new Error(`No component ${response.componentId}`);
@@ -137,9 +146,10 @@ export class Script {
       {
         ...response,
         userMessageId: userMessage.id,
-        createdAt: userMessage.createdAt,
+        createdAt: userMessage.receivedAt,
       },
     ];
+    message.updatedAt = userMessage.createdAt;
   }
 }
 

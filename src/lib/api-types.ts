@@ -205,7 +205,9 @@ export type RecordedResponse = ComponentResponse & {
 
 export type UserMessage = {
   id: string;
-  role: 'user';
+  type: 'message';
+  messageType: 'user';
+  receivedAt: string;
   createdAt: string;
   components: TextComponent[];
   response?: ComponentResponse;
@@ -213,8 +215,12 @@ export type UserMessage = {
 
 export type AssistantMessage = {
   id: string;
-  role: 'assistant';
+  type: 'message';
+  messageType: 'assistant';
+  receivedAt: string;
+  firstOutputAt: string;
   createdAt: string;
+  updatedAt: string;
   components: Component[];
   responses?: RecordedResponse[];
   feedback: Feedback | null;
@@ -261,8 +267,16 @@ type Event<Name extends string, Data> = { event: Name; data: Data };
 
 /** A stream event, with its `data` parsed. */
 export type StreamEvent =
-  | Event<'invokeStarted', { messageId: string; createdAt: string }>
-  | Event<'invokeSucceeded', { messageId: string; feedbackUrl: string }>
+  | Event<'invokeStarted', { messageId: string; receivedAt: string }>
+  | Event<
+      'invokeSucceeded',
+      {
+        messageId: string;
+        feedbackUrl: string;
+        firstOutputAt: string;
+        createdAt: string;
+      }
+    >
   | Event<'invokeFailed', { error: string }>
   | Event<
       'textComponentStarted',

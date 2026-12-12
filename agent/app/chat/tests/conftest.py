@@ -47,8 +47,10 @@ def validate_event(event: dict[str, Any], version: str = LATEST) -> None:
 def user_message(text: str, response: dict[str, Any] | None = None) -> dict[str, Any]:
     message = {
         "id": str(uuid.uuid4()),
-        "role": "user",
-        "createdAt": "2026-12-12T10:00:00Z",
+        "type": "message",
+        "messageType": "user",
+        "receivedAt": "2026-12-12T10:00:00Z",
+        "createdAt": "2026-12-12T10:00:05Z",
         "components": [
             {"id": str(uuid.uuid4()), "type": "textComponent", "content": [{"type": "plain", "text": text}]}
         ],

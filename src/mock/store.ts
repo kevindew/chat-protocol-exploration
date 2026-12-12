@@ -65,5 +65,5 @@ export function toConversation(stored: StoredConversation): Conversation {
 /** The last assistant message, whose components can still be responded to. */
 export const latestAssistantMessage = (conversation: StoredConversation) =>
   conversation.messages.findLast(
-    (m): m is AssistantMessage => m.role === 'assistant',
+    (m): m is AssistantMessage => m.messageType === 'assistant',
   );

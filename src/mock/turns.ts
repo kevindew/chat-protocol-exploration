@@ -64,7 +64,7 @@ function responseProblem(
 /** The assistant message holding the component, and the component. */
 function findComponent(conversation: StoredConversation, id: string) {
   for (const message of conversation.messages) {
-    if (message.role !== 'assistant') continue;
+    if (message.messageType !== 'assistant') continue;
     const component = message.components.find((c) => c.id === id);
     if (component) return { message, component };
   }

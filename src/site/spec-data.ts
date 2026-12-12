@@ -96,7 +96,7 @@ export const schema = (name: string) =>
 
 export const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-type ListedMessage = { id: string; role: string };
+type ListedMessage = { id: string; messageType: string };
 
 /**
  * The user message a stream example answers. The stream doesn't carry it,

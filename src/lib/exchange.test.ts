@@ -8,11 +8,11 @@ import { buildExchange, streamOrderProblems } from './exchange.ts';
 
 const started: StreamEvent = {
   event: 'invokeStarted',
-  data: { messageId: 'm', createdAt: '' },
+  data: { messageId: 'm', receivedAt: '' },
 };
 const succeeded: StreamEvent = {
   event: 'invokeSucceeded',
-  data: { messageId: 'm', feedbackUrl: '' },
+  data: { messageId: 'm', feedbackUrl: '', firstOutputAt: '', createdAt: '' },
 };
 
 describe('buildExchange', () => {

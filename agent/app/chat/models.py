@@ -205,7 +205,9 @@ class UserMessage(ApiModel):
     """The InteractiveUserMessage schema, which takes a DisplayUserMessage too."""
 
     id: UUID
-    role: Literal["user"] = "user"
+    type: Literal["message"] = "message"
+    message_type: Literal["user"] = "user"
+    received_at: datetime
     created_at: datetime
     components: Annotated[list[TextComponent], Field(min_length=1)]
     response: ComponentResponse | None = None
@@ -213,9 +215,11 @@ class UserMessage(ApiModel):
     @classmethod
     def new(cls, text: str, response: "ComponentResponse | None" = None) -> "UserMessage":
         """A user message as the API would store it, for trying the agent."""
+        now = datetime.now(UTC)
         return cls(
             id=uuid4(),
-            created_at=datetime.now(UTC),
+            received_at=now,
+            created_at=now,
             components=[TextComponent(content=[PlainText(text=text)])],
             response=response,
         )
@@ -279,12 +283,14 @@ class StatusActivity(ApiModel):
 
 class InvokeStartedData(ApiModel):
     message_id: UUID
-    created_at: datetime
+    received_at: datetime
 
 
 class InvokeSucceededData(ApiModel):
     message_id: UUID
     feedback_url: str
+    first_output_at: datetime
+    created_at: datetime
 
 
 class Error(ApiModel):

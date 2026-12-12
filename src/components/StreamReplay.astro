@@ -14,7 +14,7 @@ export type Stream = {
   summary: string;
   /** The stream, as `text/event-stream`. */
   text: string;
-  userMessage: UserMessage;
+  userMessage: Omit<UserMessage, 'createdAt'>;
   /** The conversation's messages before the user message. */
   history?: Message[];
 };
@@ -101,7 +101,7 @@ const streams: Stream[] =
     name: string;
     summary: string;
     text: string;
-    userMessage: UserMessage;
+    userMessage: Omit<UserMessage, 'createdAt'>;
     history?: Message[];
   };
 
@@ -117,7 +117,7 @@ const streams: Stream[] =
   class StreamReplay extends HTMLElement {
     #streams: Stream[] = [];
     #events: StreamEvent[] = [];
-    #userMessage?: UserMessage;
+    #userMessage?: Omit<UserMessage, 'createdAt'>;
     #history: Message[] = [];
     #raw: string[] = [];
     #next = 0;

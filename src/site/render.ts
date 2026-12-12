@@ -2,7 +2,6 @@
 // when the site is built and in the browser, so it returns strings.
 import type {
   Activity,
-  AssistantMessage,
   Component,
   ComponentResponse,
   Message,
@@ -10,7 +9,6 @@ import type {
   RecordedResponse,
   StructuredComponent,
   TextContent,
-  UserMessage,
 } from '../lib/api-types.ts';
 import { monthlyRepayment } from './mortgage.ts';
 
@@ -311,7 +309,9 @@ export function renderActivities(activities: Record<string, Activity>) {
 }
 
 export function renderMessage(
-  message: Pick<UserMessage, 'role' | 'components'> | AssistantMessage,
+  message: Pick<Message, 'messageType' | 'components'> & {
+    responses?: RecordedResponse[];
+  },
   {
     streaming = false,
     error,
@@ -325,15 +325,13 @@ export function renderMessage(
     earlier?: boolean;
   } = {},
 ) {
-  const isUser = message.role === 'user';
+  const isUser = message.messageType === 'user';
   const classes = [
     'chat__message',
     isUser ? 'chat__message--user' : '',
     error ? 'chat__message--failed' : '',
   ].filter(Boolean);
-  const responses = latestResponses(
-    'responses' in message ? message.responses : [],
-  );
+  const responses = latestResponses(message.responses);
   const parts: string[] = message.components.map((c) =>
     renderComponent(c, { response: responses.get(c.id), earlier }),
   );

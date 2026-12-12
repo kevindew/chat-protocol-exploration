@@ -242,7 +242,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       const message = store
         .find(ctx.endUserId, ctx.params.conversationId ?? '')
         ?.messages.find((m) => m.id === ctx.params.messageId);
-      if (message?.role !== 'assistant') {
+      if (message?.messageType !== 'assistant') {
         return error(404, 'Message not found', ctx.version);
       }
       const read = await readJsonBody(ctx.request, ctx.version);
@@ -260,6 +260,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
         createdAt: new Date().toISOString(),
       };
       message.feedbackUrl = null;
+      message.updatedAt = message.feedback.createdAt;
       return json(201, message.feedback, versionHeaders(ctx.version));
     },
   };

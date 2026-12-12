@@ -32,14 +32,30 @@ from models import (
 def invocation(conversation_id: str, agent_stream: Iterable[dict[str, Any]]) -> Iterator[StreamEvent]:
     """The API's stream for the agent's, as AgentCore sends it."""
     message_id = uuid4()
-    yield InvokeStartedEvent(data=InvokeStartedData(message_id=message_id, created_at=datetime.now(UTC)))
+    yield InvokeStartedEvent(data=InvokeStartedData(message_id=message_id, received_at=datetime.now(UTC)))
+    first_output_at = None
     for data in agent_stream:
         if "error" in data:
             yield InvokeFailedEvent(data=Error(error="The agent could not finish the message"))
             return
-        yield AGENT_EVENT.validate_python(data)
-    feedback_url = f"/conversations/{conversation_id}/messages/{message_id}/feedback"
-    yield InvokeSucceededEvent(data=InvokeSucceededData(message_id=message_id, feedback_url=feedback_url))
+        event = AGENT_EVENT.validate_python(data)
+        if first_output_at is None and _is_output(event):
+            first_output_at = datetime.now(UTC)
+        yield event
+    created_at = datetime.now(UTC)
+    yield InvokeSucceededEvent(
+        data=InvokeSucceededData(
+            message_id=message_id,
+            feedback_url=f"/conversations/{conversation_id}/messages/{message_id}/feedback",
+            first_output_at=first_output_at or created_at,
+            created_at=created_at,
+        )
+    )
+
+
+def _is_output(event: StreamEvent) -> bool:
+    """Whether the event sends some of the assistant message itself, not an activity."""
+    return event.event.startswith(("textComponent", "structuredComponent", "unsupportedComponent"))
 
 
 def server_sent_event(event: StreamEvent) -> str:

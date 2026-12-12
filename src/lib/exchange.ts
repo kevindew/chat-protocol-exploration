@@ -12,10 +12,16 @@ import type {
 } from './api-types.ts';
 import { applyPatch } from './json-patch.ts';
 
+type StoredTimes = 'firstOutputAt' | 'createdAt' | 'updatedAt';
+
+/** An assistant message as its stream builds it. It's stored, with its times, when the invocation succeeds. */
+export type StreamedAssistantMessage = Omit<AssistantMessage, StoredTimes> &
+  Partial<Pick<AssistantMessage, StoredTimes>>;
+
 export type Exchange = {
   status: 'streaming' | 'succeeded' | 'failed';
   conversationId?: string;
-  assistantMessage?: AssistantMessage;
+  assistantMessage?: StreamedAssistantMessage;
   /** What the agent is doing now, by activity id. */
   activities: Record<string, Activity>;
   error?: string;
@@ -59,8 +65,9 @@ export function applyStreamEvent(
         ...exchange,
         assistantMessage: {
           id: data.messageId,
-          role: 'assistant',
-          createdAt: data.createdAt,
+          type: 'message',
+          messageType: 'assistant',
+          receivedAt: data.receivedAt,
           components: [],
           feedback: null,
           feedbackUrl: null,
@@ -71,7 +78,13 @@ export function applyStreamEvent(
         ? {
             ...exchange,
             status: 'succeeded',
-            assistantMessage: { ...assistant, feedbackUrl: data.feedbackUrl },
+            assistantMessage: {
+              ...assistant,
+              feedbackUrl: data.feedbackUrl,
+              firstOutputAt: data.firstOutputAt,
+              createdAt: data.createdAt,
+              updatedAt: data.createdAt,
+            },
           }
         : exchange;
     case 'invokeFailed':
@@ -169,6 +182,17 @@ export function applyStreamEvent(
 
 export const buildExchange = (events: StreamEvent[]) =>
   events.reduce(applyStreamEvent, emptyExchange);
+
+/** The assistant message a successful stream stores. */
+export function storedAssistantMessage(
+  events: StreamEvent[],
+): AssistantMessage {
+  const { status, assistantMessage } = buildExchange(events);
+  if (status !== 'succeeded' || !assistantMessage) {
+    throw new Error('Only a stream that succeeds stores a message');
+  }
+  return assistantMessage as AssistantMessage;
+}
 
 const ENDS = ['invokeSucceeded', 'invokeFailed'];
 
