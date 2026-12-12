@@ -154,9 +154,8 @@ hr {
 }
 
 .header {
-  background: var(--text);
+  background: var(--blue);
   color: var(--white);
-  border-bottom: 10px solid var(--blue);
 }
 .header__inner {
   display: flex;
