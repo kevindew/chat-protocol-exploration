@@ -11,8 +11,8 @@ with a site to present it.
 ## Running it
 
 ```bash
-npm install
-npm start
+pnpm install
+pnpm start
 ```
 
 Then open <http://localhost:4321>.
@@ -20,7 +20,7 @@ Then open <http://localhost:4321>.
 ## Checking the document
 
 ```bash
-npm test
+pnpm test
 ```
 
 This lints the document with Redocly and checks every example against its

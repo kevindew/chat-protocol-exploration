@@ -1,0 +1,4 @@
+# vue-demi's postinstall only picks between Vue 2 and 3; Scalar uses Vue 3,
+# which is its default.
+ignoredBuiltDependencies:
+  - vue-demi
