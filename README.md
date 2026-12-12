@@ -61,6 +61,16 @@ schema, including the Server-Sent Event streams, which Redocly doesn't check.
 Each example is checked against its own media type's schema, so an example
 can't use something its version doesn't have.
 
+The message and stream examples are generated, so each stream and the
+messages built from it agree. Change them in `scripts/generate-examples.ts`
+and run:
+
+```bash
+pnpm generate:examples
+```
+
+`pnpm check` fails if the document's copy is out of date.
+
 ## Tooling notes
 
 Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`

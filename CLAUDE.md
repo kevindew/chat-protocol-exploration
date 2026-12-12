@@ -53,6 +53,9 @@ precedent before inventing something new.
   which Redocly doesn't check.
 - Give stream examples as `serializedValue` text, the way they go over the
   wire, and JSON examples as `dataValue`.
+- The message and stream examples between the markers in
+  `components.examples` are generated: change `scripts/generate-examples.ts`
+  and run `pnpm generate:examples`, never edit them by hand.
 - Prefer OpenAPI 3.2 features where they fit, such as `itemSchema` for
   streams. Where a tool doesn't support one yet, work around it in the site
   (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a
