@@ -691,19 +691,7 @@ components:
           type: string
           format: date-time
         componentResponse:
-          x-since-version: "2027-03-01"
-          description: The component the message responds to, and the response. Only on responses to components.
-          type: object
-          properties:
-            messageId:
-              type: string
-              format: uuid
-            componentId:
-              type: string
-            response:
-              $ref: "#/components/schemas/ComponentResponse"
-          required: [messageId, componentId, response]
-          additionalProperties: false
+          $ref: "#/components/schemas/RespondedComponent"
       required: [id, role, content, createdAt]
       additionalProperties: false
     AssistantMessage:
@@ -748,21 +736,6 @@ components:
           type: [string, "null"]
           description: The relative path to give feedback on this message, or `null` once it has feedback.
       required: [id, role, content, createdAt, feedback, feedbackUrl]
-      additionalProperties: false
-    StartedAssistantMessage:
-      type: object
-      description: An assistant message that has started but has no content yet.
-      properties:
-        id:
-          type: string
-          format: uuid
-        role:
-          type: string
-          const: assistant
-        createdAt:
-          type: string
-          format: date-time
-      required: [id, role, createdAt]
       additionalProperties: false
     Component:
       x-since-version: "2027-03-01"
@@ -874,6 +847,21 @@ components:
           description: In a multiple select, choosing this option clears the others, as with "None of these".
       required: [id, label]
       additionalProperties: false
+    RespondedComponent:
+      x-since-version: "2027-03-01"
+      type: object
+      description: The component a message responds to, and the response. Only on responses to components.
+      properties:
+        messageId:
+          type: string
+          format: uuid
+          description: The assistant message the component is on.
+        componentId:
+          type: string
+        response:
+          $ref: "#/components/schemas/ComponentResponse"
+      required: [messageId, componentId, response]
+      additionalProperties: false
     ComponentResponse:
       x-since-version: "2027-03-01"
       description: A response to a component. Its `type` is the component's `type`.
@@ -950,6 +938,13 @@ components:
         One Server-Sent Event of a reply stream. `event` names the kind of
         event and `data` holds a JSON document for it.
 
+        The events are pieces of the exchange as it happens, not the
+        messages themselves: a client builds the messages up from them. The
+        messages the API stores, and lists, are the same pieces put
+        together. The assistant message's `content` is its deltas joined in
+        order, its `components` are its component events in order, and its
+        `createdAt` is when it started.
+
         A stream opens with `conversation.created` (only when starting a
         conversation), then `user_message.received` and
         `assistant_message.started`. It carries the reply's Markdown in
@@ -987,12 +982,19 @@ components:
           contentSchema:
             type: object
             properties:
-              conversation:
-                $ref: "#/components/schemas/Conversation"
-            required: [conversation]
+              conversationId:
+                type: string
+                format: uuid
+              createdAt:
+                type: string
+                format: date-time
+            required: [conversationId, createdAt]
             additionalProperties: false
     UserMessageReceivedEvent:
-      description: The end user's message was received and given an id.
+      description: |
+        The end user's message was received and given an id. `content` is
+        what the message will be stored with: for a response to a component,
+        the text version of the response.
       type: object
       required: [event, data]
       properties:
@@ -1003,9 +1005,17 @@ components:
           contentSchema:
             type: object
             properties:
-              message:
-                $ref: "#/components/schemas/UserMessage"
-            required: [message]
+              messageId:
+                type: string
+                format: uuid
+              content:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+              componentResponse:
+                $ref: "#/components/schemas/RespondedComponent"
+            required: [messageId, content, createdAt]
             additionalProperties: false
     AssistantMessageStartedEvent:
       description: The assistant has started its reply.
@@ -1019,9 +1029,13 @@ components:
           contentSchema:
             type: object
             properties:
-              message:
-                $ref: "#/components/schemas/StartedAssistantMessage"
-            required: [message]
+              messageId:
+                type: string
+                format: uuid
+              createdAt:
+                type: string
+                format: date-time
+            required: [messageId, createdAt]
             additionalProperties: false
     AssistantMessageDeltaEvent:
       description: The next piece of the reply's Markdown. Append `delta` to what came before.
@@ -1065,8 +1079,8 @@ components:
             additionalProperties: false
     AssistantMessageCompletedEvent:
       description: |
-        The reply is complete, and both messages are stored. The message
-        here is the same as it will appear in the conversation's messages.
+        The reply is complete, and both messages are stored. From here the
+        assistant message can be given feedback, at `feedbackUrl`.
       type: object
       required: [event, data]
       properties:
@@ -1077,9 +1091,13 @@ components:
           contentSchema:
             type: object
             properties:
-              message:
-                $ref: "#/components/schemas/AssistantMessage"
-            required: [message]
+              messageId:
+                type: string
+                format: uuid
+              feedbackUrl:
+                type: string
+                description: The relative path to give feedback on the message.
+            required: [messageId, feedbackUrl]
             additionalProperties: false
     ErrorEvent:
       description: |
@@ -1411,13 +1429,13 @@ components:
       summary: Starting a conversation with a message
       serializedValue: |+
         event: conversation.created
-        data: {"conversation":{"id":"3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14","createdAt":"2026-12-12T10:15:02.114Z","updatedAt":"2026-12-12T10:15:02.114Z","expiresAt":"2027-12-12T10:15:02.114Z","replyInProgress":true,"messagesUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages"}}
+        data: {"conversationId":"3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14","createdAt":"2026-12-12T10:15:02.114Z"}
 
         event: user_message.received
-        data: {"message":{"id":"8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67","role":"user","content":"Tell me about Statutory Sick Pay","createdAt":"2026-12-12T10:15:02.114Z"}}
+        data: {"messageId":"8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67","content":"Tell me about Statutory Sick Pay","createdAt":"2026-12-12T10:15:02.114Z"}
 
         event: assistant_message.started
-        data: {"message":{"id":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","role":"assistant","createdAt":"2026-12-12T10:15:03.902Z"}}
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","createdAt":"2026-12-12T10:15:03.902Z"}
 
         event: assistant_message.delta
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You could get Statutory Sick Pay (SSP) "}
@@ -1429,16 +1447,16 @@ components:
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You'll get £118.75 a week, from the first day you're off sick."}
 
         event: assistant_message.completed
-        data: {"message":{"id":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","role":"assistant","content":"You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick.","createdAt":"2026-12-12T10:15:03.902Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback"}}
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback"}
 
     ReplyStream:
       summary: Replying to a follow-up
       serializedValue: |+
         event: user_message.received
-        data: {"message":{"id":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","role":"user","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}}
+        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}
 
         event: assistant_message.started
-        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","createdAt":"2026-12-12T10:17:22.340Z"}}
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","createdAt":"2026-12-12T10:17:22.340Z"}
 
         event: assistant_message.delta
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
@@ -1447,7 +1465,7 @@ components:
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"by their deadline, or within 7 days if they don't have one."}
 
         event: assistant_message.completed
-        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","content":"Tell your employer you're sick by their deadline, or within 7 days if they don't have one.","createdAt":"2026-12-12T10:17:22.340Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}}
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}
 
     ComponentReplyStream:
       summary: A reply with a component
@@ -1455,10 +1473,10 @@ components:
       x-since-version: "2027-03-01"
       serializedValue: |+
         event: user_message.received
-        data: {"message":{"id":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","role":"user","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}}
+        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}
 
         event: assistant_message.started
-        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","createdAt":"2026-12-12T11:02:11.480Z"}}
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
 
         event: assistant_message.delta
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
@@ -1467,7 +1485,7 @@ components:
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","component":{"id":"employment-status","type":"single_select","prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"self-employed","label":"Self-employed"},{"id":"not-working","label":"Not working"}],"response":null}}
 
         event: assistant_message.completed
-        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","content":"It depends on how you work.","components":[{"id":"employment-status","type":"single_select","prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"self-employed","label":"Self-employed"},{"id":"not-working","label":"Not working"}],"response":null}],"createdAt":"2026-12-12T11:02:11.480Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}}
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}
 
     ComponentAsTextReplyStream:
       summary: A reply with a component, as text
@@ -1477,10 +1495,10 @@ components:
         Markdown and the end user answers in words.
       serializedValue: |+
         event: user_message.received
-        data: {"message":{"id":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","role":"user","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}}
+        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}
 
         event: assistant_message.started
-        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","createdAt":"2026-12-12T11:02:11.480Z"}}
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
 
         event: assistant_message.delta
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
@@ -1489,17 +1507,17 @@ components:
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working"}
 
         event: assistant_message.completed
-        data: {"message":{"id":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","role":"assistant","content":"It depends on how you work.\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working","createdAt":"2026-12-12T11:02:11.480Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}}
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}
 
     ComponentResponseReplyStream:
       summary: Replying to a component response
       x-since-version: "2027-03-01"
       serializedValue: |+
         event: user_message.received
-        data: {"message":{"id":"9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91","role":"user","content":"Employed","componentResponse":{"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"employment-status","response":{"type":"single_select","optionId":"employed"}},"createdAt":"2026-12-12T11:02:19.733Z"}}
+        data: {"messageId":"9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91","content":"Employed","createdAt":"2026-12-12T11:02:19.733Z","componentResponse":{"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"employment-status","response":{"type":"single_select","optionId":"employed"}}}
 
         event: assistant_message.started
-        data: {"message":{"id":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","role":"assistant","createdAt":"2026-12-12T11:02:20.905Z"}}
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","createdAt":"2026-12-12T11:02:20.905Z"}
 
         event: assistant_message.delta
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"As an employee, you could get Statutory Sick Pay "}
@@ -1508,16 +1526,16 @@ components:
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"from your employer if you're too ill to work."}
 
         event: assistant_message.completed
-        data: {"message":{"id":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","role":"assistant","content":"As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.","createdAt":"2026-12-12T11:02:20.905Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback"}}
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback"}
 
     FailedReplyStream:
       summary: A reply that fails part way
       serializedValue: |+
         event: user_message.received
-        data: {"message":{"id":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","role":"user","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}}
+        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}
 
         event: assistant_message.started
-        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","createdAt":"2026-12-12T10:17:22.340Z"}}
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","createdAt":"2026-12-12T10:17:22.340Z"}
 
         event: assistant_message.delta
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
