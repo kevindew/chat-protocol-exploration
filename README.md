@@ -13,7 +13,11 @@ with a site to present it.
 
 ## Running it
 
+[mise](https://mise.jdx.dev) installs the versions of Node.js, pnpm,
+Python and uv this repo uses:
+
 ```bash
+mise install
 pnpm install
 pnpm start
 ```

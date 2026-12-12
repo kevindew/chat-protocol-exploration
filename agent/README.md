@@ -11,8 +11,8 @@ answers the same way every time, on the same subjects as the mock API.
 
 ## Running it
 
-You need Node.js 20.12 or later, [uv](https://docs.astral.sh/uv/) and the
-AgentCore CLI:
+You need Node.js, Python and [uv](https://docs.astral.sh/uv/), which
+`mise install` at the root of the repo installs, and the AgentCore CLI:
 
 ```sh
 npm install -g @aws/agentcore
