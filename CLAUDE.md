@@ -12,6 +12,8 @@ An exploration of the Chat API with the AG-UI protocol taken out. It holds:
 - a site, built with Astro, for presenting the API to colleagues: concepts,
   examples, a reference rendered by Scalar, and a mock of the API that
   requests can be run against
+- `agent/`: a prototype of the agent, in Python with Strands, made and run
+  with the AgentCore CLI
 
 It's for exploring and explaining a design, not for running in production,
 but the work should still be production quality: readable, consistent and
@@ -116,6 +118,13 @@ because clients live in an app that end users don't always update.
   disable rules for taste.
 - Run `pnpm check` before committing. It's what a reviewer would run:
   formatting, linting, type checking, the document's checks and the tests.
+
+The agent in `agent/` is a Python project with its own tools: `uv` for
+dependencies, `ruff` to lint and format, and `pytest`. Its runtime's code is
+in `agent/app/chat`; run `uv run pytest`, `uv run ruff check` and
+`uv run ruff format --check` there before committing a change to it. The
+root's tools ignore it. Its events must stay valid against the document,
+which its tests check, so change the agent with the document.
 
 ### Code
 
