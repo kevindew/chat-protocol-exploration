@@ -2,7 +2,7 @@
 // demos. openapi/chat-api.yaml is the source of truth: the mock's
 // conformance test checks what's built with these types against it.
 
-export type ApiVersion = '2026-12-12' | '2027-03-01';
+export type ApiVersion = '2026-12-01' | '2027-03-01';
 
 export type Reaction = 'positive' | 'negative';
 
@@ -46,8 +46,30 @@ export type ConfirmationComponent = {
   declineLabel: string;
   response: ConfirmationResponse | null;
 };
-export type Component =
+export type InteractiveComponent =
   SingleSelectComponent | MultipleSelectComponent | ConfirmationComponent;
+
+export type Source = { title: string; url: string };
+export type SourcesComponent = {
+  id: string;
+  type: 'sources';
+  sources: Source[];
+};
+export type CalloutComponent = {
+  id: string;
+  type: 'callout';
+  variant: 'important' | 'warning';
+  title?: string;
+  content: string;
+};
+export type DisplayComponent = SourcesComponent | CalloutComponent;
+
+export type Component = DisplayComponent | InteractiveComponent;
+
+/** Whether the end user responds to the component, rather than reads it. */
+export const isInteractive = (
+  component: Component,
+): component is InteractiveComponent => 'response' in component;
 
 export type RespondedComponent = {
   messageId: string;

@@ -20,7 +20,7 @@ const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 /** A client of the mock that checks every response against the document. */
 function client(version?: ApiVersion, options = {}) {
   const handle = createMockApi(spec, { delayMs: 0, ...options });
-  const versioned = specForVersion(spec, version ?? '2026-12-12');
+  const versioned = specForVersion(spec, version ?? '2026-12-01');
   const { validate, validateReplyEvent } = createSpecValidator(versioned);
 
   const checkResponse = async (
@@ -135,7 +135,7 @@ const lastAssistantId = (events: ReplyEvent[] = []) => {
 };
 
 describe('the mock API', () => {
-  it.each(['2026-12-12', '2027-03-01'] as const)(
+  it.each(['2026-12-01', '2027-03-01'] as const)(
     'answers a whole conversation as the document describes, in %s',
     async (version) => {
       const call = client(version);
@@ -180,8 +180,45 @@ describe('the mock API', () => {
     },
   );
 
-  it('shows a component as text to a client without components', async () => {
-    const call = client('2026-12-12');
+  it.each(['2026-12-01', '2027-03-01'] as const)(
+    'shows components to read, such as sources, in %s',
+    async (version) => {
+      const call = client(version);
+      const id = await startConversation(
+        call,
+        'Tell me about Statutory Sick Pay',
+      );
+
+      const { body } = await call(
+        'GET',
+        `${CONVERSATIONS}/${id}/messages`,
+        MESSAGES,
+      );
+
+      expect(body.messages[1].components).toEqual([
+        expect.objectContaining({ type: 'sources' }),
+      ]);
+    },
+  );
+
+  it('refuses a response to a component that is only for reading', async () => {
+    const call = client('2027-03-01');
+    const id = await startConversation(call, 'How do I claim sick pay?');
+    const path = `${CONVERSATIONS}/${id}/messages`;
+    const { body } = await call('GET', path, MESSAGES);
+
+    const { response } = await call('POST', path, MESSAGES, {
+      type: 'component_response',
+      messageId: body.messages[1].id,
+      componentId: 'tell-employer',
+      response: { type: 'confirmation', confirmed: true },
+    });
+
+    expect(response.status).toBe(422);
+  });
+
+  it('shows an interactive component as text to a client without them', async () => {
+    const call = client('2026-12-01');
     const id = await startConversation(call, 'Can I get Statutory Sick Pay?');
 
     const { body } = await call(
@@ -194,8 +231,8 @@ describe('the mock API', () => {
     expect(body.messages[1].content).toMatch(/- Self-employed/);
   });
 
-  it('refuses a component response from a version without components', async () => {
-    const call = client('2026-12-12');
+  it('refuses a component response from a version without them', async () => {
+    const call = client('2026-12-01');
     const id = await startConversation(call, 'hello');
 
     const { response } = await call(
@@ -231,7 +268,7 @@ describe('the mock API', () => {
   });
 
   it('refuses a message while a reply is streaming', async () => {
-    const call = client('2026-12-12', { delayMs: 5 });
+    const call = client('2026-12-01', { delayMs: 5 });
     const id = await startConversation(call, 'hello');
     const path = `${CONVERSATIONS}/${id}/messages`;
 
@@ -245,7 +282,7 @@ describe('the mock API', () => {
   });
 
   it('stores nothing from a reply that fails', async () => {
-    const call = client('2026-12-12');
+    const call = client('2026-12-01');
     const id = await startConversation(call, 'Show me a failed reply');
 
     const { body } = await call(
@@ -258,7 +295,7 @@ describe('the mock API', () => {
   });
 
   it('pages through messages, latest first', async () => {
-    const call = client('2026-12-12', { pageSize: 2 });
+    const call = client('2026-12-01', { pageSize: 2 });
     const id = await startConversation(call, 'hello');
     await call('POST', `${CONVERSATIONS}/${id}/messages`, MESSAGES, {
       content: 'again',
@@ -289,7 +326,7 @@ describe('the mock API', () => {
       {},
     );
 
-    expect(response.headers.get('chat-api-version')).toBe('2026-12-12');
+    expect(response.headers.get('chat-api-version')).toBe('2026-12-01');
   });
 
   it('refuses a version it does not support', async () => {

@@ -76,6 +76,10 @@ content-type: application/json
     whichever version they were sent with. Here is the same conversation, with a
     question for the end user to answer.
   </p>
+  <p class="measure">
+    Both versions show components to read, such as the pages a reply drew on.
+    Only <code>{latest}</code> has components the end user responds to.
+  </p>
   <div class="columns">
     <div>
       <ChatPreview
@@ -94,12 +98,12 @@ content-type: application/json
   </div>
   <p class="measure">
     An app built for <code>{theDefaultVersion}</code> knows nothing of
-    components, but its end users can still answer by typing.
+    interactive components, but its end users can still answer by typing.
   </p>
 
   <h2>Why a header</h2>
   <p class="measure">
-    The version could have gone in the path, as in <code>/2026-12-12/…</code>,
+    The version could have gone in the path, as in <code>/2026-12-01/…</code>,
     or a query parameter. A header suits this API better.
   </p>
   <ul class="measure">

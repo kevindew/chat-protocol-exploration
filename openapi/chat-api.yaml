@@ -29,12 +29,12 @@ info:
     for in the `chat-api-version` header, and gets requests and responses
     in that version's shape for as long as the version is supported, even
     after newer versions are released. Without the header, the API uses
-    the default version, `2026-12-12`.
+    the default version, `2026-12-01`.
 
     | Version | Status | What it adds |
     | --- | --- | --- |
-    | `2026-12-12` | Current, default | Text messages, with Markdown replies. |
-    | `2027-03-01` | Proposed | Components on assistant messages, such as a question with options, and messages that respond to them. |
+    | `2026-12-01` | Current, default | Text messages, with Markdown replies and components to read, such as the sources a reply drew on. |
+    | `2027-03-01` | Proposed | Interactive components, such as a question with options, and messages that respond to them. |
 
     Everything this document describes that a version added is marked with
     `x-since-version`.
@@ -42,14 +42,14 @@ info:
     name: MIT
     identifier: MIT
 x-api-versions:
-  - version: '2026-12-12'
+  - version: '2026-12-01'
     status: current
     default: true
-    summary: Text messages, with Markdown replies.
+    summary: Text messages, with Markdown replies and components to read, such as sources.
   - version: '2027-03-01'
     status: proposed
     default: false
-    summary: Components on assistant messages, and messages that respond to them.
+    summary: Interactive components, such as questions with options, and messages that respond to them.
 servers:
   - name: mock
     url: http://localhost:4010
@@ -467,11 +467,11 @@ components:
         The version of the API the client was built for, as a date. The
         request is read, and the response given, in that version's shape.
 
-        Without this header the API uses the default version, `2026-12-12`.
+        Without this header the API uses the default version, `2026-12-01`.
         A version that isn't supported returns `422`.
       schema:
         $ref: '#/components/schemas/ApiVersion'
-      example: '2026-12-12'
+      example: '2026-12-01'
     EndUserId:
       in: header
       name: end-user-id
@@ -515,7 +515,7 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/ApiVersion'
-      example: '2026-12-12'
+      example: '2026-12-01'
     VaryApiVersion:
       description: The response depends on the `chat-api-version` header, so caches must key on it.
       required: true
@@ -553,8 +553,8 @@ components:
     ApiVersion:
       type: string
       description: A version of the API, named by the date it was released.
-      enum: ['2026-12-12', '2027-03-01']
-      default: '2026-12-12'
+      enum: ['2026-12-01', '2027-03-01']
+      default: '2026-12-01'
     CreateConversation:
       type: object
       description: The conversation to start.
@@ -711,15 +711,14 @@ components:
           description: |
             The reply, as Markdown.
 
-            In versions before `2027-03-01`, which can't show components, the
-            reply's components are written out here as text instead, so the
-            end user can answer in words.
+            In versions before `2027-03-01`, which can't show interactive
+            components, they are written out here as text instead, so the end
+            user can answer in words.
         components:
-          x-since-version: '2027-03-01'
           type: array
           description: |
-            Interactive components to show after the reply's content, such as
-            a question with options. Left out when the reply has none.
+            Components to show after the reply's content, such as its sources
+            or a question with options. Left out when the reply has none.
 
             Only components on the conversation's latest assistant message
             can be responded to.
@@ -739,23 +738,97 @@ components:
       required: [id, role, content, createdAt, feedback, feedbackUrl]
       additionalProperties: false
     Component:
-      x-since-version: '2027-03-01'
       description: |
-        An interactive part of an assistant message, which the end user
-        responds to by adding a `component_response` message.
+        A part of an assistant message, shown after its content.
+
+        Some components are for the end user to read, such as the reply's
+        sources. From `2027-03-01` some are interactive, such as a question
+        with options, and the end user responds to them by adding a
+        `component_response` message. Only interactive components have a
+        `response`.
 
         Kinds of component can be added in new versions. A client is only
-        sent the kinds its version supports.
+        sent the kinds its version supports: an interactive component is
+        written into the message's `content` for a version before
+        `2027-03-01`.
       oneOf:
+        - $ref: '#/components/schemas/SourcesComponent'
+        - $ref: '#/components/schemas/CalloutComponent'
         - $ref: '#/components/schemas/SingleSelectComponent'
         - $ref: '#/components/schemas/MultipleSelectComponent'
         - $ref: '#/components/schemas/ConfirmationComponent'
       discriminator:
         propertyName: type
         mapping:
+          sources: '#/components/schemas/SourcesComponent'
+          callout: '#/components/schemas/CalloutComponent'
           single_select: '#/components/schemas/SingleSelectComponent'
           multiple_select: '#/components/schemas/MultipleSelectComponent'
           confirmation: '#/components/schemas/ConfirmationComponent'
+    SourcesComponent:
+      type: object
+      description: The pages the reply drew on, for the end user to read more.
+      examples:
+        - id: sources
+          type: sources
+          sources:
+            - title: Statutory Sick Pay (SSP)
+              url: https://www.example.org/statutory-sick-pay
+            - title: Taking sick leave
+              url: https://www.example.org/taking-sick-leave
+      properties:
+        id:
+          type: string
+          description: Unique within the message.
+        type:
+          type: string
+          const: sources
+        sources:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Source'
+      required: [id, type, sources]
+      additionalProperties: false
+    Source:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+      required: [title, url]
+      additionalProperties: false
+    CalloutComponent:
+      type: object
+      description: |
+        Information the end user mustn't miss, set apart from the reply's
+        text. A `warning` is for something that could cost them, such as a
+        deadline that would lose them money.
+      examples:
+        - id: tell-employer
+          type: callout
+          variant: important
+          title: Tell your employer within 7 days
+          content: You might not get sick pay for the days before you tell them.
+      properties:
+        id:
+          type: string
+          description: Unique within the message.
+        type:
+          type: string
+          const: callout
+        variant:
+          type: string
+          enum: [important, warning]
+        title:
+          type: string
+        content:
+          type: string
+          description: Plain text.
+      required: [id, type, variant, content]
+      additionalProperties: false
     SingleSelectComponent:
       x-since-version: '2027-03-01'
       type: object
@@ -1093,7 +1166,6 @@ components:
             required: [messageId, delta]
             additionalProperties: false
     AssistantMessageComponentEvent:
-      x-since-version: '2027-03-01'
       description: A component for the reply, to show after its content.
       type: object
       required: [event, data]
@@ -1319,7 +1391,7 @@ components:
           formErrors: []
           fieldErrors:
             chat-api-version:
-              - chat-api-version must be one of 2026-12-12, 2027-03-01
+              - chat-api-version must be one of 2026-12-01, 2027-03-01
     EmptyConversation:
       summary: A conversation with no messages yet
       dataValue:
@@ -1359,6 +1431,14 @@ components:
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             role: assistant
             content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            components:
+              - id: sources
+                type: sources
+                sources:
+                  - title: Statutory Sick Pay (SSP)
+                    url: https://www.example.org/statutory-sick-pay
+                  - title: Taking sick leave
+                    url: https://www.example.org/taking-sick-leave
             createdAt: '2026-12-12T10:15:03.902Z'
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
@@ -1375,6 +1455,14 @@ components:
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             role: assistant
             content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            components:
+              - id: sources
+                type: sources
+                sources:
+                  - title: Statutory Sick Pay (SSP)
+                    url: https://www.example.org/statutory-sick-pay
+                  - title: Taking sick leave
+                    url: https://www.example.org/taking-sick-leave
             createdAt: '2026-12-12T10:15:03.902Z'
             feedback:
               reaction: positive
@@ -1383,7 +1471,7 @@ components:
         earlierMessagesUrl: null
         laterMessagesUrl: null
     MessagesPageWithComponent:
-      summary: A question, answered with a component
+      summary: A question, answered with a tap
       description: The same messages as a `2027-03-01` client sees them.
       x-since-version: '2027-03-01'
       dataValue:
@@ -1431,9 +1519,9 @@ components:
         earlierMessagesUrl: null
         laterMessagesUrl: null
     MessagesPageWithComponentAsText:
-      summary: A question, answered with a component, as text
+      summary: A question, answered in words
       description: |
-        The same messages as a `2026-12-12` client sees them: the component
+        The same messages as a `2026-12-01` client sees them: the question
         is written into the assistant message's content, and the response is
         the text of the option chosen.
       dataValue:
@@ -1481,6 +1569,9 @@ components:
         event: assistant_message.delta
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You'll get £118.75 a week, from the first day you're off sick."}
 
+        event: assistant_message.component
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","component":{"id":"sources","type":"sources","sources":[{"title":"Statutory Sick Pay (SSP)","url":"https://www.example.org/statutory-sick-pay"},{"title":"Taking sick leave","url":"https://www.example.org/taking-sick-leave"}]}}
+
         event: assistant_message.completed
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback"}
 
@@ -1503,7 +1594,7 @@ components:
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}
 
     ComponentReplyStream:
-      summary: A reply with a component
+      summary: A reply with a question
       description: Asking which option applies, as a `2027-03-01` client is sent it.
       x-since-version: '2027-03-01'
       serializedValue: |+
@@ -1523,10 +1614,10 @@ components:
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}
 
     ComponentAsTextReplyStream:
-      summary: A reply with a component, as text
+      summary: A reply with a question, as text
       description: |
-        The same reply as a `2026-12-12` client is sent it. That version
-        can't show components, so the question is written into the reply's
+        The same reply as a `2026-12-01` client is sent it. That version
+        can't show interactive components, so the question is written into the reply's
         Markdown and the end user answers in words.
       serializedValue: |+
         event: user_message.received

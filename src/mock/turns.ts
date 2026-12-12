@@ -1,11 +1,12 @@
 // Turns a validated user message into the agent's next turn, checking a
 // component response against the component it responds to.
-import type {
-  AssistantMessage,
-  Component,
-  ComponentResponse,
-  ComponentResponseInput,
-  NewUserMessage,
+import {
+  isInteractive,
+  type AssistantMessage,
+  type ComponentResponse,
+  type ComponentResponseInput,
+  type InteractiveComponent,
+  type NewUserMessage,
 } from '../lib/api-types.ts';
 import { error, invalid } from './http.ts';
 import type { UserTurn } from './replies.ts';
@@ -14,10 +15,15 @@ import { latestAssistantMessage, type StoredConversation } from './store.ts';
 type TurnResult = { turn: UserTurn } | { response: Response };
 
 const openComponents = (message: AssistantMessage | undefined) =>
-  (message?.components ?? []).filter((c) => c.response === null);
+  (message?.components ?? [])
+    .filter(isInteractive)
+    .filter((c) => c.response === null);
 
 /** What the end user chose, in words, as the user message's content. */
-function responseAsText(component: Component, response: ComponentResponse) {
+function responseAsText(
+  component: InteractiveComponent,
+  response: ComponentResponse,
+) {
   if (component.type === 'confirmation' && response.type === 'confirmation') {
     return response.confirmed ? component.confirmLabel : component.declineLabel;
   }
@@ -35,7 +41,10 @@ function responseAsText(component: Component, response: ComponentResponse) {
 }
 
 /** Why the response doesn't fit the component, if it doesn't. */
-function responseProblem(component: Component, response: ComponentResponse) {
+function responseProblem(
+  component: InteractiveComponent,
+  response: ComponentResponse,
+) {
   if (response.type !== component.type) {
     return `response type must be ${component.type}`;
   }
@@ -64,11 +73,15 @@ function componentResponseTurn(
 ): TurnResult {
   const latest = latestAssistantMessage(conversation);
   if (latest?.id !== input.messageId) return { response: closed() };
-  const component = latest.components?.find((c) => c.id === input.componentId);
+  const component = latest.components
+    ?.filter(isInteractive)
+    .find((c) => c.id === input.componentId);
   if (!component) {
     return {
       response: invalid({
-        componentId: ['componentId must name a component on the message'],
+        componentId: [
+          'componentId must name a component on the message that can be responded to',
+        ],
       }),
     };
   }

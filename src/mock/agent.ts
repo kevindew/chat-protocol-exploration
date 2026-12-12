@@ -1,9 +1,12 @@
 // The mock's agent: scripted replies, chosen by matching the end user's
 // message. There's no model behind it, so every run is the same.
 import type {
+  CalloutComponent,
   Component,
   ComponentResponse,
+  InteractiveComponent,
   MultipleSelectComponent,
+  SourcesComponent,
 } from '../lib/api-types.ts';
 
 export type Reply = {
@@ -16,10 +19,10 @@ export type Reply = {
 export type Turn = {
   content: string;
   /** The component the end user responded to, and how. */
-  responding?: { component: Component; response: ComponentResponse };
+  responding?: { component: InteractiveComponent; response: ComponentResponse };
 };
 
-const employmentStatus: Component = {
+const employmentStatus: InteractiveComponent = {
   id: 'employment-status',
   type: 'single_select',
   prompt: 'Which of these describes you?',
@@ -44,7 +47,30 @@ const situations: MultipleSelectComponent = {
   response: null,
 };
 
-const sendSummary: Component = {
+const sources: SourcesComponent = {
+  id: 'sources',
+  type: 'sources',
+  sources: [
+    {
+      title: 'Statutory Sick Pay (SSP)',
+      url: 'https://www.example.org/statutory-sick-pay',
+    },
+    {
+      title: 'Taking sick leave',
+      url: 'https://www.example.org/taking-sick-leave',
+    },
+  ],
+};
+
+const tellEmployer: CalloutComponent = {
+  id: 'tell-employer',
+  type: 'callout',
+  variant: 'important',
+  title: 'Tell your employer within 7 days',
+  content: 'You might not get sick pay for the days before you tell them.',
+};
+
+const sendSummary: InteractiveComponent = {
   id: 'send-summary',
   type: 'confirmation',
   prompt: 'Send a summary of this conversation to your email address?',
@@ -71,8 +97,17 @@ const SITUATION_REPLIES: Record<string, string> = {
   carer: "- Carer's Allowance, if you care for someone 35 hours a week",
 };
 
-const HELP_MESSAGE =
-  'This is a mock of the Chat API, so it only knows a few replies. Try one of these:\n\n- Can I get Statutory Sick Pay?\n- How do I claim sick pay?\n- What help can I get?\n- Email me a summary\n- Show me a failed reply';
+/** Messages the mock has a reply for, to suggest to people trying it. */
+export const SUGGESTED_PROMPTS = [
+  'Tell me about Statutory Sick Pay',
+  'Can I get Statutory Sick Pay?',
+  'How do I claim sick pay?',
+  'What help can I get?',
+  'Email me a summary',
+  'Show me a failed reply',
+];
+
+const HELP_MESSAGE = `This is a mock of the Chat API, so it only knows a few replies. Try one of these:\n\n${SUGGESTED_PROMPTS.map((p) => `- ${p}`).join('\n')}`;
 
 function replyToResponse(response: ComponentResponse): Reply {
   switch (response.type) {
@@ -114,9 +149,10 @@ const SCRIPT: [RegExp, Reply][] = [
     /claim|apply/i,
     {
       text: "Tell your employer you're sick by their deadline, or within 7 days if they don't have one.",
+      components: [tellEmployer],
     },
   ],
-  [/sick pay|\bssp\b/i, { text: SICK_PAY }],
+  [/sick pay|\bssp\b/i, { text: SICK_PAY, components: [sources] }],
   [
     /help|support|benefit/i,
     {

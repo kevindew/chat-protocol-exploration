@@ -7,7 +7,7 @@ import {
   createSpecValidator,
   type SpecValidator,
 } from '../lib/spec-validator.ts';
-import { presentMessage, supportsComponents } from '../lib/versioned.ts';
+import { presentMessage, supportsInteractive } from '../lib/versioned.ts';
 import {
   apiVersions,
   defaultVersion,
@@ -109,7 +109,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     const type = (body as { type?: unknown } | null)?.type ?? 'text';
     if (type === 'text') return validateBody(version, 'TextMessageInput', body);
     if (type === 'component_response') {
-      return supportsComponents(version)
+      return supportsInteractive(version)
         ? validateBody(version, 'ComponentResponseInput', body)
         : invalid({
             type: [

@@ -10,14 +10,17 @@ import { exampleValue, markdown, schema } from '../../site/spec-data.ts';
 
 type ComponentSchema = { description: string; examples: Component[] };
 
-const kinds = [
+const kindsOf = (names: string[]) =>
+  names.map((name) => {
+    const { description, examples } = schema(name) as ComponentSchema;
+    return { description, component: examples[0]! };
+  });
+const toRead = kindsOf(['SourcesComponent', 'CalloutComponent']);
+const toRespondTo = kindsOf([
   'SingleSelectComponent',
   'MultipleSelectComponent',
   'ConfirmationComponent',
-].map((name) => {
-  const { description, examples } = schema(name) as ComponentSchema;
-  return { description, component: examples[0]! };
-});
+]);
 
 const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
 ---
@@ -62,16 +65,43 @@ const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
 
   <h2>Components</h2>
   <p class="measure">
-    From <code>2027-03-01</code>, an assistant message can end with components:
-    things the end user can respond to without typing. A message’s text comes
-    first, and its components after it.
+    An assistant message can end with components: parts of the reply that are
+    more than text. A message’s text comes first, and its components after it.
+  </p>
+
+  <h3>To read, in every version</h3>
+  <p class="measure">
+    From <code>2026-12-01</code>, components show the end user things to read,
+    such as the pages a reply drew on.
   </p>
   <div class="card-grid">
-    {kinds.map(({ description, component }) => (
+    {toRead.map(({ description, component }) => (
       <div class="card">
-        <h3>
+        <h4>
           <code>{component.type}</code>
-        </h3>
+        </h4>
+        <Fragment set:html={markdown(description)} />
+        <div class="chat">
+          <div
+            class="component-preview"
+            set:html={renderComponent(component)}
+          />
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <h3>To respond to, from 2027-03-01</h3>
+  <p class="measure">
+    From <code>2027-03-01</code>, components can also be interactive: things the
+    end user responds to without typing.
+  </p>
+  <div class="card-grid">
+    {toRespondTo.map(({ description, component }) => (
+      <div class="card">
+        <h4>
+          <code>{component.type}</code>
+        </h4>
         <Fragment set:html={markdown(description)} />
         <div class="chat">
           <div
@@ -137,8 +167,9 @@ const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
 
   <h2>Clients on older versions</h2>
   <p class="measure">
-    A client using <code>2026-12-12</code> gets components written into the
-    message’s text, as a question with its options. Its end user answers by
+    A client using <code>2026-12-01</code> still gets the components it can
+    show, such as sources. Interactive components are written into the message’s
+    text instead, as a question with its options. Its end user answers by
     typing, and the agent understands. See
     <a href="/concepts/versions/">versions</a> for the two side by side.
   </p>

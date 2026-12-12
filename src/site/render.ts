@@ -3,6 +3,8 @@
 import type {
   AssistantMessage,
   Component,
+  DisplayComponent,
+  InteractiveComponent,
   UserMessage,
 } from '../lib/api-types.ts';
 
@@ -34,14 +36,33 @@ export function renderMarkdown(text: string) {
     .join('');
 }
 
-const chosenOptionIds = (component: Component) => {
+const chosenOptionIds = (component: InteractiveComponent) => {
   const { response } = component;
   if (response?.type === 'single_select') return [response.optionId];
   if (response?.type === 'multiple_select') return response.optionIds;
   return [];
 };
 
+function renderDisplayComponent(component: DisplayComponent) {
+  if (component.type === 'sources') {
+    const links = component.sources
+      .map(
+        (source) =>
+          `<li><a href="${escapeHtml(source.url)}">${escapeHtml(source.title)}</a></li>`,
+      )
+      .join('');
+    return `<div class="component component--sources"><p class="component__heading">Sources</p><ul>${links}</ul></div>`;
+  }
+  const title = component.title
+    ? `<p class="callout__title">${escapeHtml(component.title)}</p>`
+    : '';
+  return `<div class="component callout callout--${component.variant}">${title}<p>${escapeHtml(component.content)}</p></div>`;
+}
+
 export function renderComponent(component: Component) {
+  if (component.type === 'sources' || component.type === 'callout') {
+    return renderDisplayComponent(component);
+  }
   const prompt = `<p class="component__prompt">${escapeHtml(component.prompt)}</p>`;
   const answered = component.response
     ? '<p class="component__answered">Answered</p>'

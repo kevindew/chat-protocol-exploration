@@ -145,9 +145,8 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
   <h2>Adding new events</h2>
   <p class="measure">
     Clients ignore events they don’t recognise. That lets a new version add
-    events, as <code>2027-03-01</code> adds
-    <code>assistant_message.component</code>, without breaking anything. The API
-    still only sends a client the events its version has.
+    events without breaking anything. The API still only sends a client the
+    events, and the kinds of component, its version has.
   </p>
 
   <h2>How the document describes a stream</h2>

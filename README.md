@@ -40,6 +40,12 @@ document describes every version: anything a version added is marked
 `x-since-version`, and `src/lib/versions.ts` derives each version's own
 document by leaving out what came later.
 
+- `2026-12-01`, the default: text messages, and replies with components to
+  read, such as sources and callouts.
+- `2027-03-01`, proposed: interactive components, such as questions with
+  options and confirmations, and messages that respond to them. Older
+  versions get these written into the reply's text.
+
 ## Checking the document
 
 ```bash
