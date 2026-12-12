@@ -1,10 +1,13 @@
 ---
 import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
+import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
 import type { MessagesPage } from '../../lib/api-types.ts';
 import {
   exampleValue,
+  schema,
+  spec,
   theDefaultVersion,
   versions,
 } from '../../site/spec-data.ts';
@@ -14,6 +17,30 @@ const asText = exampleValue(
 ) as MessagesPage;
 const withComponent = exampleValue('MessagesPageWithQuestion') as MessagesPage;
 const latest = versions.at(-1)!.version;
+
+// The request body of adding a message, a media type for each version,
+// without its examples.
+type Content = Record<string, { schema: unknown }>;
+const addMessage = (
+  spec.paths as Record<
+    string,
+    Record<string, { requestBody: { content: Content } }>
+  >
+)['/v1/conversations/{conversationId}/messages']!.post!.requestBody.content;
+const addMessageBodies = Object.fromEntries(
+  Object.entries(addMessage).map(([type, { schema }]) => [type, { schema }]),
+);
+
+// Schemas that differ between versions come in pairs.
+const pairs = Object.keys(
+  (spec.components as { schemas: Record<string, unknown> }).schemas,
+)
+  .filter((name) => name.startsWith('Display'))
+  .map((display) => ({
+    display,
+    interactive: display.replace(/^Display/, 'Interactive'),
+  }))
+  .filter(({ interactive }) => schema(interactive) !== undefined);
 ---
 
 <Page title="Versions" section="concepts">
@@ -26,22 +53,29 @@ const latest = versions.at(-1)!.version;
 
   <h2>Asking for a version</h2>
   <p class="measure">
-    A client sends the version it was built for, as a date, in the
-    <code>chat-api-version</code> header of every request. The API reads the
-    request in that version’s shape, and responds in it.
+    The version, a date, is part of the media type. A client asks for the
+    version it was built for in <code>Accept</code>, and says which version a
+    request body is in with <code>Content-Type</code>. The API reads the request
+    in that version’s shape, and responds in it.
   </p>
   <pre><code>{`POST /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
-chat-api-version: ${latest}
+accept: text/event-stream; version=${latest}
+content-type: application/vnd.chat+json; version=${latest}
 end-user-id: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
 authorization: Bearer eyJraWQiOi…
-content-type: application/json
 
-{"content": "How do I claim it?"}`}</code></pre>
+{"content": [{"type": "plain", "text": "How do I claim it?"}]}`}</code></pre>
   <p class="measure">
-    Without the header, the API uses the default version,
-    <code>{theDefaultVersion}</code>. Every response says which version it was
-    handled with, in its own <code>chat-api-version</code> header, so a client
+    JSON is <code>application/vnd.chat+json</code>, and a stream is
+    <code>text/event-stream</code>, each with a <code>version</code>. Every
+    response’s <code>Content-Type</code> says the version it’s in, so a client
     can check.
+  </p>
+  <p class="measure">
+    Without a version, as with plain <code>application/json</code>, the API uses
+    the default version, <code>{theDefaultVersion}</code>. With a version in
+    <code>Accept</code> and none on the body, the body is read in the version
+    asked for. If they name different versions, the API refuses the request.
   </p>
 
   <h2>The versions</h2>
@@ -85,7 +119,7 @@ content-type: application/json
   <div class="columns">
     <div>
       <ChatPreview
-        label={`With chat-api-version: ${theDefaultVersion}`}
+        label={`In version ${theDefaultVersion}`}
         messages={asText.messages}
       />
       <p>
@@ -94,7 +128,7 @@ content-type: application/json
     </div>
     <div>
       <ChatPreview
-        label={`With chat-api-version: ${latest}`}
+        label={`In version ${latest}`}
         messages={withComponent.messages}
       />
       <p>The question is a component the end user can answer with one tap.</p>
@@ -107,10 +141,11 @@ content-type: application/json
     component never leaves a gap in an older app.
   </p>
 
-  <h2>Why a header</h2>
+  <h2>Why the media type</h2>
   <p class="measure">
-    The version could have gone in the path, as in <code>/2026-12-01/…</code>,
-    or a query parameter. A header suits this API better.
+    The version could have gone in the path, as in <code>/2026-12-01/…</code>, a
+    query parameter or a header of its own. The media type suits this API
+    better.
   </p>
   <ul class="measure">
     <li>
@@ -120,26 +155,35 @@ content-type: application/json
       client, and messages sent with one version can be read with another.
     </li>
     <li>
-      A conversation is the same resource whatever the version. Only its shape
-      differs, which is what a header asking for a representation is for.
+      A conversation is the same resource whatever the version. Only its
+      representation differs, and choosing a representation is what
+      <code>Accept</code> and <code>Content-Type</code> are for.
     </li>
     <li>
-      Clients set the header once, on every request, rather than building it
-      into each URL.
+      OpenAPI describes a request or response body for each media type, so the
+      document can give each version its own body. A version in a header of its
+      own can’t choose a schema.
     </li>
   </ul>
   <p class="measure">
     The cost is that caches must know responses differ by version. Responses to
-    <code>GET</code> requests say so with <code>Vary: chat-api-version</code>.
+    <code>GET</code> requests say so with <code>Vary: Accept</code>.
   </p>
 
   <h2>A version that isn’t supported</h2>
   <p class="measure">
-    A version the API doesn’t know, or no longer supports, returns
-    <code>422</code>. So does using something from a later version, such as
-    responding to a component with <code>{theDefaultVersion}</code>.
+    A version in <code>Accept</code> that the API doesn’t know, or no longer
+    supports, returns <code>406 Not Acceptable</code>. One on a request body
+    returns <code>415 Unsupported Media Type</code>. Using something from a
+    later version, such as responding to a component in
+    <code>{theDefaultVersion}</code>, returns <code>422</code>.
   </p>
-  <Json value={exampleValue('UnsupportedVersion')} />
+  <Json
+    value={{
+      error:
+        "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01",
+    }}
+  />
 
   <h2>What needs a new version</h2>
   <p class="measure">
@@ -157,14 +201,49 @@ content-type: application/json
   </p>
   <p class="measure">
     The default version only moves when the oldest version is retired, so a
-    client that sends no header doesn’t change underneath itself.
+    client that asks for no version doesn’t change underneath itself.
   </p>
 
-  <h2>A document for each version</h2>
+  <h2>How the document describes versions</h2>
   <p class="measure">
-    The OpenAPI document marks what each version adds with
-    <code>x-since-version</code>. The site builds a document for each version
-    from those marks. The <a href="/reference/">reference</a> lets you choose
-    which version to read.
+    One OpenAPI document describes every version. Where a body differs between
+    versions, the operation has a media type for each version, with its own
+    schema. Adding a message takes only text in <code>{theDefaultVersion}</code>
+    , and text or a response in <code>{latest}</code>:
   </p>
+  <Yaml
+    caption="paths./v1/conversations/{conversationId}/messages.post.requestBody.content"
+    value={addMessageBodies}
+  />
+  <p class="measure">
+    A media type without a version, such as the conversation itself, is the same
+    in every version.
+  </p>
+  <p class="measure">
+    Schemas that differ are named for what they hold, not for a date:
+    <code>Display</code> for versions with components to read only, and
+    <code>Interactive</code> for versions with components the end user responds
+    to. Schemas that are the same in every version, such as
+    <code>TextComponent</code>, are shared.
+  </p>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Components to read only</th>
+        <th scope="col">Interactive components</th>
+      </tr>
+    </thead>
+    <tbody>
+      {pairs.map((p) => (
+        <tr>
+          <td>
+            <code>{p.display}</code>
+          </td>
+          <td>
+            <code>{p.interactive}</code>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 </Page>

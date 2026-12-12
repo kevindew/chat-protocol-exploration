@@ -18,7 +18,7 @@ import {
   type ComponentSpec,
   type Turn,
 } from './agent.ts';
-import { versionHeaders } from './http.ts';
+import { STREAM_MEDIA_TYPE, withVersion } from '../lib/media-types.ts';
 import { conversationPath, type StoredConversation } from './store.ts';
 
 export type UserTurn = Turn & {
@@ -278,9 +278,8 @@ export function streamInvocation({
   return new Response(body, {
     status: isNewConversation ? 201 : 200,
     headers: {
-      'Content-Type': 'text/event-stream',
+      'Content-Type': withVersion(STREAM_MEDIA_TYPE, version),
       'Cache-Control': 'no-cache',
-      ...versionHeaders(version),
       ...headers,
     },
   });

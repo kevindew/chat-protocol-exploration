@@ -11,8 +11,6 @@ const addFormats =
 type Ref = { $ref: string };
 type EventSchema = { properties: { event: { const: string } } };
 
-export const STREAM_EVENT = '/components/schemas/StreamEvent';
-
 export function createSpecValidator(spec: OpenApiDocument) {
   const ajv = new Ajv2020({ strict: false, allErrors: true });
   addFormats(ajv);
@@ -25,17 +23,20 @@ export function createSpecValidator(spec: OpenApiDocument) {
     return validator(value) ? [] : [...(validator.errors ?? [])];
   };
 
-  const eventBranches = (lookup(spec, `#${STREAM_EVENT}`) as { oneOf: Ref[] })
-    .oneOf;
-
   /**
-   * Validates a stream event: its fields against the event schema,
-   * then its JSON `data` against the schema for its kind of event.
+   * Validates a stream event against a stream's item schema, such as
+   * `/components/schemas/InteractiveStreamEvent`: its fields against the
+   * event schema, then its JSON `data` against the schema for its kind of
+   * event.
    */
-  const validateStreamEvent = (event: ServerSentEvent): ErrorObject[] => {
-    const errors = validate(STREAM_EVENT, event);
+  const validateStreamEvent = (
+    event: ServerSentEvent,
+    itemSchema: string,
+  ): ErrorObject[] => {
+    const errors = validate(itemSchema, event);
     if (errors.length > 0) return errors;
-    const branch = eventBranches.find(
+    const branches = (lookup(spec, `#${itemSchema}`) as { oneOf: Ref[] }).oneOf;
+    const branch = branches.find(
       (b) =>
         (lookup(spec, b.$ref) as EventSchema).properties.event.const ===
         event.event,

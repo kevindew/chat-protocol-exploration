@@ -64,8 +64,9 @@ import { operations, versions } from '../site/spec-data.ts';
 
   <h2>Versions</h2>
   <p class="measure">
-    The API is versioned by date. A client says which version it was built for,
-    and keeps getting that version for as long as it’s supported.
+    The API is versioned by date, in the media type. A client asks for the
+    version it was built for, and keeps getting that version for as long as it’s
+    supported.
   </p>
   <table class="table">
     <thead>
@@ -107,8 +108,8 @@ import { operations, versions } from '../site/spec-data.ts';
       describes.
     </li>
     <li>
-      <a href="/reference/">Reference</a>: the full description, version by
-      version.
+      <a href="/reference/">Reference</a>: the full description, with each
+      version’s media types.
     </li>
     <li>
       <a href="/mock/">Mock API</a>: run a mock of the API on your computer and

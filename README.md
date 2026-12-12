@@ -27,7 +27,7 @@ pnpm mock
 This runs a mock of the API at <http://localhost:4010>, with conversations
 kept in memory and a scripted agent in place of a model. It accepts any
 bearer token, streams the assistant's messages as the real API would, and honours
-`chat-api-version`. It allows requests from any origin, so the reference's
+the version asked for in `Accept` and `Content-Type`. It allows requests from any origin, so the reference's
 "Test" button can send requests to it.
 
 Its tests check every response and stream event it sends against the
@@ -35,10 +35,13 @@ document.
 
 ## Versions
 
-The API is versioned by date, with a `chat-api-version` header. The
-document describes every version: anything a version added is marked
-`x-since-version`, and `src/lib/versions.ts` derives each version's own
-document by leaving out what came later.
+The API is versioned by date, in the media type:
+`application/vnd.chat+json; version=2027-03-01` for JSON and
+`text/event-stream; version=2027-03-01` for streams, in `Accept` and
+`Content-Type`. Plain `application/json` is the default version. One
+document describes every version: where a body differs, the operation has a
+media type for each version, with `Display` and `Interactive` schemas, and a
+media type without a version is the same in every version.
 
 - `2026-12-01`, the default: text messages, and assistant messages made of
   text and components to read, such as sources and callouts.
@@ -55,12 +58,12 @@ pnpm check
 This checks formatting, lints the code, type checks it and runs the unit
 tests. It also lints the document with Redocly and checks every example against its
 schema, including the Server-Sent Event streams, which Redocly doesn't check.
-It checks the examples in each version's document too, so an example can't
-use something its version doesn't have.
+Each example is checked against its own media type's schema, so an example
+can't use something its version doesn't have.
 
 ## Tooling notes
 
 Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`
 examples, but doesn't yet follow `$ref`s to `components.mediaTypes`. The site
-gives Scalar a document for each version with those references inlined
-(`/openapi/{version}.yaml`); `/openapi.yaml` is the document as written.
+gives Scalar the document with those references inlined
+(`/openapi/reference.yaml`); `/openapi.yaml` is the document as written.

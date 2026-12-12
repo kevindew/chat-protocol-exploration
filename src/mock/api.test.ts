@@ -4,7 +4,14 @@ import { parseEventStream } from '../lib/event-stream.ts';
 import { streamOrderProblems } from '../lib/exchange.ts';
 import { loadSpec } from '../lib/spec.ts';
 import { createSpecValidator, describeErrors } from '../lib/spec-validator.ts';
-import { lookup, specForVersion } from '../lib/versions.ts';
+import {
+  contentKey,
+  JSON_MEDIA_TYPE,
+  parseMediaType,
+  STREAM_MEDIA_TYPE,
+  withVersion,
+} from '../lib/media-types.ts';
+import { lookup } from '../lib/versions.ts';
 import { createMockApi } from './api.ts';
 
 const spec = loadSpec();
@@ -17,11 +24,14 @@ const resolve = <T>(doc: unknown, node: unknown): T =>
     : (node as T);
 const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 
-/** A client of the mock that checks every response against the document. */
+/**
+ * A client of the mock that checks every response against the document. It
+ * asks for a version by media type, or sends plain JSON without one.
+ */
 function client(version?: ApiVersion, options = {}) {
   const handle = createMockApi(spec, { delayMs: 0, ...options });
-  const versioned = specForVersion(spec, version ?? '2026-12-01');
-  const { validate, validateStreamEvent } = createSpecValidator(versioned);
+  const versioned = spec;
+  const { validate, validateStreamEvent } = createSpecValidator(spec);
 
   const checkResponse = async (
     template: string,
@@ -38,22 +48,29 @@ function client(version?: ApiVersion, options = {}) {
       documented,
       `${method} ${template} ${response.status}`,
     ).toBeDefined();
-    const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+    const contentType = response.headers.get('content-type') ?? '';
     const text = await response.text();
-    if (!type) return { text };
+    if (!contentType) return { text };
 
     const { content } = resolve<{ content: Record<string, unknown> }>(
       versioned,
       documented,
     );
-    expect(Object.keys(content)).toContain(type);
-    if (type === 'text/event-stream') {
+    const { type, params } = parseMediaType(contentType);
+    if (version && response.ok) {
+      expect(params.version, 'the version the response is in').toBe(version);
+    }
+    const key = contentKey(content, type, params.version ?? '');
+    expect(key, `${contentType} for ${method} ${template}`).toBeDefined();
+    if (type === STREAM_MEDIA_TYPE) {
+      const { itemSchema } = resolve<{ itemSchema: Ref }>(
+        versioned,
+        content[key!],
+      );
       const events = parseEventStream(text);
       for (const event of events) {
-        expect(
-          validateStreamEvent(event),
-          describeErrors(validateStreamEvent(event)),
-        ).toEqual([]);
+        const errors = validateStreamEvent(event, itemSchema.$ref.slice(1));
+        expect(errors, describeErrors(errors)).toEqual([]);
       }
       const parsed = events.map(
         (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
@@ -68,12 +85,12 @@ function client(version?: ApiVersion, options = {}) {
         : `/paths/${escape(template)}/${method.toLowerCase()}/responses/${response.status}`;
     const mediaType = resolve<{ schema: Ref | object }>(
       versioned,
-      content[type],
+      content[key!],
     );
     const schemaPointer =
       '$ref' in mediaType.schema
         ? (mediaType.schema as Ref).$ref.slice(1)
-        : `${pointer}/content/${escape(type)}/schema`;
+        : `${pointer}/content/${escape(key!)}/schema`;
     expect(
       validate(schemaPointer, body),
       describeErrors(validate(schemaPointer, body)),
@@ -94,8 +111,16 @@ function client(version?: ApiVersion, options = {}) {
         headers: {
           authorization: 'Bearer token',
           'end-user-id': END_USER,
-          ...(version && { 'chat-api-version': version }),
-          ...(body !== undefined && { 'content-type': 'application/json' }),
+          ...(version && {
+            accept: [JSON_MEDIA_TYPE, STREAM_MEDIA_TYPE]
+              .map((type) => withVersion(type, version))
+              .join(', '),
+          }),
+          ...(body !== undefined && {
+            'content-type': version
+              ? withVersion(JSON_MEDIA_TYPE, version)
+              : 'application/json',
+          }),
           ...headers,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -350,7 +375,7 @@ describe('the mock API', () => {
     expect(earlier.laterMessagesUrl).not.toBeNull();
   });
 
-  it('uses the default version without the header, and says so', async () => {
+  it('uses the default version for plain JSON, and says so', async () => {
     const { response } = await client()(
       'POST',
       CONVERSATIONS,
@@ -358,22 +383,55 @@ describe('the mock API', () => {
       {},
     );
 
-    expect(response.headers.get('chat-api-version')).toBe('2026-12-01');
+    expect(response.headers.get('content-type')).toBe(
+      withVersion(JSON_MEDIA_TYPE, '2026-12-01'),
+    );
   });
 
-  it('refuses a version it does not support', async () => {
+  it('takes the version from the body when Accept has none', async () => {
     const { response } = await client()(
       'POST',
       CONVERSATIONS,
       CONVERSATIONS,
-      {},
+      { message: text('hello') },
+      { 'content-type': withVersion(JSON_MEDIA_TYPE, '2027-03-01') },
+    );
+
+    expect(response.headers.get('content-type')).toBe(
+      withVersion(STREAM_MEDIA_TYPE, '2027-03-01'),
+    );
+    await response.text();
+  });
+
+  it.each([
+    ['Accept', { accept: withVersion(JSON_MEDIA_TYPE, '2020-01-01') }, 406],
+    [
+      'Content-Type',
+      { 'content-type': withVersion(JSON_MEDIA_TYPE, '2020-01-01') },
+      415,
+    ],
+    [
+      'Accept and Content-Type together',
       {
-        'chat-api-version': '2020-01-01',
+        accept: withVersion(JSON_MEDIA_TYPE, '2027-03-01'),
+        'content-type': withVersion(JSON_MEDIA_TYPE, '2026-12-01'),
       },
-    );
+      406,
+    ],
+  ])(
+    'refuses a version it does not support, in %s',
+    async (_, headers, status) => {
+      const { response } = await client()(
+        'POST',
+        CONVERSATIONS,
+        CONVERSATIONS,
+        {},
+        headers,
+      );
 
-    expect(response.status).toBe(422);
-  });
+      expect(response.status).toBe(status);
+    },
+  );
 
   it('refuses a request without an access token', async () => {
     const { response } = await client()(

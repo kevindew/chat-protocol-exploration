@@ -116,7 +116,7 @@ const [, question, answer] = withQuestion.messages;
   <h2>Adding more kinds of message</h2>
   <p class="measure">
     A new kind of response arrives in a new version, with its own
-    <code>type</code>. A client on an older version gets <code>422</code> if it
-    sends one.
+    <code>type</code>, in that version’s request media type. A client sending
+    one in an older version’s media type gets <code>422</code>.
   </p>
 </Page>

@@ -16,9 +16,9 @@ const PORT = Number(process.env.PORT ?? 4010);
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
-    'authorization, content-type, end-user-id, chat-api-version',
+    'accept, authorization, content-type, end-user-id',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Expose-Headers': 'chat-api-version, location, vary',
+  'Access-Control-Expose-Headers': 'location, vary',
 };
 
 const handle = createMockApi(loadSpec(), { delayMs: 60 });

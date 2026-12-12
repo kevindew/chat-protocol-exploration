@@ -3,6 +3,7 @@
 import { marked } from 'marked';
 import type { StreamEvent } from '../lib/api-types.ts';
 import { parseEventStream } from '../lib/event-stream.ts';
+import { parseMediaType } from '../lib/media-types.ts';
 import { loadSpec } from '../lib/spec.ts';
 import { apiVersions, defaultVersion, lookup } from '../lib/versions.ts';
 
@@ -12,7 +13,6 @@ type RawExample = {
   description?: string;
   dataValue?: unknown;
   serializedValue?: string;
-  'x-since-version'?: string;
 };
 type RawMediaType = { examples?: Record<string, RawExample | Ref> };
 type RawResponse = {
@@ -34,7 +34,8 @@ export type Example = {
   name: string;
   summary: string;
   description?: string;
-  since?: string;
+  /** The version the example's media type is for, if it's for one. */
+  version?: string;
   contentType: string;
   dataValue?: unknown;
   serializedValue?: string;
@@ -79,7 +80,7 @@ const examplesOf = (content: Record<string, RawMediaType | Ref> = {}) =>
           name,
           summary: example.summary ?? name,
           description: example.description,
-          since: example['x-since-version'],
+          version: parseMediaType(contentType).params.version,
           contentType,
           dataValue: example.dataValue,
           serializedValue: example.serializedValue,

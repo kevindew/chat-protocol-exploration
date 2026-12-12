@@ -1,5 +1,4 @@
-// Checks every example in the OpenAPI document against its schema, in the
-// full document and in each API version's document.
+// Checks every example in the OpenAPI document against its schema.
 //
 // Redocly checks JSON examples, but not the Server-Sent Event streams, which
 // are given as `serializedValue` text. This parses each stream as the
@@ -7,9 +6,9 @@
 // `itemSchema`, checks each event's JSON `data` against its `contentSchema`,
 // and checks the events come in the order the API promises.
 //
-// Checking each version's document as well catches an example that uses
-// something its version doesn't have, such as a component in an example a
-// 2026-12-01 client would be sent.
+// Each version has its own media type, so an example that uses something
+// its version doesn't have, such as a question in a 2026-12-01 stream,
+// fails its media type's schema.
 import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
 import type { StreamEvent } from '../src/lib/api-types.ts';
@@ -19,12 +18,7 @@ import {
   createSpecValidator,
   describeErrors,
 } from '../src/lib/spec-validator.ts';
-import {
-  apiVersions,
-  lookup,
-  specForVersion,
-  type OpenApiDocument,
-} from '../src/lib/versions.ts';
+import { lookup, type OpenApiDocument } from '../src/lib/versions.ts';
 
 type Ref = { $ref: string };
 type Example = { dataValue?: unknown; serializedValue?: string };
@@ -43,7 +37,7 @@ const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 const isRef = (node: unknown): node is Ref =>
   typeof (node as Ref | undefined)?.$ref === 'string';
 
-function checkSpec(spec: OpenApiDocument, label: string) {
+function checkSpec(spec: OpenApiDocument) {
   const { validate, validateStreamEvent } = createSpecValidator(spec);
   const problems: string[] = [];
   let checked = 0;
@@ -51,23 +45,27 @@ function checkSpec(spec: OpenApiDocument, label: string) {
   const resolve = <T>(node: T | Ref): T => {
     if (!isRef(node)) return node;
     const target = lookup(spec, node.$ref);
-    if (target === undefined) throw new Error(`${label}: no ${node.$ref}`);
+    if (target === undefined) throw new Error(`No ${node.$ref}`);
     return resolve(target as T | Ref);
   };
   const fail = (where: string, message: string) =>
-    problems.push(`[${label}] ${where}: ${message}`);
+    problems.push(`${where}: ${message}`);
   const report = (where: string, errors: ErrorObject[]) => {
     if (errors.length > 0) fail(where, describeErrors(errors));
   };
 
-  const checkEventStream = (where: string, text: string) => {
+  const checkEventStream = (
+    where: string,
+    text: string,
+    itemSchema: string,
+  ) => {
     const events = parseEventStream(text);
     if (events.length === 0) fail(where, 'no events');
     events.forEach((event, index) => {
       checked += 1;
       report(
         `${where} event ${index + 1} (${event.event})`,
-        validateStreamEvent(event),
+        validateStreamEvent(event, itemSchema),
       );
     });
     const parsed = events.map(
@@ -93,7 +91,11 @@ function checkSpec(spec: OpenApiDocument, label: string) {
         if (typeof example.serializedValue !== 'string') {
           fail(at, 'a stream example needs a serializedValue');
         } else {
-          checkEventStream(at, example.serializedValue);
+          checkEventStream(
+            at,
+            example.serializedValue,
+            mediaType.itemSchema.$ref.slice(1),
+          );
         }
       } else if (mediaType.schema) {
         checked += 1;
@@ -151,23 +153,13 @@ function checkSpec(spec: OpenApiDocument, label: string) {
       }
     }
   }
-  return { label, problems, checked };
+  return { problems, checked };
 }
 
-const fullSpec = loadSpec();
-const results = [
-  checkSpec(fullSpec, 'all versions'),
-  ...apiVersions(fullSpec).map(({ version }) =>
-    checkSpec(specForVersion(fullSpec, version), version),
-  ),
-];
-
-const problems = results.flatMap((r) => r.problems);
+const { problems, checked } = checkSpec(loadSpec());
 if (problems.length > 0) {
   console.error(problems.join('\n\n'));
   console.error(`\n${problems.length} problem(s) in the examples.`);
   process.exit(1);
 }
-for (const { label, checked } of results) {
-  console.log(`${label}: ${checked} examples and stream events match.`);
-}
+console.log(`${checked} examples and stream events match.`);

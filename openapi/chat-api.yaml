@@ -25,19 +25,28 @@ info:
 
     ## Versions
 
-    The API is versioned by date. A client sends the version it was built
-    for in the `chat-api-version` header, and gets requests and responses
-    in that version's shape for as long as the version is supported, even
-    after newer versions are released. Without the header, the API uses
-    the default version, `2026-12-01`.
+    The API is versioned by date, in the media type. A client asks for the
+    version it was built for in `Accept`, and sends a body in that version
+    with `Content-Type`:
+
+    - `application/vnd.chat+json; version=2027-03-01` for JSON
+    - `text/event-stream; version=2027-03-01` for a stream
+
+    It gets requests and responses in that version's shape for as long as the
+    version is supported, even after newer versions are released. A response's
+    `Content-Type` says the version it's in. Without a version, as with plain
+    `application/json`, the API uses the default version, `2026-12-01`.
 
     | Version | Status | What it adds |
     | --- | --- | --- |
     | `2026-12-01` | Current, default | Text messages, and assistant messages made of text and components to read, such as the sources a message drew on. |
     | `2027-03-01` | Proposed | Interactive components, such as a question with options, and messages that respond to them. |
 
-    Everything this document describes that a version added is marked with
-    `x-since-version`.
+    Where a shape differs between versions, the operation has a media type for
+    each version, and its schemas are named for what they hold: `Display`
+    schemas for versions with components to read only, and `Interactive`
+    schemas for versions with components the end user responds to. A media type
+    without a version is the same in every version.
   license:
     name: MIT
     identifier: MIT
@@ -102,12 +111,11 @@ paths:
         Without a `message`, the response is the new, empty conversation as
         JSON.
       parameters:
-        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/EndUserId'
       requestBody:
         required: false
         content:
-          application/json:
+          application/vnd.chat+json:
             schema:
               $ref: '#/components/schemas/CreateConversation'
             examples:
@@ -128,21 +136,23 @@ paths:
             The conversation was created. With a `message` in the request the
             body is the stream; without one it is the conversation.
           headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
             Location:
               $ref: '#/components/headers/ConversationLocation'
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Conversation'
               examples:
                 empty:
                   $ref: '#/components/examples/EmptyConversation'
-            text/event-stream:
-              $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
+            text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayInvokeStreamWithConversation'
+            text/event-stream; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveInvokeStreamWithConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -163,18 +173,15 @@ paths:
         This is a fixed path, so it takes precedence over
         `/v1/conversations/{conversationId}`.
 
-        Clients send `chat-api-version` again when they follow the redirect,
-        as with any request: the version is never part of a URL.
+        Clients send the same `Accept` header when they follow the redirect, as
+        with any request: the version is never part of a URL.
       parameters:
-        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/EndUserId'
       responses:
         '303':
           summary: See the latest conversation
           description: The end user's latest conversation is at `Location`.
           headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
             Location:
               $ref: '#/components/headers/ConversationLocation'
         '401':
@@ -182,17 +189,17 @@ paths:
         '404':
           summary: No conversations
           description: The end user has no conversations, or they have all expired.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
                 noConversations:
                   dataValue:
                     error: No conversations found
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '422':
           $ref: '#/components/responses/InvalidParameters'
         '429':
@@ -201,7 +208,6 @@ paths:
           $ref: '#/components/responses/InternalError'
   /v1/conversations/{conversationId}:
     parameters:
-      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
     get:
@@ -213,12 +219,10 @@ paths:
           summary: The conversation
           description: The conversation, without its messages.
           headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
             Vary:
-              $ref: '#/components/headers/VaryApiVersion'
+              $ref: '#/components/headers/VaryAccept'
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Conversation'
               examples:
@@ -237,6 +241,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '422':
           $ref: '#/components/responses/InvalidParameters'
         '429':
@@ -245,7 +251,6 @@ paths:
           $ref: '#/components/responses/InternalError'
   /v1/conversations/{conversationId}/messages:
     parameters:
-      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
     get:
@@ -269,29 +274,19 @@ paths:
           summary: A page of messages
           description: A page of messages, oldest first.
           headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
             Vary:
-              $ref: '#/components/headers/VaryApiVersion'
+              $ref: '#/components/headers/VaryAccept'
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessagesPage'
-              examples:
-                firstExchange:
-                  $ref: '#/components/examples/MessagesPage'
-                withFeedback:
-                  $ref: '#/components/examples/MessagesPageWithFeedback'
-                withFollowUp:
-                  $ref: '#/components/examples/MessagesPageWithFollowUp'
-                withQuestion:
-                  $ref: '#/components/examples/MessagesPageWithQuestion'
-                withUnsupportedQuestion:
-                  $ref: '#/components/examples/MessagesPageWithUnsupportedQuestion'
+            application/vnd.chat+json; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayMessagesPage'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveMessagesPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '422':
           $ref: '#/components/responses/InvalidParameters'
         '429':
@@ -315,9 +310,19 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          application/vnd.chat+json; version=2026-12-01:
             schema:
-              $ref: '#/components/schemas/NewUserMessage'
+              $ref: '#/components/schemas/TextMessageInput'
+            examples:
+              followUp:
+                summary: A text message
+                dataValue:
+                  content:
+                    - type: plain
+                      text: How do I claim it?
+          application/vnd.chat+json; version=2027-03-01:
+            schema:
+              $ref: '#/components/schemas/InteractiveMessageInput'
             examples:
               followUp:
                 summary: A text message
@@ -331,27 +336,27 @@ paths:
         '200':
           summary: The stream
           description: The assistant's message, as a stream of events.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            text/event-stream:
-              $ref: '#/components/mediaTypes/InvokeStream'
+            text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayInvokeStream'
+            text/event-stream; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveInvokeStream'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Conflict
           description: |
             The agent is still working on an earlier message, or the
             message responds to a component that doesn't accept responses
             now. Normally only components on the latest assistant message do.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -361,9 +366,9 @@ paths:
                     error: The agent is still working on an earlier message
                 componentClosed:
                   summary: The component can't be responded to
-                  x-since-version: '2027-03-01'
                   dataValue:
                     error: The component doesn't accept responses now
+                  description: Only in versions with interactive components.
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -374,7 +379,6 @@ paths:
           $ref: '#/components/responses/InternalError'
   /v1/conversations/{conversationId}/messages/{messageId}/feedback:
     parameters:
-      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
       - $ref: '#/components/parameters/MessageId'
@@ -391,7 +395,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          application/vnd.chat+json:
             schema:
               $ref: '#/components/schemas/NewFeedback'
             examples:
@@ -407,11 +411,9 @@ paths:
         '201':
           summary: Feedback recorded
           description: The reaction was recorded.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Feedback'
               examples:
@@ -426,25 +428,23 @@ paths:
           description: |
             The conversation isn't the end user's, or the message isn't in it,
             has expired, or is a user message.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
                 messageNotFound:
                   dataValue:
                     error: Message not found
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Already reacted
           description: The message already has a reaction.
-          headers:
-            chat-api-version:
-              $ref: '#/components/headers/ApiVersion'
+          headers: {}
           content:
-            application/json:
+            application/vnd.chat+json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -461,19 +461,6 @@ paths:
           $ref: '#/components/responses/InternalError'
 components:
   parameters:
-    ApiVersion:
-      in: header
-      name: chat-api-version
-      required: false
-      description: |
-        The version of the API the client was built for, as a date. The
-        request is read, and the response given, in that version's shape.
-
-        Without this header the API uses the default version, `2026-12-01`.
-        A version that isn't supported returns `422`.
-      schema:
-        $ref: '#/components/schemas/ApiVersion'
-      example: '2026-12-01'
     EndUserId:
       in: header
       name: end-user-id
@@ -512,51 +499,78 @@ components:
         type: string
         contentEncoding: base64url
   headers:
-    ApiVersion:
-      description: The version the request was handled with, including when it is the default.
-      required: true
-      schema:
-        $ref: '#/components/schemas/ApiVersion'
-      example: '2026-12-01'
-    VaryApiVersion:
-      description: The response depends on the `chat-api-version` header, so caches must key on it.
-      required: true
-      schema:
-        type: string
-        const: chat-api-version
     ConversationLocation:
       description: The path of the conversation.
       required: true
       schema:
         type: string
       example: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+    VaryAccept:
+      description: The response depends on the version in the `Accept` header, so caches must key on it.
+      required: true
+      schema:
+        type: string
+        const: Accept
   mediaTypes:
-    InvokeStream:
+    DisplayMessagesPage:
+      schema:
+        $ref: '#/components/schemas/DisplayMessagesPage'
+      examples:
+        firstExchange:
+          $ref: '#/components/examples/MessagesPage'
+        withFeedback:
+          $ref: '#/components/examples/MessagesPageWithFeedback'
+        withFollowUp:
+          $ref: '#/components/examples/MessagesPageWithFollowUp'
+        withUnsupportedQuestion:
+          $ref: '#/components/examples/MessagesPageWithUnsupportedQuestion'
+    InteractiveMessagesPage:
+      schema:
+        $ref: '#/components/schemas/InteractiveMessagesPage'
+      examples:
+        firstExchange:
+          $ref: '#/components/examples/MessagesPage'
+        withFeedback:
+          $ref: '#/components/examples/MessagesPageWithFeedback'
+        withFollowUp:
+          $ref: '#/components/examples/MessagesPageWithFollowUp'
+        withQuestion:
+          $ref: '#/components/examples/MessagesPageWithQuestion'
+    DisplayInvokeStream:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/DisplayStreamEvent'
+      examples:
+        followUp:
+          $ref: '#/components/examples/FollowUpStream'
+        withUnsupportedQuestion:
+          $ref: '#/components/examples/UnsupportedQuestionStream'
+        failed:
+          $ref: '#/components/examples/FailedStream'
+    InteractiveInvokeStream:
+      itemSchema:
+        $ref: '#/components/schemas/InteractiveStreamEvent'
       examples:
         followUp:
           $ref: '#/components/examples/FollowUpStream'
         withQuestion:
           $ref: '#/components/examples/QuestionStream'
-        withUnsupportedQuestion:
-          $ref: '#/components/examples/UnsupportedQuestionStream'
         response:
           $ref: '#/components/examples/ResponseStream'
         failed:
           $ref: '#/components/examples/FailedStream'
-    InvokeStreamWithConversation:
+    DisplayInvokeStreamWithConversation:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/DisplayStreamEvent'
+      examples:
+        newConversation:
+          $ref: '#/components/examples/NewConversationStream'
+    InteractiveInvokeStreamWithConversation:
+      itemSchema:
+        $ref: '#/components/schemas/InteractiveStreamEvent'
       examples:
         newConversation:
           $ref: '#/components/examples/NewConversationStream'
   schemas:
-    ApiVersion:
-      type: string
-      description: A version of the API, named by the date it was released.
-      enum: ['2026-12-01', '2027-03-01']
-      default: '2026-12-01'
     CreateConversation:
       type: object
       description: The conversation to start.
@@ -564,11 +578,11 @@ components:
         message:
           $ref: '#/components/schemas/TextMessageInput'
       additionalProperties: false
-    NewUserMessage:
+    InteractiveMessageInput:
       description: |
-        A message from the end user: either text they typed, or, from
-        `2027-03-01`, a response to a component. A message is one or the
-        other, never both.
+        A message from the end user, in versions with interactive components:
+        either text they typed, or a response to a component. A message is one
+        or the other, never both.
       oneOf:
         - $ref: '#/components/schemas/TextMessageInput'
         - $ref: '#/components/schemas/ResponseMessageInput'
@@ -586,7 +600,6 @@ components:
       additionalProperties: false
     ResponseMessageInput:
       type: object
-      x-since-version: '2027-03-01'
       description: |
         The end user's response to a component, such as the option they
         chose. The agent sees it as the end user's next turn. The stored
@@ -625,7 +638,7 @@ components:
       required:
         [id, createdAt, updatedAt, expiresAt, replyInProgress, messagesUrl]
       additionalProperties: false
-    MessagesPage:
+    DisplayMessagesPage:
       type: object
       description: Up to 100 of a conversation's messages, oldest first.
       properties:
@@ -633,7 +646,7 @@ components:
           type: array
           maxItems: 100
           items:
-            $ref: '#/components/schemas/Message'
+            $ref: '#/components/schemas/DisplayMessage'
         earlierMessagesUrl:
           type: [string, 'null']
           description: The relative path to the page before this one, or `null` at the start of the conversation.
@@ -642,19 +655,69 @@ components:
           description: The relative path to the page after this one, or `null` at the latest message.
       required: [messages, earlierMessagesUrl, laterMessagesUrl]
       additionalProperties: false
-    Message:
+    InteractiveMessagesPage:
+      type: object
+      description: Up to 100 of a conversation's messages, oldest first.
+      properties:
+        messages:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/InteractiveMessage'
+        earlierMessagesUrl:
+          type: [string, 'null']
+          description: The relative path to the page before this one, or `null` at the start of the conversation.
+        laterMessagesUrl:
+          type: [string, 'null']
+          description: The relative path to the page after this one, or `null` at the latest message.
+      required: [messages, earlierMessagesUrl, laterMessagesUrl]
+      additionalProperties: false
+    DisplayMessage:
       description: A message in a conversation, from the end user or the assistant.
       oneOf:
-        - $ref: '#/components/schemas/UserMessage'
-        - $ref: '#/components/schemas/AssistantMessage'
+        - $ref: '#/components/schemas/DisplayUserMessage'
+        - $ref: '#/components/schemas/DisplayAssistantMessage'
       discriminator:
         propertyName: role
         mapping:
-          user: '#/components/schemas/UserMessage'
-          assistant: '#/components/schemas/AssistantMessage'
-    UserMessage:
+          user: '#/components/schemas/DisplayUserMessage'
+          assistant: '#/components/schemas/DisplayAssistantMessage'
+    InteractiveMessage:
+      description: A message in a conversation, from the end user or the assistant.
+      oneOf:
+        - $ref: '#/components/schemas/InteractiveUserMessage'
+        - $ref: '#/components/schemas/InteractiveAssistantMessage'
+      discriminator:
+        propertyName: role
+        mapping:
+          user: '#/components/schemas/InteractiveUserMessage'
+          assistant: '#/components/schemas/InteractiveAssistantMessage'
+    DisplayUserMessage:
       type: object
-      description: A message from the end user.
+      description: 'A message from the end user: text they typed.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          const: user
+        createdAt:
+          type: string
+          format: date-time
+        components:
+          type: array
+          description: What the end user said, as one text component with plain text.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TextComponent'
+      required: [id, role, createdAt, components]
+      additionalProperties: false
+    InteractiveUserMessage:
+      type: object
+      description: |-
+        A message from the end user, in versions with interactive components:
+        text they typed, or a response to a component.
       properties:
         id:
           type: string
@@ -675,16 +738,15 @@ components:
           items:
             $ref: '#/components/schemas/TextComponent'
         response:
-          x-since-version: '2027-03-01'
           $ref: '#/components/schemas/ComponentResponse'
           description: The response this message gave to a component. Only on responses.
       required: [id, role, createdAt, components]
       additionalProperties: false
-    AssistantMessage:
+    DisplayAssistantMessage:
       type: object
       description: |
-        A complete message from the assistant. Its components are fixed once
-        the invocation succeeds. Responses to them are recorded in `responses`.
+        A complete message from the assistant, made of text and components to
+        read. Its components are fixed once the invocation succeeds.
       properties:
         id:
           type: string
@@ -699,9 +761,39 @@ components:
           type: array
           description: The message, as components in the order they're shown.
           items:
-            $ref: '#/components/schemas/Component'
+            $ref: '#/components/schemas/DisplayComponent'
+        feedback:
+          description: The end user's reaction, or `null` if they haven't reacted.
+          oneOf:
+            - $ref: '#/components/schemas/Feedback'
+            - type: 'null'
+        feedbackUrl:
+          type: [string, 'null']
+          description: The relative path to give feedback on this message, or `null` once it has feedback.
+      required: [id, role, createdAt, components, feedback, feedbackUrl]
+      additionalProperties: false
+    InteractiveAssistantMessage:
+      type: object
+      description: |
+        A complete message from the assistant, which can have components the end
+        user responds to. Its components are fixed once the invocation succeeds.
+        Responses to them are recorded in `responses`.
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          const: assistant
+        createdAt:
+          type: string
+          format: date-time
+        components:
+          type: array
+          description: The message, as components in the order they're shown.
+          items:
+            $ref: '#/components/schemas/InteractiveComponent'
         responses:
-          x-since-version: '2027-03-01'
           type: array
           description: |
             The end user's responses to this message's components, oldest
@@ -770,24 +862,38 @@ components:
       minItems: 1
       items:
         $ref: '#/components/schemas/TextContent'
-    Component:
+    DisplayComponent:
       description: |
-        A part of an assistant message, which is a list of components:
-        blocks of text, and structured components such as a list of sources
-        or a question with options.
-
-        A client is only sent the structured components its version has.
-        Any other is sent as an `unsupportedComponent`, with the same `id`
-        and `fallback`.
+        A part of an assistant message, in versions with components to read
+        only: a block of text, or a structured component such as a list of
+        sources. A structured component the version doesn't have is sent as an
+        `unsupportedComponent`, with the same `id` and `fallback`.
       oneOf:
         - $ref: '#/components/schemas/TextComponent'
-        - $ref: '#/components/schemas/StructuredComponent'
+        - $ref: '#/components/schemas/DisplayStructuredComponent'
         - $ref: '#/components/schemas/UnsupportedComponent'
       discriminator:
         propertyName: type
         mapping:
           textComponent: '#/components/schemas/TextComponent'
-          structuredComponent: '#/components/schemas/StructuredComponent'
+          structuredComponent: '#/components/schemas/DisplayStructuredComponent'
+          unsupportedComponent: '#/components/schemas/UnsupportedComponent'
+    InteractiveComponent:
+      description: |
+        A part of an assistant message, in versions with interactive
+        components: a block of text, or a structured component such as a list of
+        sources or a question with options. A structured component the version
+        doesn't have is sent as an `unsupportedComponent`, with the same `id` and
+        `fallback`.
+      oneOf:
+        - $ref: '#/components/schemas/TextComponent'
+        - $ref: '#/components/schemas/InteractiveStructuredComponent'
+        - $ref: '#/components/schemas/UnsupportedComponent'
+      discriminator:
+        propertyName: type
+        mapping:
+          textComponent: '#/components/schemas/TextComponent'
+          structuredComponent: '#/components/schemas/InteractiveStructuredComponent'
           unsupportedComponent: '#/components/schemas/UnsupportedComponent'
     TextComponent:
       type: object
@@ -822,7 +928,14 @@ components:
           component: singleSelect
           fallback:
             - type: markdown
-              text: "Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
+              text: 'Which of these describes you?
+
+
+                - Employed
+
+                - Self-employed
+
+                - Not working'
       properties:
         id:
           $ref: '#/components/schemas/ComponentId'
@@ -836,13 +949,25 @@ components:
           $ref: '#/components/schemas/Fallback'
       required: [id, type, component, fallback]
       additionalProperties: false
-    StructuredComponent:
+    DisplayStructuredComponent:
       description: |
-        A component with structured `data`, whose shape `component` names.
-        Every structured component has a `fallback`, so any client can show
-        it as text.
-
-        Kinds of structured component can be added in new versions.
+        A structured component to read, in versions with components to read
+        only: sources or a callout. Every structured component has a
+        `fallback`, so any client can show it as text.
+      oneOf:
+        - $ref: '#/components/schemas/SourcesComponent'
+        - $ref: '#/components/schemas/CalloutComponent'
+      discriminator:
+        propertyName: component
+        mapping:
+          sources: '#/components/schemas/SourcesComponent'
+          callout: '#/components/schemas/CalloutComponent'
+    InteractiveStructuredComponent:
+      description: |
+        A structured component in versions with interactive components: one to
+        read, or one the end user responds to, such as a question with options.
+        Every structured component has a `fallback`, so any client can show it
+        as text.
       oneOf:
         - $ref: '#/components/schemas/SourcesComponent'
         - $ref: '#/components/schemas/CalloutComponent'
@@ -872,7 +997,12 @@ components:
                 url: https://www.example.org/taking-sick-leave
           fallback:
             - type: markdown
-              text: "Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)"
+              text: 'Sources:
+
+
+                - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
+
+                - [Taking sick leave](https://www.example.org/taking-sick-leave)'
       properties:
         id:
           $ref: '#/components/schemas/ComponentId'
@@ -950,7 +1080,6 @@ components:
       required: [id, type, component, data, fallback]
       additionalProperties: false
     SingleSelectComponent:
-      x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing one option.
       examples:
@@ -968,7 +1097,14 @@ components:
                 label: Not working
           fallback:
             - type: markdown
-              text: "Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
+              text: 'Which of these describes you?
+
+
+                - Employed
+
+                - Self-employed
+
+                - Not working'
       properties:
         id:
           $ref: '#/components/schemas/ComponentId'
@@ -995,7 +1131,6 @@ components:
       required: [id, type, component, data, fallback]
       additionalProperties: false
     MultipleSelectComponent:
-      x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing any of the options.
       examples:
@@ -1016,7 +1151,16 @@ components:
                 exclusive: true
           fallback:
             - type: markdown
-              text: "Which of these apply to you?\n\n- I have children\n- I have a disability or health condition\n- I care for someone\n- None of these"
+              text: 'Which of these apply to you?
+
+
+                - I have children
+
+                - I have a disability or health condition
+
+                - I care for someone
+
+                - None of these'
       properties:
         id:
           $ref: '#/components/schemas/ComponentId'
@@ -1043,7 +1187,6 @@ components:
       required: [id, type, component, data, fallback]
       additionalProperties: false
     ConfirmationComponent:
-      x-since-version: '2027-03-01'
       type: object
       description: |
         Asks the end user to confirm before the agent goes on, such as before
@@ -1058,7 +1201,10 @@ components:
             declineLabel: Don't send it
           fallback:
             - type: markdown
-              text: "Send a summary of this conversation to your email address?\n\nSay \"Send it\" or \"Don't send it\"."
+              text: 'Send a summary of this conversation to your email address?
+
+
+                Say "Send it" or "Don''t send it".'
       properties:
         id:
           $ref: '#/components/schemas/ComponentId'
@@ -1084,7 +1230,6 @@ components:
       required: [id, type, component, data, fallback]
       additionalProperties: false
     Option:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         id:
@@ -1100,7 +1245,6 @@ components:
       required: [id, label]
       additionalProperties: false
     ComponentResponse:
-      x-since-version: '2027-03-01'
       description: |
         A response to a structured component. `component` is the kind of
         component it responds to, and the shape of `data` depends on it.
@@ -1118,7 +1262,6 @@ components:
           multipleSelect: '#/components/schemas/MultipleSelectResponse'
           confirmation: '#/components/schemas/ConfirmationResponse'
     SingleSelectResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1135,7 +1278,6 @@ components:
       required: [type, component, componentId, data]
       additionalProperties: false
     MultipleSelectResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1152,7 +1294,6 @@ components:
       required: [type, component, componentId, data]
       additionalProperties: false
     ConfirmationResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1169,7 +1310,6 @@ components:
       required: [type, component, componentId, data]
       additionalProperties: false
     SingleSelectResponseData:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         optionId:
@@ -1177,7 +1317,6 @@ components:
       required: [optionId]
       additionalProperties: false
     MultipleSelectResponseData:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         optionIds:
@@ -1189,7 +1328,6 @@ components:
       required: [optionIds]
       additionalProperties: false
     ConfirmationResponseData:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         confirmed:
@@ -1197,7 +1335,6 @@ components:
       required: [confirmed]
       additionalProperties: false
     RecordedResponse:
-      x-since-version: '2027-03-01'
       description: |
         A response to one of the message's components, as recorded on the
         assistant message. It is the user message's `response`, with the
@@ -1213,7 +1350,6 @@ components:
           multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
           confirmation: '#/components/schemas/RecordedConfirmationResponse'
     RecordedSingleSelectResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1236,7 +1372,6 @@ components:
       required: [type, component, componentId, userMessageId, createdAt, data]
       additionalProperties: false
     RecordedMultipleSelectResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1259,7 +1394,6 @@ components:
       required: [type, component, componentId, userMessageId, createdAt, data]
       additionalProperties: false
     RecordedConfirmationResponse:
-      x-since-version: '2027-03-01'
       type: object
       properties:
         type:
@@ -1302,7 +1436,7 @@ components:
     Reaction:
       type: string
       enum: [positive, negative]
-    StreamEvent:
+    DisplayStreamEvent:
       description: |
         One Server-Sent Event of a stream. `event` names the kind of event
         and `data` holds a JSON document for it.
@@ -1337,11 +1471,58 @@ components:
         - $ref: '#/components/schemas/TextComponentDeltaEvent'
         - $ref: '#/components/schemas/TextComponentEndedEvent'
         - $ref: '#/components/schemas/TextComponentEvent'
-        - $ref: '#/components/schemas/StructuredComponentStartedEvent'
+        - $ref: '#/components/schemas/DisplayStructuredComponentStartedEvent'
         - $ref: '#/components/schemas/StructuredComponentDeltaEvent'
         - $ref: '#/components/schemas/StructuredComponentSnapshotEvent'
         - $ref: '#/components/schemas/StructuredComponentEndedEvent'
-        - $ref: '#/components/schemas/StructuredComponentEvent'
+        - $ref: '#/components/schemas/DisplayStructuredComponentEvent'
+        - $ref: '#/components/schemas/UnsupportedComponentStartedEvent'
+        - $ref: '#/components/schemas/UnsupportedComponentDeltaEvent'
+        - $ref: '#/components/schemas/UnsupportedComponentEndedEvent'
+        - $ref: '#/components/schemas/UnsupportedComponentEvent'
+        - $ref: '#/components/schemas/ActivitySnapshotEvent'
+        - $ref: '#/components/schemas/ActivityDeltaEvent'
+        - $ref: '#/components/schemas/MetadataEvent'
+    InteractiveStreamEvent:
+      description: |
+        One Server-Sent Event of a stream. `event` names the kind of event
+        and `data` holds a JSON document for it.
+
+        A stream follows one invocation of the agent with the end user's
+        message. It may open with `metadata` events, such as the new
+        conversation when starting one. Then comes `invokeStarted`, the
+        events that build the assistant message and show the agent's
+        activity, and exactly one of `invokeSucceeded` or `invokeFailed`.
+
+        The assistant message's components are built in the order they
+        start. A component is either sent whole, in an event named after
+        its type, or streamed: started, changed by deltas and snapshots,
+        then ended. Several can be open at once, told apart by
+        `componentId`.
+
+        Clients should ignore events with an `event` they don't recognise,
+        so new kinds can be added without breaking them.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+        data:
+          type: string
+          contentMediaType: application/json
+      oneOf:
+        - $ref: '#/components/schemas/InvokeStartedEvent'
+        - $ref: '#/components/schemas/InvokeSucceededEvent'
+        - $ref: '#/components/schemas/InvokeFailedEvent'
+        - $ref: '#/components/schemas/TextComponentStartedEvent'
+        - $ref: '#/components/schemas/TextComponentDeltaEvent'
+        - $ref: '#/components/schemas/TextComponentEndedEvent'
+        - $ref: '#/components/schemas/TextComponentEvent'
+        - $ref: '#/components/schemas/InteractiveStructuredComponentStartedEvent'
+        - $ref: '#/components/schemas/StructuredComponentDeltaEvent'
+        - $ref: '#/components/schemas/StructuredComponentSnapshotEvent'
+        - $ref: '#/components/schemas/StructuredComponentEndedEvent'
+        - $ref: '#/components/schemas/InteractiveStructuredComponentEvent'
         - $ref: '#/components/schemas/UnsupportedComponentStartedEvent'
         - $ref: '#/components/schemas/UnsupportedComponentDeltaEvent'
         - $ref: '#/components/schemas/UnsupportedComponentEndedEvent'
@@ -1492,7 +1673,7 @@ components:
                 $ref: '#/components/schemas/TextComponent'
             required: [component]
             additionalProperties: false
-    StructuredComponentStartedEvent:
+    DisplayStructuredComponentStartedEvent:
       description: |
         A structured component has started, after the components started before
         it. `data` and `fallback` are where it starts, empty if left out. They
@@ -1512,7 +1693,43 @@ components:
                 $ref: '#/components/schemas/ComponentId'
               component:
                 type: string
-                description: The kind of structured component, such as `sources`.
+                description: The kind of structured component.
+                enum:
+                  - sources
+                  - callout
+              data:
+                type: object
+              fallback:
+                $ref: '#/components/schemas/Fallback'
+            required: [componentId, component]
+            additionalProperties: false
+    InteractiveStructuredComponentStartedEvent:
+      description: |
+        A structured component has started, after the components started before
+        it. `data` and `fallback` are where it starts, empty if left out. They
+        are built up by `structuredComponentDelta` and
+        `structuredComponentSnapshot` events until it ends.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: structuredComponentStarted
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              componentId:
+                $ref: '#/components/schemas/ComponentId'
+              component:
+                type: string
+                description: The kind of structured component.
+                enum:
+                  - sources
+                  - callout
+                  - singleSelect
+                  - multipleSelect
+                  - confirmation
               data:
                 type: object
               fallback:
@@ -1579,7 +1796,7 @@ components:
                 $ref: '#/components/schemas/ComponentId'
             required: [componentId]
             additionalProperties: false
-    StructuredComponentEvent:
+    DisplayStructuredComponentEvent:
       description: |
         A whole structured component, sent at once rather than streamed, after
         the components started before it.
@@ -1594,7 +1811,25 @@ components:
             type: object
             properties:
               component:
-                $ref: '#/components/schemas/StructuredComponent'
+                $ref: '#/components/schemas/DisplayStructuredComponent'
+            required: [component]
+            additionalProperties: false
+    InteractiveStructuredComponentEvent:
+      description: |
+        A whole structured component, sent at once rather than streamed, after
+        the components started before it.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: structuredComponent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              component:
+                $ref: '#/components/schemas/InteractiveStructuredComponent'
             required: [component]
             additionalProperties: false
     UnsupportedComponentStartedEvent:
@@ -1864,27 +2099,30 @@ components:
                 message: Unauthorized
     UnsupportedMediaType:
       summary: Unsupported media type
-      description: The request body is not `application/json`.
-      headers:
-        chat-api-version:
-          $ref: '#/components/headers/ApiVersion'
+      description: |
+        The request body isn't `application/json`, or
+        `application/vnd.chat+json` with a version the API supports.
       content:
-        application/json:
+        application/vnd.chat+json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            unsupported:
+            notJson:
+              summary: Not JSON
               dataValue:
-                error: Content-Type must be application/json
+                error: Content-Type must be application/json or application/vnd.chat+json
+            unsupportedVersion:
+              summary: A version that isn't supported
+              dataValue:
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
     InvalidBody:
       summary: Invalid request
       description: |
-        A header or the body failed validation, including a
-        `chat-api-version` that isn't supported or a kind of message the
-        version doesn't support. A body that isn't valid JSON gets an error
-        without `details`.
+        The body failed validation, including a kind of message the version
+        doesn't have. A body that isn't valid JSON gets an error without
+        `details`.
       content:
-        application/json:
+        application/vnd.chat+json:
           schema:
             anyOf:
               - $ref: '#/components/schemas/ValidationError'
@@ -1901,25 +2139,22 @@ components:
                       - content/0/text must not be empty
             typeNotInVersion:
               summary: A kind of message the version doesn't support
-              x-since-version: '2027-03-01'
               dataValue:
                 error: Invalid request
                 details:
                   formErrors: []
                   fieldErrors:
                     response:
-                      - response needs chat-api-version 2027-03-01 or later
-            unsupportedVersion:
-              $ref: '#/components/examples/UnsupportedVersion'
+                      - response needs version 2027-03-01 or later
             notJson:
               summary: A body that isn't JSON
               dataValue:
                 error: Request body must be valid JSON
     InvalidParameters:
       summary: Invalid parameters
-      description: A header or parameter failed validation, including a `chat-api-version` that isn't supported.
+      description: A header or parameter failed validation.
       content:
-        application/json:
+        application/vnd.chat+json:
           schema:
             $ref: '#/components/schemas/ValidationError'
           examples:
@@ -1932,16 +2167,12 @@ components:
                   fieldErrors:
                     end-user-id:
                       - end-user-id must be a valid UUID
-            unsupportedVersion:
-              $ref: '#/components/examples/UnsupportedVersion'
     ConversationNotFound:
       summary: Conversation not found
       description: The conversation doesn't exist for this end user, or has expired.
-      headers:
-        chat-api-version:
-          $ref: '#/components/headers/ApiVersion'
+      headers: {}
       content:
-        application/json:
+        application/vnd.chat+json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
@@ -1970,16 +2201,25 @@ components:
             internal:
               dataValue:
                 error: Internal server error
+    NotAcceptable:
+      summary: Not acceptable
+      description: |
+        The `Accept` header asks for a version the API doesn't support, or for a
+        different version from the request body's `Content-Type`.
+      content:
+        application/vnd.chat+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unsupportedVersion:
+              summary: A version that isn't supported
+              dataValue:
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
+            differentVersions:
+              summary: Versions that differ
+              dataValue:
+                error: Accept and Content-Type must ask for the same version
   examples:
-    UnsupportedVersion:
-      summary: A version that isn't supported
-      dataValue:
-        error: Invalid request
-        details:
-          formErrors: []
-          fieldErrors:
-            chat-api-version:
-              - chat-api-version must be one of 2026-12-01, 2027-03-01
     EmptyConversation:
       summary: A conversation with no messages yet
       dataValue:
@@ -2000,7 +2240,6 @@ components:
         messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
     ResponseInput:
       summary: A response to a component
-      x-since-version: 2027-03-01
       dataValue:
         response:
           type: componentResponse
@@ -2178,7 +2417,6 @@ components:
     MessagesPageWithQuestion:
       summary: A question, answered with a tap
       description: The same messages as a `2027-03-01` client sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.
-      x-since-version: 2027-03-01
       dataValue:
         messages:
           - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
@@ -2392,7 +2630,6 @@ components:
     QuestionStream:
       summary: A question
       description: Asking which option applies, as a `2027-03-01` client is sent it. The options stream a patch at a time, with the fallback text for each.
-      x-since-version: 2027-03-01
       serializedValue: |+
         event: invokeStarted
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
@@ -2461,7 +2698,6 @@ components:
     ResponseStream:
       summary: After a response to a component
       description: The text is sent whole, as a `textComponent` event.
-      x-since-version: 2027-03-01
       serializedValue: |+
         event: invokeStarted
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","createdAt":"2026-12-12T11:02:20.905Z"}

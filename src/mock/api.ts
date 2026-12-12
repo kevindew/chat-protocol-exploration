@@ -9,13 +9,18 @@ import {
 } from '../lib/spec-validator.ts';
 import { presentMessage, supportsResponses } from '../lib/versioned.ts';
 import {
+  JSON_MEDIA_TYPE,
+  parseAccept,
+  parseMediaType,
+  STREAM_MEDIA_TYPE,
+} from '../lib/media-types.ts';
+import {
   apiVersions,
   defaultVersion,
-  specForVersion,
   type OpenApiDocument,
 } from '../lib/versions.ts';
 import {
-  API_VERSION_HEADER,
+  BODY_TYPES,
   error,
   invalid,
   json,
@@ -91,14 +96,10 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
   const store = createStore();
   const versions = apiVersions(spec).map((v) => v.version as ApiVersion);
   const fallbackVersion = defaultVersion(spec) as ApiVersion;
-  const validators = new Map<ApiVersion, SpecValidator>(
-    versions.map((v) => [v, createSpecValidator(specForVersion(spec, v))]),
-  );
+  const validator: SpecValidator = createSpecValidator(spec);
 
-  const validateBody = (version: ApiVersion, schema: string, body: unknown) => {
-    const errors = validators
-      .get(version)!
-      .validate(`/components/schemas/${schema}`, body);
+  const validateBody = (schema: string, body: unknown) => {
+    const errors = validator.validate(`/components/schemas/${schema}`, body);
     if (errors.length === 0) return undefined;
     const { fieldErrors, formErrors } = toValidationDetails(errors);
     return invalid(fieldErrors, formErrors);
@@ -109,15 +110,15 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     const isObject = typeof body === 'object' && body !== null;
     if (isObject && 'response' in body && !('content' in body)) {
       return supportsResponses(version)
-        ? validateBody(version, 'ResponseMessageInput', body)
+        ? validateBody('ResponseMessageInput', body)
         : invalid({
-            response: ['response needs chat-api-version 2027-03-01 or later'],
+            response: ['response needs version 2027-03-01 or later'],
           });
     }
     if (isObject && 'response' in body) {
       return invalid({}, ['A message is text or a response, not both']);
     }
-    return validateBody(version, 'TextMessageInput', body);
+    return validateBody('TextMessageInput', body);
   };
 
   const conversationOr404 = ({ endUserId, params, version }: Context) => {
@@ -150,7 +151,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       const read = await readJsonBody(ctx.request, ctx.version);
       if ('response' in read) return read.response;
       const body = read.body ?? {};
-      const problem = validateBody(ctx.version, 'CreateConversation', body);
+      const problem = validateBody('CreateConversation', body);
       if (problem) return problem;
 
       const conversation = store.create(ctx.endUserId);
@@ -167,10 +168,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       if (!latest) return error(404, 'No conversations found', ctx.version);
       return new Response(null, {
         status: 303,
-        headers: {
-          ...versionHeaders(ctx.version),
-          Location: conversationPath(latest.id),
-        },
+        headers: { Location: conversationPath(latest.id) },
       });
     },
 
@@ -179,7 +177,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       if (conversation instanceof Response) return conversation;
       return json(200, toConversation(conversation), {
         ...versionHeaders(ctx.version),
-        Vary: API_VERSION_HEADER,
+        Vary: 'Accept',
       });
     },
 
@@ -216,7 +214,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
               ? `${base}?cursor=${encodeCursor({ after: last.id })}`
               : null,
         },
-        { ...versionHeaders(ctx.version), Vary: API_VERSION_HEADER },
+        { ...versionHeaders(ctx.version), Vary: 'Accept' },
       );
     },
 
@@ -252,7 +250,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       if (read.body === undefined) {
         return error(422, 'Request body must be valid JSON');
       }
-      const problem = validateBody(ctx.version, 'NewFeedback', read.body);
+      const problem = validateBody('NewFeedback', read.body);
       if (problem) return problem;
       if (message.feedback) {
         return error(409, 'The message already has feedback', ctx.version);
@@ -266,21 +264,59 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     },
   };
 
+  const unsupported = (version: string) =>
+    `Version ${version} isn't supported. Supported versions: ${versions.join(', ')}`;
+
+  /**
+   * The version to read the request and write the response in: the one
+   * `Accept` asks for, or else the body's, or else the default.
+   */
+  const negotiate = (
+    request: Request,
+  ): { response: Response } | { version: ApiVersion } => {
+    const accepted = parseAccept(request.headers.get('accept') ?? '')
+      .filter((m) => [JSON_MEDIA_TYPE, STREAM_MEDIA_TYPE].includes(m.type))
+      .map((m) => m.params.version)
+      .find((v) => v !== undefined);
+    if (accepted !== undefined && !versions.includes(accepted as ApiVersion)) {
+      return { response: error(406, unsupported(accepted)) };
+    }
+    const body = parseMediaType(request.headers.get('content-type') ?? '');
+    const sent = BODY_TYPES.includes(body.type)
+      ? body.params.version
+      : undefined;
+    if (sent !== undefined && !versions.includes(sent as ApiVersion)) {
+      return { response: error(415, unsupported(sent)) };
+    }
+    if (accepted !== undefined && sent !== undefined && accepted !== sent) {
+      return {
+        response: error(
+          406,
+          'Accept and Content-Type must ask for the same version',
+        ),
+      };
+    }
+    return { version: (accepted ?? sent ?? fallbackVersion) as ApiVersion };
+  };
+
   /** Checks what every operation needs: a token, a version, an end user and well-formed ids. */
   const authorise = (
     request: Request,
     params: Record<string, string>,
   ): { response: Response } | { version: ApiVersion; endUserId: string } => {
     if (!/^Bearer \S+/.test(request.headers.get('authorization') ?? '')) {
-      return { response: json(401, { message: 'Unauthorized' }) };
+      // As API Gateway writes it, before the API reads the version.
+      return {
+        response: json(
+          401,
+          { message: 'Unauthorized' },
+          { 'Content-Type': 'application/json' },
+        ),
+      };
     }
+    const negotiated = negotiate(request);
+    if ('response' in negotiated) return negotiated;
     const fieldErrors: FieldErrors = {};
-    const requested = request.headers.get(API_VERSION_HEADER);
-    if (requested !== null && !versions.includes(requested as ApiVersion)) {
-      fieldErrors[API_VERSION_HEADER] = [
-        `${API_VERSION_HEADER} must be one of ${versions.join(', ')}`,
-      ];
-    }
     const endUserId = request.headers.get('end-user-id') ?? '';
     if (!UUID.test(endUserId)) {
       fieldErrors['end-user-id'] = ['end-user-id must be a valid UUID'];
@@ -292,10 +328,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     if (Object.keys(fieldErrors).length > 0) {
       return { response: invalid(fieldErrors) };
     }
-    return {
-      version: (requested ?? fallbackVersion) as ApiVersion,
-      endUserId,
-    };
+    return { version: negotiated.version, endUserId };
   };
 
   return async function handle(request: Request): Promise<Response> {
