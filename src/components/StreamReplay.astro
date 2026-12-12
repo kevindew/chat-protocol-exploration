@@ -2,7 +2,11 @@
 // Replays streams in the browser: the events as they arrive, the assistant
 // message a client builds from them, and the messages the API stores once
 // the invocation succeeds. It needs no server.
-import type { Message, UserMessage } from '../lib/api-types.ts';
+import type {
+  Message,
+  ReceivedUserMessage,
+  UserMessage,
+} from '../lib/api-types.ts';
 import {
   exampleSummary,
   exampleText,
@@ -14,7 +18,7 @@ export type Stream = {
   summary: string;
   /** The stream, as `text/event-stream`. */
   text: string;
-  userMessage: Omit<UserMessage, 'createdAt'>;
+  userMessage: ReceivedUserMessage;
   /** The conversation's messages before the user message. */
   history?: Message[];
 };
@@ -81,7 +85,11 @@ const streams: Stream[] =
 </stream-replay>
 
 <script>
-  import type { Message, StreamEvent, UserMessage } from '../lib/api-types.ts';
+  import type {
+    Message,
+    ReceivedUserMessage,
+    StreamEvent,
+  } from '../lib/api-types.ts';
   import {
     parseEventStream,
     formatServerSentEvent,
@@ -101,7 +109,7 @@ const streams: Stream[] =
     name: string;
     summary: string;
     text: string;
-    userMessage: Omit<UserMessage, 'createdAt'>;
+    userMessage: ReceivedUserMessage;
     history?: Message[];
   };
 
@@ -117,7 +125,7 @@ const streams: Stream[] =
   class StreamReplay extends HTMLElement {
     #streams: Stream[] = [];
     #events: StreamEvent[] = [];
-    #userMessage?: Omit<UserMessage, 'createdAt'>;
+    #userMessage?: ReceivedUserMessage;
     #history: Message[] = [];
     #raw: string[] = [];
     #next = 0;
@@ -208,7 +216,9 @@ const streams: Stream[] =
       this.#part('chat').innerHTML = started
         ? [
             history,
-            userMessage ? renderMessage(userMessage) : '',
+            userMessage
+              ? renderMessage(userMessage, { conversation: this.#history })
+              : '',
             assistantMessage
               ? renderMessage(assistantMessage, {
                   streaming,

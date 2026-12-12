@@ -44,6 +44,8 @@ export type Entry = {
   fields: Field[];
   /** For a schema that's one of several others, a link to each. */
   variants: TypePart[];
+  /** Fields of which an object has exactly one. */
+  exactlyOneOf: string[];
 };
 
 export type SectionKey = 'input' | 'events' | 'messages' | 'components';
@@ -256,12 +258,17 @@ export function objectSections(
     const id = schemaName(ref);
     const schema = lookup(spec, ref) as Schema;
     const key = owner.get(id)!;
+    // A oneOf either lists schemas to choose from or, without references,
+    // says which fields an object has exactly one of.
+    const choices = (schema.oneOf ?? []).filter((s) => s.$ref);
+    const rules = (schema.oneOf ?? []).filter((s) => !s.$ref);
     return {
       id,
       title: titleOf(id, schema, key),
       description: schema.description,
-      fields: schema.oneOf ? [] : fieldsOf(spec, schema, links),
-      variants: (schema.oneOf ?? []).map((variant) => {
+      fields: choices.length > 0 ? [] : fieldsOf(spec, schema, links),
+      exactlyOneOf: rules.flatMap((rule) => rule.required ?? []),
+      variants: choices.map((variant) => {
         const name = schemaName(variant.$ref!);
         const target = lookup(spec, variant.$ref!) as Schema;
         return {

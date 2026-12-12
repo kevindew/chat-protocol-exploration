@@ -1,10 +1,7 @@
 // The mock's conversations, kept in memory in the API's latest shape.
 import { randomUUID } from 'node:crypto';
-import type {
-  AssistantMessage,
-  Conversation,
-  Message,
-} from '../lib/api-types.ts';
+import type { AssistantMessage, Conversation } from '../lib/api-types.ts';
+import type { StoredMessage } from '../lib/versioned.ts';
 
 export type StoredConversation = {
   id: string;
@@ -13,7 +10,7 @@ export type StoredConversation = {
   lastActivityAt: string;
   /** Whether the agent is working on a message, so another must wait. */
   invoking: boolean;
-  messages: Message[];
+  messages: StoredMessage[];
 };
 
 export const conversationPath = (id: string) => `/conversations/${id}`;

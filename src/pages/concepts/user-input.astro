@@ -57,9 +57,10 @@ const [, question, answer] = withQuestion.messages;
   </p>
   <p class="measure">
     The agent takes the response as the end user’s next turn, and is invoked
-    with it. The API stores it as a user message that has the response, and the
-    response in words, such as the option’s label, as its text. So any client
-    can show it.
+    with it. The API stores it as a user message that has the response alone,
+    with no text. A client shows what the end user chose from the component the
+    response answers, such as the option’s label. A client on a version without
+    responses gets that label as the message’s text instead.
   </p>
   <StreamReplay id="response-replay" examples={['ResponseStream']} />
 

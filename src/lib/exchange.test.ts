@@ -3,7 +3,7 @@ import {
   messagesExample,
   streamExample,
 } from '../test-support/spec-examples.ts';
-import type { StreamEvent } from './api-types.ts';
+import type { AssistantMessage, StreamEvent } from './api-types.ts';
 import { buildExchange, streamOrderProblems } from './exchange.ts';
 
 const started: StreamEvent = {
@@ -31,7 +31,9 @@ describe('buildExchange', () => {
 
     const [, listed] = messagesExample('MessagesPageWithQuestion');
 
-    expect(exchange.assistantMessage?.components).toEqual(listed?.components);
+    expect(exchange.assistantMessage?.components).toEqual(
+      (listed as AssistantMessage).components,
+    );
   });
 
   it('takes a whole component in one event', () => {

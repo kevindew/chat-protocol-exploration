@@ -3,27 +3,45 @@ import {
   messagesExample,
   streamExample,
 } from '../test-support/spec-examples.ts';
-import type { StructuredComponent } from './api-types.ts';
+import type {
+  AssistantMessage,
+  StructuredComponent,
+  TextComponent,
+} from './api-types.ts';
 import { buildExchange } from './exchange.ts';
-import { presentEvents, presentMessage } from './versioned.ts';
+import {
+  presentEvents,
+  presentMessage,
+  type StoredMessage,
+} from './versioned.ts';
 
 describe('presentMessage', () => {
   const withQuestion = messagesExample('MessagesPageWithQuestion');
+  const inText = messagesExample('MessagesPageWithUnsupportedQuestion');
+  // The messages as the API stores them: the response keeps its words.
+  const stored = withQuestion.map((m, i) =>
+    'response' in m
+      ? {
+          ...m,
+          inWords: (inText[i] as { components: TextComponent[] }).components[0],
+        }
+      : m,
+  ) as StoredMessage[];
 
   it('keeps components to read in every version', () => {
     const [, answer] = messagesExample('MessagesPage');
 
-    expect(presentMessage(answer!, '2026-12-01')).toEqual(answer);
-  });
-
-  it("sends components the version doesn't have as unsupported, without responses", () => {
-    expect(withQuestion.map((m) => presentMessage(m, '2026-12-01'))).toEqual(
-      messagesExample('MessagesPageWithUnsupportedQuestion'),
+    expect(presentMessage(answer as AssistantMessage, '2026-12-01')).toEqual(
+      answer,
     );
   });
 
-  it('leaves messages as they are for a version with every component', () => {
-    expect(withQuestion.map((m) => presentMessage(m, '2027-03-01'))).toEqual(
+  it("gives components the version doesn't have as unsupported, and responses in words", () => {
+    expect(stored.map((m) => presentMessage(m, '2026-12-01'))).toEqual(inText);
+  });
+
+  it('gives messages as published for a version with every component', () => {
+    expect(stored.map((m) => presentMessage(m, '2027-03-01'))).toEqual(
       withQuestion,
     );
   });
@@ -65,7 +83,8 @@ describe('presentEvents', () => {
 
   it('sends a whole component the version does not have as unsupported', () => {
     const [, question] = messagesExample('MessagesPageWithQuestion');
-    const component = question!.components[1] as StructuredComponent;
+    const component = (question as AssistantMessage)
+      .components[1] as StructuredComponent;
 
     expect(
       presentEvents(

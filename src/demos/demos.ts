@@ -3,11 +3,10 @@
 // OpenAPI document by demos.test.ts.
 import type {
   ApiVersion,
-  Message,
   StreamEvent,
   StructuredComponent,
 } from '../lib/api-types.ts';
-import { COMPONENT_SINCE } from '../lib/versioned.ts';
+import { COMPONENT_SINCE, type StoredMessage } from '../lib/versioned.ts';
 import { monthlyRepayment } from '../site/mortgage.ts';
 import {
   Script,
@@ -31,7 +30,7 @@ export type Demo = {
   group: 'conversation' | 'patterns';
   turns: Turn[];
   /** What the API stores once every turn is done. */
-  messages: Message[];
+  messages: StoredMessage[];
   /** The kinds of structured component it uses. */
   components: StructuredComponent['component'][];
   /** The first version with every component it uses. */

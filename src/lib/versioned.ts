@@ -7,10 +7,14 @@
 // before them.
 import type {
   ApiVersion,
+  AssistantMessage,
   Component,
   Message,
   StreamEvent,
+  ComponentResponse,
   StructuredComponent,
+  TextComponent,
+  UserMessage,
 } from './api-types.ts';
 
 export const RESPONSES_SINCE: ApiVersion = '2027-03-01';
@@ -61,12 +65,29 @@ export function presentComponent<T extends Component>(
   return { id, type: 'unsupportedComponent', component: name, fallback };
 }
 
-export function presentMessage(message: Message, version: ApiVersion) {
-  if (message.messageType === 'user') {
-    if (supportsResponses(version)) return message;
-    const { response, ...rest } = message;
-    return rest;
+/**
+ * A message as the API keeps it, in the latest shape. A response also keeps
+ * what the end user chose, in words, for versions without responses.
+ */
+export type StoredMessage =
+  | AssistantMessage
+  | (UserMessage & { components: TextComponent[] })
+  | (UserMessage & { response: ComponentResponse; inWords: TextComponent });
+
+/** A stored message as the latest version gives it. */
+export function published(message: StoredMessage): Message {
+  if (!('inWords' in message)) return message;
+  const { inWords: _, ...rest } = message;
+  return rest;
+}
+
+export function presentMessage(stored: StoredMessage, version: ApiVersion) {
+  if ('inWords' in stored && !supportsResponses(version)) {
+    const { response: _, inWords, ...rest } = stored;
+    return { ...rest, components: [inWords] };
   }
+  const message = published(stored);
+  if (message.messageType === 'user') return message;
   const components = message.components.map((c) =>
     presentComponent(c, version),
   );

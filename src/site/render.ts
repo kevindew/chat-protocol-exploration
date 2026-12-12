@@ -1,15 +1,17 @@
 // Renders messages as HTML, the way a client might show them. Used both
 // when the site is built and in the browser, so it returns strings.
-import type {
-  Activity,
-  Component,
-  ComponentResponse,
-  Message,
-  RespondableComponent,
-  RecordedResponse,
-  StructuredComponent,
-  TextContent,
+import {
+  takesResponses,
+  type Activity,
+  type Component,
+  type ComponentResponse,
+  type Message,
+  type RespondableComponent,
+  type RecordedResponse,
+  type StructuredComponent,
+  type TextContent,
 } from '../lib/api-types.ts';
+import { responseAsText } from '../lib/responses.ts';
 import { monthlyRepayment } from './mortgage.ts';
 
 export const escapeHtml = (text: string) =>
@@ -308,8 +310,21 @@ export function renderActivities(activities: Record<string, Activity>) {
     .join('');
 }
 
+/** What the end user chose, from the component in the conversation the response answers. */
+function responseInWords(response: ComponentResponse, conversation: Message[]) {
+  const component = conversation
+    .flatMap((m) => (m.messageType === 'assistant' ? m.components : []))
+    .find((c) => c.id === response.componentId);
+  return component && takesResponses(component)
+    ? responseAsText(component, response)
+    : '';
+}
+
 export function renderMessage(
-  message: Pick<Message, 'messageType' | 'components'> & {
+  message: {
+    messageType: Message['messageType'];
+    components?: Component[];
+    response?: ComponentResponse;
     responses?: RecordedResponse[];
   },
   {
@@ -317,12 +332,15 @@ export function renderMessage(
     error,
     activities = '',
     earlier = false,
+    conversation = [],
   }: {
     streaming?: boolean;
     error?: string;
     activities?: string;
     /** Whether a later message follows, so this is no longer the latest. */
     earlier?: boolean;
+    /** The messages around it, to find the component a response answers. */
+    conversation?: Message[];
   } = {},
 ) {
   const isUser = message.messageType === 'user';
@@ -332,12 +350,19 @@ export function renderMessage(
     error ? 'chat__message--failed' : '',
   ].filter(Boolean);
   const responses = latestResponses(message.responses);
-  const parts: string[] = message.components.map((c) =>
+  const components = message.components ?? [];
+  const parts: string[] = components.map((c) =>
     renderComponent(c, { response: responses.get(c.id), earlier }),
   );
+  if (message.response) {
+    const text = responseInWords(message.response, conversation);
+    parts.push(
+      `<div class="text-component">${renderText([{ type: 'plain', text }])}</div>`,
+    );
+  }
   if (activities) parts.push(activities);
   else if (streaming) {
-    const last = message.components.at(-1);
+    const last = components.at(-1);
     if (last?.type === 'textComponent') {
       parts[parts.length - 1] = withCursor(parts.at(-1)!);
     } else {
@@ -363,5 +388,10 @@ function withCursor(html: string) {
 /** Messages as a client shows a conversation, the latest last. */
 export const renderConversation = (messages: Message[]) =>
   messages
-    .map((m, i) => renderMessage(m, { earlier: i < messages.length - 1 }))
+    .map((m, i) =>
+      renderMessage(m, {
+        earlier: i < messages.length - 1,
+        conversation: messages,
+      }),
+    )
     .join('');

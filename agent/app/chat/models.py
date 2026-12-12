@@ -9,7 +9,15 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal, get_args
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, TypeAdapter, model_serializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    TypeAdapter,
+    model_serializer,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 Version = Literal["2026-12-01", "2027-03-01", "2027-06-01"]
@@ -202,31 +210,39 @@ ComponentResponse = Annotated[
 
 
 class UserMessage(ApiModel):
-    """The InteractiveUserMessage schema, which takes a DisplayUserMessage too."""
+    """The InteractiveUserMessage schema, which takes a DisplayUserMessage too.
+
+    It has text the end user typed, in `components`, or a response to a
+    component, never both.
+    """
 
     id: UUID
     type: Literal["message"] = "message"
     message_type: Literal["user"] = "user"
     received_at: datetime
     created_at: datetime
-    components: Annotated[list[TextComponent], Field(min_length=1)]
+    components: Annotated[list[TextComponent], Field(min_length=1)] | None = None
     response: ComponentResponse | None = None
+
+    @model_validator(mode="after")
+    def _text_or_response(self) -> "UserMessage":
+        if (self.components is None) == (self.response is None):
+            raise ValueError("A user message has components or a response, never both")
+        return self
 
     @classmethod
     def new(cls, text: str, response: "ComponentResponse | None" = None) -> "UserMessage":
         """A user message as the API would store it, for trying the agent."""
         now = datetime.now(UTC)
-        return cls(
-            id=uuid4(),
-            received_at=now,
-            created_at=now,
-            components=[TextComponent(content=[PlainText(text=text)])],
-            response=response,
+        content = (
+            {"response": response} if response else {"components": [TextComponent(content=[PlainText(text=text)])]}
         )
+        return cls(id=uuid4(), received_at=now, created_at=now, **content)
 
     @property
     def text(self) -> str:
-        return "".join(content.text for component in self.components for content in component.content)
+        """What the end user typed, or nothing for a response."""
+        return "".join(content.text for component in self.components or [] for content in component.content)
 
 
 class InvocationPayload(ApiModel):

@@ -47,6 +47,15 @@ describe('objectSections', () => {
     expect(events.entries.map((e) => e.title)).toContain('invokeStarted');
   });
 
+  it('says which fields an object has exactly one of', () => {
+    const user = objectSections(spec, '2027-03-01')
+      .find((s) => s.key === 'messages')!
+      .entries.find((e) => e.id === 'InteractiveUserMessage')!;
+
+    expect(user.exactlyOneOf).toEqual(['components', 'response']);
+    expect(user.fields.map((f) => f.name)).toContain('response');
+  });
+
   it('lists the fields of inline objects and arrays after their own', () => {
     const weather = objectSections(spec, '2027-06-01')
       .find((s) => s.key === 'components')!

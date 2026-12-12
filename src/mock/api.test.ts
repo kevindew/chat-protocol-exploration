@@ -28,8 +28,11 @@ const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
  * A client of the mock that checks every response against the document. It
  * asks for a version by media type, or sends plain JSON without one.
  */
-function client(version?: ApiVersion, options = {}) {
-  const handle = createMockApi(spec, { delayMs: 0, ...options });
+function client(
+  version?: ApiVersion,
+  options = {},
+  handle = createMockApi(spec, { delayMs: 0, ...options }),
+) {
   const versioned = spec;
   const { validate, validateStreamEvent } = createSpecValidator(spec);
 
@@ -274,6 +277,27 @@ describe('the mock API', () => {
       expect.objectContaining({ componentId, data: { optionId: 'employed' } }),
     ]);
     expect(after.messages[2].response).toEqual(answer(componentId).response);
+    expect(after.messages[2]).not.toHaveProperty('components');
+  });
+
+  it('gives a response in words to a version without responses', async () => {
+    const mock = createMockApi(spec, { delayMs: 0 });
+    const call = client('2027-03-01', {}, mock);
+    const id = await startConversation(call, 'Can I get Statutory Sick Pay?');
+    const path = `${CONVERSATIONS}/${id}/messages`;
+    const { body } = await call('GET', path, MESSAGES);
+    const componentId = componentNamed(body.messages[1], 'singleSelect')!.id;
+    await call('POST', path, MESSAGES, answer(componentId));
+
+    const { body: earlier } = await client('2026-12-01', {}, mock)(
+      'GET',
+      path,
+      MESSAGES,
+    );
+    const response: Listed = earlier.messages[2];
+
+    expect(response).not.toHaveProperty('response');
+    expect(response.components[0]?.content?.[0]?.text).toBe('Employed');
   });
 
   it('refuses a response from a version without them', async () => {

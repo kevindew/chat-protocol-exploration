@@ -8,37 +8,12 @@ import {
   type RespondableComponent,
   type NewUserMessage,
 } from '../lib/api-types.ts';
+import { chosenIds, responseAsText } from '../lib/responses.ts';
 import { error, invalid } from './http.ts';
 import type { UserTurn } from './invocations.ts';
 import { latestAssistantMessage, type StoredConversation } from './store.ts';
 
 type TurnResult = { turn: UserTurn } | { response: Response };
-
-const chosenIds = (response: ComponentResponse) =>
-  response.component === 'singleSelect'
-    ? [response.data.optionId]
-    : response.component === 'multipleSelect'
-      ? response.data.optionIds
-      : [];
-
-/** What the end user chose, in words, as the user message's text. */
-function responseAsText(
-  component: RespondableComponent,
-  response: ComponentResponse,
-) {
-  if (component.component === 'confirmation') {
-    const confirmed =
-      response.component === 'confirmation' && response.data.confirmed;
-    return confirmed
-      ? component.data.confirmLabel
-      : component.data.declineLabel;
-  }
-  const ids = chosenIds(response);
-  return component.data.options
-    .filter((o) => ids.includes(o.id))
-    .map((o) => o.label)
-    .join(', ');
-}
 
 /** Why the response doesn't fit the component, if it doesn't. */
 function responseProblem(

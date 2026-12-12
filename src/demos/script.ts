@@ -6,17 +6,22 @@ import type {
   AssistantMessage,
   ComponentResponse,
   Message,
+  ReceivedUserMessage,
   StreamEvent,
   StructuredComponent,
+  TextComponent,
   UserMessage,
 } from '../lib/api-types.ts';
 import { storedAssistantMessage } from '../lib/exchange.ts';
+import { published, type StoredMessage } from '../lib/versioned.ts';
 
 export type Turn = {
+  /** What the end user said, or chose, in words. */
+  said: string;
   /** The messages before this turn's user message, as the client has them. */
   history: Message[];
   /** The user message, with its `createdAt` only if the turn succeeds and stores it. */
-  userMessage: Omit<UserMessage, 'createdAt'>;
+  userMessage: ReceivedUserMessage | UserMessage;
   events: StreamEvent[];
 };
 
@@ -45,7 +50,7 @@ const START = Date.parse('2026-12-12T10:00:00.000Z');
 
 export class Script {
   readonly turns: Turn[] = [];
-  readonly messages: Message[] = [];
+  readonly messages: StoredMessage[] = [];
   #name: string;
   #count = 0;
   #time = START;
@@ -93,39 +98,43 @@ export class Script {
             },
           },
     ];
-    const received: Omit<UserMessage, 'createdAt'> = {
+    const asText: TextComponent = {
+      id: textId,
+      type: 'textComponent',
+      content: [{ type: 'plain', text }],
+    };
+    const fields = {
       id: userId,
       type: 'message',
       messageType: 'user',
       receivedAt,
-      components: [
-        {
-          id: textId,
-          type: 'textComponent',
-          content: [{ type: 'plain', text }],
-        },
-      ],
-      ...(response && { response }),
-    };
+    } as const;
+    const received: ReceivedUserMessage = response
+      ? { ...fields, response }
+      : { ...fields, components: [asText] };
     const last = events.at(-1)!;
-    const stored: UserMessage | undefined =
-      last.event === 'invokeSucceeded'
-        ? { ...received, createdAt: last.data.createdAt }
-        : undefined;
-    if (response && stored) this.#record(response, stored);
+    const createdAt =
+      last.event === 'invokeSucceeded' ? last.data.createdAt : undefined;
+    if (response && createdAt) this.#record(response, received, createdAt);
     this.turns.push({
-      history: structuredClone(this.messages),
-      userMessage: stored ?? received,
+      said: text,
+      history: this.messages.map(published),
+      userMessage: createdAt ? { ...received, createdAt } : received,
       events,
     });
-    if (stored) this.messages.push(stored, storedAssistantMessage(events));
+    if (createdAt) {
+      const stored: StoredMessage = response
+        ? { ...fields, createdAt, response, inWords: asText }
+        : { ...fields, createdAt, components: [asText] };
+      this.messages.push(stored, storedAssistantMessage(events));
+    }
     return this;
   }
 
   /** The id of the latest stored component of a kind, to respond to. */
   latest(component: StructuredComponent['component']) {
     const found = this.messages
-      .flatMap((m) => m.components)
+      .flatMap((m) => (m.messageType === 'assistant' ? m.components : []))
       .findLast(
         (c) => c.type === 'structuredComponent' && c.component === component,
       );
@@ -134,7 +143,11 @@ export class Script {
   }
 
   /** Records a response on the assistant message with the component. */
-  #record(response: ComponentResponse, userMessage: UserMessage) {
+  #record(
+    response: ComponentResponse,
+    userMessage: ReceivedUserMessage,
+    createdAt: string,
+  ) {
     const message = this.messages.find(
       (m): m is AssistantMessage =>
         m.messageType === 'assistant' &&
@@ -149,7 +162,7 @@ export class Script {
         createdAt: userMessage.receivedAt,
       },
     ];
-    message.updatedAt = userMessage.createdAt;
+    message.updatedAt = createdAt;
   }
 }
 

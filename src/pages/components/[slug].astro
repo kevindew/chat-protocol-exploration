@@ -5,7 +5,7 @@ import Page from '../../layouts/Page.astro';
 import { demos, type Demo } from '../../demos/demos.ts';
 import type { ApiVersion, Message } from '../../lib/api-types.ts';
 import { formatServerSentEvent } from '../../lib/event-stream.ts';
-import { presentMessage } from '../../lib/versioned.ts';
+import { presentMessage, published } from '../../lib/versioned.ts';
 import { markdown, versions } from '../../site/spec-data.ts';
 
 export const getStaticPaths = () =>
@@ -18,7 +18,7 @@ const next = demos[index + 1];
 
 const streams: Stream[] = demo.turns.map((turn, i) => ({
   name: `turn-${i + 1}`,
-  summary: `${i + 1}. ${turn.userMessage.components[0]!.content[0]!.text}`,
+  summary: `${i + 1}. ${turn.said}`,
   text: turn.events
     .map((e) =>
       formatServerSentEvent({ event: e.event, data: JSON.stringify(e.data) }),
@@ -68,7 +68,10 @@ const earlierVersions = versions
     <>
       <h2>Once the conversation moves on</h2>
       <Fragment set:html={markdown(demo.earlier)} />
-      <ChatPreview messages={demo.messages} label="The stored conversation" />
+      <ChatPreview
+        messages={demo.messages.map(published)}
+        label="The stored conversation"
+      />
     </>
   )}
 

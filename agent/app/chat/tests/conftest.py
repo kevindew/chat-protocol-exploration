@@ -51,10 +51,15 @@ def user_message(text: str, response: dict[str, Any] | None = None) -> dict[str,
         "messageType": "user",
         "receivedAt": "2026-12-12T10:00:00Z",
         "createdAt": "2026-12-12T10:00:05Z",
-        "components": [
-            {"id": str(uuid.uuid4()), "type": "textComponent", "content": [{"type": "plain", "text": text}]}
-        ],
-        **({"response": response} if response else {}),
+        **(
+            {"response": response}
+            if response
+            else {
+                "components": [
+                    {"id": str(uuid.uuid4()), "type": "textComponent", "content": [{"type": "plain", "text": text}]}
+                ]
+            }
+        ),
     }
     validate("/components/schemas/InteractiveUserMessage", message)
     return message

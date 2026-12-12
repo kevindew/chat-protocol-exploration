@@ -110,6 +110,18 @@ const SECTIONS: Record<SectionKey, { title: string; intro: string }> = {
               </ul>
             </>
           )}
+          {entry.exactlyOneOf.length > 0 && (
+            <p class="measure">
+              Has exactly one of{' '}
+              {entry.exactlyOneOf.map((name, i) => (
+                <>
+                  {i > 0 && ' or '}
+                  <code>{name}</code>
+                </>
+              ))}
+              .
+            </p>
+          )}
           {entry.fields.length > 0 && (
             <table class="table table--fields">
               <thead>

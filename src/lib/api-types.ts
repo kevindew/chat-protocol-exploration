@@ -203,15 +203,19 @@ export type RecordedResponse = ComponentResponse & {
   createdAt: string;
 };
 
-export type UserMessage = {
+/** What the end user said: text they typed, or a response to a component. Never both. */
+type UserMessageContent =
+  { components: TextComponent[] } | { response: ComponentResponse };
+
+/** A user message the API has received, before it's stored. */
+export type ReceivedUserMessage = {
   id: string;
   type: 'message';
   messageType: 'user';
   receivedAt: string;
-  createdAt: string;
-  components: TextComponent[];
-  response?: ComponentResponse;
-};
+} & UserMessageContent;
+
+export type UserMessage = ReceivedUserMessage & { createdAt: string };
 
 export type AssistantMessage = {
   id: string;

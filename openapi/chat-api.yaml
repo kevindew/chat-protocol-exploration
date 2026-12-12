@@ -648,8 +648,8 @@ components:
       description: |
         The end user's response to a component, such as the option they
         chose. The agent sees it as the end user's next turn. The stored
-        user message has the response, and a text version of it as its
-        content.
+        user message has the response alone. A client on a version without
+        responses gets it as text: what the end user chose, in words.
       properties:
         response:
           $ref: '#/components/schemas/ComponentResponse'
@@ -765,7 +765,10 @@ components:
           assistant: '#/components/schemas/ExtendedAssistantMessage'
     DisplayUserMessage:
       type: object
-      description: 'A message from the end user: text they typed.'
+      description: |-
+        A message from the end user: text they typed. This version has no
+        responses to components, so a response is given as text too: what
+        the end user chose, in words.
       properties:
         id:
           type: string
@@ -796,7 +799,8 @@ components:
       type: object
       description: |-
         A message from the end user, in versions with interactive components:
-        text they typed, or a response to a component.
+        text they typed, in `components`, or a response to a component, in
+        `response`. A message has one or the other, never both.
       properties:
         id:
           type: string
@@ -817,17 +821,17 @@ components:
           description: When the message was stored, once the invocation it started succeeded.
         components:
           type: array
-          description: |
-            What the end user said, as one text component with plain text.
-            For a response to a component, a text version of the response,
-            such as the label of the option chosen.
+          description: What the end user typed, as one text component with plain text.
           minItems: 1
           items:
             $ref: '#/components/schemas/TextComponent'
         response:
           $ref: '#/components/schemas/ComponentResponse'
-          description: The response this message gave to a component. Only on responses.
-      required: [id, type, messageType, receivedAt, createdAt, components]
+          description: The response this message gave to a component.
+      required: [id, type, messageType, receivedAt, createdAt]
+      oneOf:
+        - required: [components]
+        - required: [response]
       additionalProperties: false
     DisplayAssistantMessage:
       type: object
@@ -3565,12 +3569,6 @@ components:
             messageType: user
             receivedAt: 2026-12-12T11:02:19.733Z
             createdAt: 2026-12-12T11:02:24.115Z
-            components:
-              - id: e8a4c2f6-3b9d-4e15-a7c1-5f0b8d3e6a29
-                type: textComponent
-                content:
-                  - type: plain
-                    text: Employed
             response:
               type: componentResponse
               component: singleSelect

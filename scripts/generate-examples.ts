@@ -13,14 +13,19 @@ import { stringify } from 'yaml';
 import type {
   AssistantMessage,
   ComponentResponse,
-  Message,
   Component,
   StreamEvent,
   StructuredComponent,
+  TextComponent,
 } from '../src/lib/api-types.ts';
 import { formatServerSentEvent } from '../src/lib/event-stream.ts';
 import { storedAssistantMessage } from '../src/lib/exchange.ts';
-import { presentEvents, presentMessage } from '../src/lib/versioned.ts';
+import {
+  presentEvents,
+  presentMessage,
+  published,
+  type StoredMessage,
+} from '../src/lib/versioned.ts';
 
 const CONVERSATION = '3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14';
 
@@ -159,26 +164,29 @@ const serialize = (events: StreamEvent[]) =>
     )
     .join('');
 
-const userMessage = (user: UserSpec, createdAt: string): Message => ({
-  id: user.id,
-  type: 'message',
-  messageType: 'user',
-  receivedAt: user.at,
-  createdAt,
-  components: [
-    {
-      id: user.textId,
-      type: 'textComponent',
-      content: [{ type: 'plain', text: user.text }],
-    },
-  ],
-  ...(user.response && { response: user.response }),
-});
+/** The user message as the API stores it: a response keeps its words. */
+function userMessage(user: UserSpec, createdAt: string): StoredMessage {
+  const fields = {
+    id: user.id,
+    type: 'message',
+    messageType: 'user',
+    receivedAt: user.at,
+    createdAt,
+  } as const;
+  const asText: TextComponent = {
+    id: user.textId,
+    type: 'textComponent',
+    content: [{ type: 'plain', text: user.text }],
+  };
+  return user.response
+    ? { ...fields, response: user.response, inWords: asText }
+    : { ...fields, components: [asText] };
+}
 
 function messagesOf(
   user: UserSpec,
   events: StreamEvent[],
-): [Message, AssistantMessage] {
+): [StoredMessage, AssistantMessage] {
   const assistant = storedAssistantMessage(events);
   return [userMessage(user, assistant.createdAt), assistant];
 }
@@ -387,7 +395,7 @@ const [questionUserMessage, questionAssistant] = messagesOf(
   question,
 );
 const answerMessages = messagesOf(responseUser, answer);
-const questionMessages: Message[] = [
+const questionMessages: StoredMessage[] = [
   questionUserMessage,
   {
     ...questionAssistant,
@@ -429,7 +437,7 @@ const examples = {
     summary: 'A question, answered with a tap',
     description:
       'The same messages as a client on `2027-03-01` or later sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.',
-    dataValue: page(questionMessages),
+    dataValue: page(questionMessages.map(published)),
   },
   MessagesPageWithUnsupportedQuestion: {
     summary: 'A question, answered in words',

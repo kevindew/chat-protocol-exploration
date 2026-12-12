@@ -5,12 +5,13 @@ import type {
   ApiVersion,
   AssistantMessage,
   ComponentResponse,
+  ReceivedUserMessage,
   StreamEvent,
-  UserMessage,
+  TextComponent,
 } from '../lib/api-types.ts';
 import { formatServerSentEvent } from '../lib/event-stream.ts';
 import { storedAssistantMessage } from '../lib/exchange.ts';
-import { presentEvents } from '../lib/versioned.ts';
+import { presentEvents, type StoredMessage } from '../lib/versioned.ts';
 import {
   agentOutput,
   buildComponent,
@@ -183,6 +184,12 @@ function succeededEvent(
   };
 }
 
+const asText = (text: string): TextComponent => ({
+  id: randomUUID(),
+  type: 'textComponent',
+  content: [{ type: 'plain', text }],
+});
+
 /** Whether an event sends some of the assistant message itself. */
 const isOutput = (event: StreamEvent) =>
   /^(text|structured|unsupported)Component/.test(event.event);
@@ -190,12 +197,16 @@ const isOutput = (event: StreamEvent) =>
 /** Stores the exchange, as the API does when the invocation succeeds. */
 function storeExchange(
   conversation: StoredConversation,
-  userMessage: Omit<UserMessage, 'createdAt'>,
+  userMessage: ReceivedUserMessage,
   events: StreamEvent[],
   turn: UserTurn,
 ) {
   const assistantMessage = storedAssistantMessage(events);
   const { createdAt } = assistantMessage;
+  const stored: StoredMessage =
+    'response' in userMessage
+      ? { ...userMessage, createdAt, inWords: asText(turn.content) }
+      : { ...userMessage, createdAt };
 
   if (turn.response && turn.respondingTo) {
     turn.respondingTo.responses = [
@@ -208,7 +219,7 @@ function storeExchange(
     ];
     turn.respondingTo.updatedAt = createdAt;
   }
-  conversation.messages.push({ ...userMessage, createdAt }, assistantMessage);
+  conversation.messages.push(stored, assistantMessage);
   conversation.lastActivityAt = createdAt;
 }
 
@@ -248,20 +259,15 @@ export function streamInvocation({
   isNewConversation?: boolean;
   headers?: Record<string, string>;
 }): Response {
-  const userMessage: Omit<UserMessage, 'createdAt'> = {
+  const fields = {
     id: randomUUID(),
     type: 'message',
     messageType: 'user',
     receivedAt: now(),
-    components: [
-      {
-        id: randomUUID(),
-        type: 'textComponent',
-        content: [{ type: 'plain', text: turn.content }],
-      },
-    ],
-    ...(turn.response && { response: turn.response }),
-  };
+  } as const;
+  const userMessage: ReceivedUserMessage = turn.response
+    ? { ...fields, response: turn.response }
+    : { ...fields, components: [asText(turn.content)] };
   const { messageId, events } = invocationEvents(
     conversation,
     turn,
