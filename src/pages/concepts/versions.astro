@@ -28,7 +28,7 @@ const addMessage = (
     string,
     Record<string, { requestBody: { content: Content } }>
   >
-)['/v1/conversations/{conversationId}/messages']!.post!.requestBody.content;
+)['/conversations/{conversationId}/messages']!.post!.requestBody.content;
 const addMessageBodies = Object.fromEntries(
   Object.entries(addMessage).map(([type, { schema }]) => [type, { schema }]),
 );
@@ -68,7 +68,7 @@ const rows = differing.map((base) =>
     request body is in with <code>Content-Type</code>. The API reads the request
     in that version’s shape, and responds in it.
   </p>
-  <pre><code>{`POST /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+  <pre><code>{`POST /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
 accept: text/event-stream; version=${latest}
 content-type: application/vnd.chat+json; version=${latest}
 end-user-id: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
@@ -222,7 +222,7 @@ authorization: Bearer eyJraWQiOi…
     , and text or a response from <code>{RESPONSES_SINCE}</code>:
   </p>
   <Yaml
-    caption="paths./v1/conversations/{conversationId}/messages.post.requestBody.content"
+    caption="paths./conversations/{conversationId}/messages.post.requestBody.content"
     value={addMessageBodies}
   />
   <p class="measure">

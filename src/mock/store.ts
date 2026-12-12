@@ -17,7 +17,7 @@ export type StoredConversation = {
 
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
-export const conversationPath = (id: string) => `/v1/conversations/${id}`;
+export const conversationPath = (id: string) => `/conversations/${id}`;
 
 export function createStore() {
   const conversations = new Map<string, StoredConversation>();

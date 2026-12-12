@@ -38,7 +38,7 @@ def invocation(conversation_id: str, agent_stream: Iterable[dict[str, Any]]) -> 
             yield InvokeFailedEvent(data=Error(error="The agent could not finish the message"))
             return
         yield AGENT_EVENT.validate_python(data)
-    feedback_url = f"/v1/conversations/{conversation_id}/messages/{message_id}/feedback"
+    feedback_url = f"/conversations/{conversation_id}/messages/{message_id}/feedback"
     yield InvokeSucceededEvent(data=InvokeSucceededData(message_id=message_id, feedback_url=feedback_url))
 
 

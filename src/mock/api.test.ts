@@ -131,11 +131,11 @@ function client(version?: ApiVersion, options = {}) {
   };
 }
 
-const CONVERSATIONS = '/v1/conversations';
-const CONVERSATION = '/v1/conversations/{conversationId}';
-const MESSAGES = '/v1/conversations/{conversationId}/messages';
+const CONVERSATIONS = '/conversations';
+const CONVERSATION = '/conversations/{conversationId}';
+const MESSAGES = '/conversations/{conversationId}/messages';
 const FEEDBACK =
-  '/v1/conversations/{conversationId}/messages/{messageId}/feedback';
+  '/conversations/{conversationId}/messages/{messageId}/feedback';
 
 const text = (value: string) => ({
   content: [{ type: 'plain', text: value }],
@@ -212,7 +212,7 @@ describe('the mock API', () => {
       const latest = await call(
         'GET',
         `${CONVERSATIONS}/latest`,
-        '/v1/conversations/latest',
+        '/conversations/latest',
       );
       expect(latest.response.headers.get('location')).toBe(path);
       await call('GET', path, CONVERSATION);
@@ -437,7 +437,7 @@ describe('the mock API', () => {
     const { response } = await client()(
       'GET',
       `${CONVERSATIONS}/latest`,
-      '/v1/conversations/latest',
+      '/conversations/latest',
       undefined,
       {
         authorization: '',

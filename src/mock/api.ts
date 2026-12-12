@@ -53,22 +53,22 @@ type Context = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ROUTES: [method: string, pattern: RegExp, name: string][] = [
-  ['POST', /^\/v1\/conversations$/, 'createConversation'],
-  ['GET', /^\/v1\/conversations\/latest$/, 'getLatestConversation'],
-  ['GET', /^\/v1\/conversations\/(?<conversationId>[^/]+)$/, 'getConversation'],
+  ['POST', /^\/conversations$/, 'createConversation'],
+  ['GET', /^\/conversations\/latest$/, 'getLatestConversation'],
+  ['GET', /^\/conversations\/(?<conversationId>[^/]+)$/, 'getConversation'],
   [
     'GET',
-    /^\/v1\/conversations\/(?<conversationId>[^/]+)\/messages$/,
+    /^\/conversations\/(?<conversationId>[^/]+)\/messages$/,
     'listMessages',
   ],
   [
     'POST',
-    /^\/v1\/conversations\/(?<conversationId>[^/]+)\/messages$/,
+    /^\/conversations\/(?<conversationId>[^/]+)\/messages$/,
     'addMessage',
   ],
   [
     'POST',
-    /^\/v1\/conversations\/(?<conversationId>[^/]+)\/messages\/(?<messageId>[^/]+)\/feedback$/,
+    /^\/conversations\/(?<conversationId>[^/]+)\/messages\/(?<messageId>[^/]+)\/feedback$/,
     'giveFeedback',
   ],
 ];

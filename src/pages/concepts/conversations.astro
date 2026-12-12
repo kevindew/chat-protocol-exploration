@@ -42,7 +42,7 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   <div class="columns">
     <div>
       <Json
-        caption="GET /v1/conversations/{conversationId}"
+        caption="GET /conversations/{conversationId}"
         value={exampleValue('Conversation')}
       />
     </div>
@@ -124,7 +124,7 @@ const page = exampleValue('MessagesPage') as MessagesPage;
 
   <h2>Returning to the latest conversation</h2>
   <p class="measure">
-    <code>GET /v1/conversations/latest</code> redirects, with
+    <code>GET /conversations/latest</code> redirects, with
     <code>303 See Other</code>, to the conversation the end user most recently
     added a message to, or started if it has no messages yet. If they have no
     conversations, it returns

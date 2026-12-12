@@ -98,7 +98,7 @@ export class Script {
             event: 'invokeSucceeded',
             data: {
               messageId,
-              feedbackUrl: `/v1/conversations/${this.#conversationId}/messages/${messageId}/feedback`,
+              feedbackUrl: `/conversations/${this.#conversationId}/messages/${messageId}/feedback`,
             },
           },
     ];

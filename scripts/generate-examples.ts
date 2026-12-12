@@ -23,7 +23,7 @@ import { presentEvents, presentMessage } from '../src/lib/versioned.ts';
 
 const CONVERSATION = '3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14';
 const feedbackUrl = (id: string) =>
-  `/v1/conversations/${CONVERSATION}/messages/${id}/feedback`;
+  `/conversations/${CONVERSATION}/messages/${id}/feedback`;
 
 type Part =
   | { text: string[]; id: string }

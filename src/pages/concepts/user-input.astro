@@ -24,7 +24,7 @@ const [, question, answer] = withQuestion.messages;
     A text message holds what the end user typed, as plain text.
   </p>
   <Json
-    caption="POST /v1/conversations/{conversationId}/messages"
+    caption="POST /conversations/{conversationId}/messages"
     value={{ content: [{ type: 'plain', text: 'How do I claim it?' }] }}
   />
   <p class="measure">
@@ -41,7 +41,7 @@ const [, question, answer] = withQuestion.messages;
     is text or a response, never both.
   </p>
   <Json
-    caption="POST /v1/conversations/{conversationId}/messages"
+    caption="POST /conversations/{conversationId}/messages"
     value={exampleValue('ResponseInput')}
   />
   <p class="measure">

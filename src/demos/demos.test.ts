@@ -17,7 +17,7 @@ import { demos } from './demos.ts';
 
 const spec = loadSpec();
 const { validate, validateStreamEvent } = createSpecValidator(spec);
-const messages = '/v1/conversations/{conversationId}/messages';
+const messages = '/conversations/{conversationId}/messages';
 const ref = (pointer: string) =>
   (lookup(spec, pointer) as { $ref: string }).$ref;
 const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
