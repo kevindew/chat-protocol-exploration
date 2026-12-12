@@ -49,6 +49,9 @@ const referenceHref = (method: string, path: string, tag?: string) =>
 
 export const markdown = (text = '') => marked.parse(text, { async: false });
 
+export const markdownInline = (text = '') =>
+  marked.parseInline(text, { async: false });
+
 export function operations(): Operation[] {
   const paths = spec.paths as Record<string, Record<string, RawOperation>>;
   return Object.entries(paths).flatMap(([path, pathItem]) =>

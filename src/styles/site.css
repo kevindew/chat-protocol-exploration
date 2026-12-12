@@ -342,6 +342,39 @@ main {
 .table--schemas code {
   white-space: normal;
 }
+/* Fixed columns, so the tables on a page line up with each other. */
+.table--fields {
+  font-size: 16px;
+  table-layout: fixed;
+}
+.table--fields th:nth-child(1) {
+  width: 30%;
+}
+.table--fields th:nth-child(2) {
+  width: 25%;
+}
+.table--fields code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The objects page: its version picker sits to the right of the title. */
+.objects-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0 30px;
+}
+.objects-header .select {
+  margin-right: 0;
+}
+.object {
+  margin-top: 40px;
+}
+.object h3 {
+  margin: 0 0 5px;
+}
 
 .inset {
   border-left: 10px solid var(--border);

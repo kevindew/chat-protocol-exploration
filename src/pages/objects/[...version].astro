@@ -1,0 +1,152 @@
+---
+import SchemaType from '../../components/SchemaType.astro';
+import Page from '../../layouts/Page.astro';
+import { objectSections, type SectionKey } from '../../site/objects.ts';
+import {
+  markdown,
+  markdownInline,
+  spec,
+  theDefaultVersion,
+  versions,
+} from '../../site/spec-data.ts';
+
+// /objects/ shows the default version, and /objects/{version}/ each one.
+export const getStaticPaths = () => [
+  { params: { version: undefined }, props: { version: theDefaultVersion } },
+  ...versions.map((v) => ({
+    params: { version: v.version },
+    props: { version: v.version },
+  })),
+];
+
+const { version } = Astro.props as { version: string };
+const info = versions.find((v) => v.version === version)!;
+const sections = objectSections(spec, version);
+
+const SECTIONS: Record<SectionKey, { title: string; intro: string }> = {
+  input: {
+    title: 'Input',
+    intro:
+      'What a client sends to add the end user’s message to a conversation.',
+  },
+  events: {
+    title: 'Streamed events',
+    intro:
+      'The events that stream the assistant message while the agent writes it. Events that carry a component link to it under components.',
+  },
+  messages: {
+    title: 'Stored messages',
+    intro:
+      'The messages a conversation keeps, as a client gets them when it lists them.',
+  },
+  components: {
+    title: 'Components',
+    intro:
+      'What assistant messages are made of in this version. A structured component from a later version arrives as an unsupportedComponent, to show by its fallback.',
+  },
+};
+---
+
+<Page title={`Objects in ${version}`} section="objects">
+  <div class="objects-header">
+    <h1>Objects</h1>
+    <div>
+      <label class="label" for="version">
+        Version
+      </label>
+      <select class="select" id="version" data-version-select>
+        {versions.map((v) => (
+          <option
+            value={`/objects/${v.version}/`}
+            selected={v.version === version}
+          >
+            {v.version} ({v.status})
+          </option>
+        ))}
+      </select>
+    </div>
+  </div>
+  <p class="lede">
+    The objects version {version} of the API accepts and returns, from the
+    OpenAPI document.
+  </p>
+  <p class="measure">
+    <strong class="tag tag--grey">{info.status}</strong>
+    {info.summary}
+  </p>
+
+  <nav aria-label="Sections">
+    <ul>
+      {sections.map((s) => (
+        <li>
+          <a href={`#${s.key}`}>{SECTIONS[s.key].title}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  {sections.map((s) => (
+    <section>
+      <h2 id={s.key}>{SECTIONS[s.key].title}</h2>
+      <p class="measure">{SECTIONS[s.key].intro}</p>
+      {s.entries.map((entry) => (
+        <section class="object" id={entry.id}>
+          <h3>
+            <code>{entry.title}</code>
+          </h3>
+          {entry.title !== entry.id && <span class="caption">{entry.id}</span>}
+          {entry.description && (
+            <div class="measure" set:html={markdown(entry.description)} />
+          )}
+          {entry.variants.length > 0 && (
+            <>
+              <p>One of:</p>
+              <ul>
+                {entry.variants.map((variant) => (
+                  <li>
+                    <SchemaType parts={[{ ...variant, code: true }]} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {entry.fields.length > 0 && (
+            <table class="table table--fields">
+              <thead>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entry.fields.map((field) => (
+                  <tr>
+                    <td>
+                      <code>{field.name}</code>
+                      {!field.required && (
+                        <span class="secondary"> optional</span>
+                      )}
+                    </td>
+                    <td>
+                      <SchemaType parts={field.type} />
+                    </td>
+                    <td set:html={markdownInline(field.description)} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      ))}
+    </section>
+  ))}
+</Page>
+
+<script>
+  // Each version is its own page, so choosing one loads it.
+  const select = document.querySelector<HTMLSelectElement>(
+    '[data-version-select]',
+  )!;
+  select.addEventListener('change', () => location.assign(select.value));
+</script>
