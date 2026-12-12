@@ -16,7 +16,10 @@ import type {
 export const RESPONSES_SINCE: ApiVersion = '2027-03-01';
 
 /** The version each kind of structured component arrived in. */
-const COMPONENT_SINCE: Record<StructuredComponent['component'], ApiVersion> = {
+export const COMPONENT_SINCE: Record<
+  StructuredComponent['component'],
+  ApiVersion
+> = {
   sources: '2026-12-01',
   callout: '2026-12-01',
   singleSelect: '2027-03-01',

@@ -725,7 +725,8 @@ main {
 .text-component > :last-child {
   margin-bottom: 0;
 }
-.text-component + .text-component {
+.text-component + .text-component,
+.component + .text-component {
   margin-top: 15px;
 }
 .component--unsupported {
@@ -813,7 +814,7 @@ main {
 }
 .bar-chart__bar {
   display: grid;
-  grid-template-columns: 3em 1fr 3em;
+  grid-template-columns: 6em 1fr 4em;
   align-items: center;
   gap: 10px;
 }
@@ -838,4 +839,16 @@ main {
   display: block;
   font-size: 14px;
   color: var(--secondary-text);
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+  padding-top: 20px;
+}
+.pager [rel='next'] {
+  margin-left: auto;
+  text-align: right;
 }

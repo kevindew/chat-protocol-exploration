@@ -192,15 +192,20 @@ function renderStructured(
       return `<div class="component component__buttons">${[link(primary, false), ...secondary.map((l) => link(l, true))].join('')}</div>`;
     }
     case 'weather': {
+      // While it streams, a forecast can have only its location.
       const { location, temperatureC, conditions, windKph, forecast } =
         component.data;
+      const heading = `<p class="component__heading">${escapeHtml(location)}</p>`;
+      if (forecast === undefined) {
+        return `<div class="component card-component">${heading}</div>`;
+      }
       const days = forecast
         .map(
           (d) =>
             `<li><span>${formatDate(d.date, { weekday: 'short' })}</span> ${escapeHtml(d.conditions)}, ${d.lowC}° to ${d.highC}°</li>`,
         )
         .join('');
-      return `<div class="component card-component"><p class="component__heading">${escapeHtml(location)}</p><p class="weather__now">${temperatureC}°C</p><p>${escapeHtml(conditions)}, wind ${windKph} km/h</p><ul class="weather__forecast">${days}</ul></div>`;
+      return `<div class="component card-component">${heading}<p class="weather__now">${temperatureC}°C</p><p>${escapeHtml(conditions)}, wind ${windKph} km/h</p><ul class="weather__forecast">${days}</ul></div>`;
     }
     case 'booking': {
       const { title, start, end, status, reference } = component.data;

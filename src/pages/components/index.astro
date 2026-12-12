@@ -1,0 +1,67 @@
+---
+import Page from '../../layouts/Page.astro';
+import { demos } from '../../demos/demos.ts';
+
+const groups = [
+  {
+    heading: 'In the conversation',
+    text: 'Text, notices, questions and actions: the components of a conversation with the agent.',
+    demos: demos.filter((d) => d.group === 'conversation'),
+  },
+  {
+    heading: 'Wider patterns',
+    text: 'Patterns the prototypes tried that go beyond a conversation, such as front-end tools, shared state and UI the agent describes, and what each becomes here.',
+    demos: demos.filter((d) => d.group === 'patterns'),
+  },
+];
+---
+
+<Page title="Components" section="components">
+  <h1>Components</h1>
+  <p class="lede">
+    The 18 scenarios of the AG-UI prototypes, done with this API. Each demo
+    replays the streams the API would send and shows what it stores.
+  </p>
+  <p>
+    Every demo is checked against the OpenAPI document, in its own version and
+    in the versions before it. What components are, and how they stream, is in{' '}
+    <a href="/concepts/components/">Components</a> and{' '}
+    <a href="/concepts/streaming/">Streaming</a>.
+  </p>
+
+  {groups.map((group) => (
+    <>
+      <h2>{group.heading}</h2>
+      <p>{group.text}</p>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Demo</th>
+            <th scope="col">Components</th>
+            <th scope="col">From version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.demos.map((demo) => (
+            <tr>
+              <td>
+                <a href={`/components/${demo.slug}/`}>{demo.title}</a>
+              </td>
+              <td>
+                {demo.components.length === 0
+                  ? 'Text only'
+                  : demo.components.map((c, i) => (
+                      <>
+                        {i > 0 && ', '}
+                        <code>{c}</code>
+                      </>
+                    ))}
+              </td>
+              <td>{demo.version}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))}
+</Page>

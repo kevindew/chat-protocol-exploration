@@ -1,26 +1,44 @@
 ---
-// Replays stream examples from the document in the browser: the events as
-// they arrive, the assistant message a client builds from them, and the
-// messages the API stores once the invocation succeeds. It needs no server.
+// Replays streams in the browser: the events as they arrive, the assistant
+// message a client builds from them, and the messages the API stores once
+// the invocation succeeds. It needs no server.
+import type { Message, UserMessage } from '../lib/api-types.ts';
 import {
   exampleSummary,
   exampleText,
   userMessageFor,
 } from '../site/spec-data.ts';
 
-type Props = {
-  /** Names of stream examples in `components.examples`. */
-  examples: string[];
-  id: string;
+export type Stream = {
+  name: string;
+  summary: string;
+  /** The stream, as `text/event-stream`. */
+  text: string;
+  userMessage: UserMessage;
+  /** The conversation's messages before the user message. */
+  history?: Message[];
 };
 
-const { examples, id } = Astro.props;
-const streams = examples.map((name) => ({
-  name,
-  summary: exampleSummary(name),
-  text: exampleText(name),
-  userMessage: userMessageFor(name),
-}));
+type Props = {
+  id: string;
+} & (
+  | {
+      /** Names of stream examples in `components.examples`. */
+      examples: string[];
+    }
+  | { streams: Stream[] }
+);
+
+const { id } = Astro.props;
+const streams: Stream[] =
+  'streams' in Astro.props
+    ? Astro.props.streams
+    : Astro.props.examples.map((name) => ({
+        name,
+        summary: exampleSummary(name) ?? name,
+        text: exampleText(name),
+        userMessage: userMessageFor(name) as UserMessage,
+      }));
 ---
 
 <stream-replay data-streams={JSON.stringify(streams)}>
@@ -63,7 +81,7 @@ const streams = examples.map((name) => ({
 </stream-replay>
 
 <script>
-  import type { StreamEvent, UserMessage } from '../lib/api-types.ts';
+  import type { Message, StreamEvent, UserMessage } from '../lib/api-types.ts';
   import {
     parseEventStream,
     formatServerSentEvent,
@@ -84,6 +102,7 @@ const streams = examples.map((name) => ({
     summary: string;
     text: string;
     userMessage: UserMessage;
+    history?: Message[];
   };
 
   const PAUSES: Partial<Record<StreamEvent['event'], number>> = {
@@ -99,6 +118,7 @@ const streams = examples.map((name) => ({
     #streams: Stream[] = [];
     #events: StreamEvent[] = [];
     #userMessage?: UserMessage;
+    #history: Message[] = [];
     #raw: string[] = [];
     #next = 0;
     #exchange: Exchange = emptyExchange;
@@ -125,6 +145,7 @@ const streams = examples.map((name) => ({
       const stream = this.#streams.find((s) => s.name === name);
       const parsed = parseEventStream(stream?.text ?? '');
       this.#userMessage = stream?.userMessage;
+      this.#history = stream?.history ?? [];
       this.#raw = parsed.map(formatServerSentEvent);
       this.#events = parsed.map(
         (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
@@ -181,8 +202,12 @@ const streams = examples.map((name) => ({
       const started = this.#next > 0;
       const finished = this.#next >= this.#events.length && started;
       const streaming = status === 'streaming';
+      const history = this.#history
+        .map((m) => renderMessage(m, { earlier: true }))
+        .join('');
       this.#part('chat').innerHTML = started
         ? [
+            history,
             userMessage ? renderMessage(userMessage) : '',
             assistantMessage
               ? renderMessage(assistantMessage, {
@@ -192,7 +217,7 @@ const streams = examples.map((name) => ({
                 })
               : '',
           ].join('')
-        : '<p class="secondary">Play the stream to see the assistant’s message arrive.</p>';
+        : `${history}<p class="secondary">Play the stream to see the assistant’s message arrive.</p>`;
 
       const stored = this.#part('stored');
       stored.hidden = !finished;
