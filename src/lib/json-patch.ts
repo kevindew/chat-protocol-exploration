@@ -52,6 +52,14 @@ function remove(document: unknown, tokens: string[]): unknown {
   return root;
 }
 
+/** Where a move or copy takes its value from, which the operation must say. */
+function fromOf(operation: JsonPatchOperation) {
+  if (operation.from === undefined) {
+    throw new Error(`A ${operation.op} operation needs a from`);
+  }
+  return parsePointer(operation.from);
+}
+
 export function applyPatch(
   document: unknown,
   operations: JsonPatchOperation[],
@@ -66,11 +74,11 @@ export function applyPatch(
       case 'replace':
         return add(remove(doc, path), path, operation.value);
       case 'move': {
-        const from = parsePointer(operation.from);
+        const from = fromOf(operation);
         return add(remove(doc, from), path, get(doc, from));
       }
       case 'copy':
-        return add(doc, path, get(doc, parsePointer(operation.from)));
+        return add(doc, path, get(doc, fromOf(operation)));
       case 'test':
         if (
           JSON.stringify(get(doc, path)) !== JSON.stringify(operation.value)

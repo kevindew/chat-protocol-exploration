@@ -106,10 +106,11 @@ describe('buildExchange', () => {
         event: 'textComponentDelta',
         data: { componentId: 'a', delta: 'two.' },
       },
+      // A kind of text the document doesn't stream yet.
       {
         event: 'textComponentDelta',
         data: { componentId: 'a', delta: 'Three.', contentType: 'plain' },
-      },
+      } as unknown as StreamEvent,
     ]);
 
     expect(exchange.assistantMessage?.components[0]).toEqual({

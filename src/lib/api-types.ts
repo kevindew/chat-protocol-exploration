@@ -1,171 +1,59 @@
 // The API's shapes in their latest version, for the mock and the site's
-// demos. openapi/chat-api.yaml is the source of truth: the mock's
-// conformance test checks what's built with these types against it.
+// demos, inferred from the schemas in src/schemas so they can't drift from
+// the document. A few are written out where the schema is looser than the
+// code can use, and say why.
+import type { z } from 'zod';
+import type * as schemas from '../schemas/index.ts';
+
+type Infer<T extends z.ZodType> = z.infer<T>;
 
 export type ApiVersion = '2026-12-01' | '2027-03-01' | '2027-06-01';
 
-export type Reaction = 'positive' | 'negative';
+export type Reaction = Infer<typeof schemas.Reaction>;
+export type Feedback = Infer<typeof schemas.Feedback>;
 
-export type Feedback = { reaction: Reaction; createdAt: string };
+export type MarkdownText = Infer<typeof schemas.MarkdownText>;
+export type PlainText = Infer<typeof schemas.PlainText>;
+export type TextContent = Infer<typeof schemas.TextContent>;
 
-export type MarkdownText = { type: 'markdown'; text: string };
-export type PlainText = { type: 'plain'; text: string };
-export type TextContent = MarkdownText | PlainText;
+export type TextComponent = Infer<typeof schemas.TextComponent>;
+export type Option = Infer<typeof schemas.Option>;
+export type Source = Infer<typeof schemas.Source>;
+export type Link = Infer<typeof schemas.Link>;
 
-export type TextComponent = {
-  id: string;
-  type: 'textComponent';
-  content: TextContent[];
-};
-
-export type Option = {
-  id: string;
-  label: string;
-  hint?: string;
-  exclusive?: boolean;
-};
-
-export type Source = { title: string; url: string };
-
-type Structured<Name extends string, Data> = {
-  id: string;
-  type: 'structuredComponent';
-  component: Name;
-  data: Data;
-  fallback: TextContent[];
-};
-
-export type SourcesComponent = Structured<'sources', { sources: Source[] }>;
-export type CalloutComponent = Structured<
-  'callout',
-  { variant: 'important' | 'warning'; title?: string; content: string }
+export type SourcesComponent = Infer<typeof schemas.SourcesComponent>;
+export type CalloutComponent = Infer<typeof schemas.CalloutComponent>;
+export type SingleSelectComponent = Infer<typeof schemas.SingleSelectComponent>;
+export type MultipleSelectComponent = Infer<
+  typeof schemas.MultipleSelectComponent
 >;
-export type SingleSelectComponent = Structured<
-  'singleSelect',
-  { prompt: string; options: Option[] }
+export type ConfirmationComponent = Infer<typeof schemas.ConfirmationComponent>;
+export type GuardrailTriggeredComponent = Infer<
+  typeof schemas.GuardrailTriggeredComponent
 >;
-export type MultipleSelectComponent = Structured<
-  'multipleSelect',
-  { prompt: string; options: Option[] }
+export type AssumptionsComponent = Infer<typeof schemas.AssumptionsComponent>;
+export type AccordionComponent = Infer<typeof schemas.AccordionComponent>;
+export type GuidingQuestionComponent = Infer<
+  typeof schemas.GuidingQuestionComponent
 >;
-export type ConfirmationComponent = Structured<
-  'confirmation',
-  { prompt: string; confirmLabel: string; declineLabel: string }
+export type ActionsComponent = Infer<typeof schemas.ActionsComponent>;
+export type WeatherComponent = Infer<typeof schemas.WeatherComponent>;
+export type BookingComponent = Infer<typeof schemas.BookingComponent>;
+export type RefundComponent = Infer<typeof schemas.RefundComponent>;
+export type ItineraryComponent = Infer<typeof schemas.ItineraryComponent>;
+export type TableComponent = Infer<typeof schemas.TableComponent>;
+export type BarChartComponent = Infer<typeof schemas.BarChartComponent>;
+export type MortgageCalculatorComponent = Infer<
+  typeof schemas.MortgageCalculatorComponent
 >;
 
 export type RespondableComponent =
   SingleSelectComponent | MultipleSelectComponent | ConfirmationComponent;
-
-export type Link = { label: string; url: string };
-
-export type GuardrailTriggeredComponent = Structured<
-  'guardrailTriggered',
-  { guardrail: string; title?: string; content: string }
+export type StructuredComponent = Infer<
+  typeof schemas.ExtendedStructuredComponent
 >;
-export type AssumptionsComponent = Structured<
-  'assumptions',
-  { prompt: string; assumptions: string[] }
->;
-export type AccordionComponent = Structured<
-  'accordion',
-  { sections: { heading: string; content: string }[] }
->;
-export type GuidingQuestionComponent = Structured<
-  'guidingQuestion',
-  { prompt: string; options: { label: string; message: string }[] }
->;
-export type ActionsComponent = Structured<
-  'actions',
-  { primary: Link; secondary?: Link[] }
->;
-
-export type WeatherComponent = Structured<
-  'weather',
-  {
-    location: string;
-    temperatureC: number;
-    conditions: string;
-    windKph: number;
-    forecast: {
-      date: string;
-      highC: number;
-      lowC: number;
-      conditions: string;
-    }[];
-  }
->;
-export type BookingComponent = Structured<
-  'booking',
-  {
-    title: string;
-    start: string;
-    end?: string;
-    status: 'requested' | 'confirmed';
-    reference?: string;
-  }
->;
-export type RefundComponent = Structured<
-  'refund',
-  {
-    orderId: string;
-    item: string;
-    amount: number;
-    currency: string;
-    status: 'proposed' | 'issued' | 'cancelled';
-  }
->;
-export type ItineraryComponent = Structured<
-  'itinerary',
-  {
-    title: string;
-    days: { title: string; items: { time: string; title: string }[] }[];
-  }
->;
-export type TableComponent = Structured<
-  'table',
-  { caption: string; columns: string[]; rows: string[][] }
->;
-export type BarChartComponent = Structured<
-  'barChart',
-  { title: string; bars: { label: string; value: number }[] }
->;
-export type MortgageCalculatorComponent = Structured<
-  'mortgageCalculator',
-  {
-    price: number;
-    deposit: number;
-    ratePercent: number;
-    years: number;
-    currency: string;
-  }
->;
-
-export type StructuredComponent =
-  | SourcesComponent
-  | CalloutComponent
-  | RespondableComponent
-  | GuardrailTriggeredComponent
-  | AssumptionsComponent
-  | AccordionComponent
-  | GuidingQuestionComponent
-  | ActionsComponent
-  | WeatherComponent
-  | BookingComponent
-  | RefundComponent
-  | ItineraryComponent
-  | TableComponent
-  | BarChartComponent
-  | MortgageCalculatorComponent;
-
-export type UnsupportedComponent = {
-  id: string;
-  type: 'unsupportedComponent';
-  component: string;
-  fallback: TextContent[];
-};
-
-export type Component =
-  TextComponent | StructuredComponent | UnsupportedComponent;
+export type UnsupportedComponent = Infer<typeof schemas.UnsupportedComponent>;
+export type Component = Infer<typeof schemas.ExtendedComponent>;
 
 const RESPONDABLE = new Set(['singleSelect', 'multipleSelect', 'confirmation']);
 
@@ -176,159 +64,54 @@ export const takesResponses = (
   component.type === 'structuredComponent' &&
   RESPONDABLE.has(component.component);
 
-type Response<Name extends string, Data> = {
-  type: 'componentResponse';
-  component: Name;
-  componentId: string;
-  data: Data;
-};
-
-export type SingleSelectResponse = Response<
-  'singleSelect',
-  { optionId: string }
+export type SingleSelectResponse = Infer<typeof schemas.SingleSelectResponse>;
+export type MultipleSelectResponse = Infer<
+  typeof schemas.MultipleSelectResponse
 >;
-export type MultipleSelectResponse = Response<
-  'multipleSelect',
-  { optionIds: string[] }
->;
-export type ConfirmationResponse = Response<
-  'confirmation',
-  { confirmed: boolean }
->;
-export type ComponentResponse =
-  SingleSelectResponse | MultipleSelectResponse | ConfirmationResponse;
+export type ConfirmationResponse = Infer<typeof schemas.ConfirmationResponse>;
+export type ComponentResponse = Infer<typeof schemas.ComponentResponse>;
+export type RecordedResponse = Infer<typeof schemas.RecordedResponse>;
 
-export type RecordedResponse = ComponentResponse & {
-  userMessageId: string;
-  createdAt: string;
-};
-
-/** What the end user said: text they typed, or a response to a component. Never both. */
+// The schema says a user message has components or a response, never both,
+// with a rule its inferred type doesn't carry.
+type UserMessageFields = Omit<
+  Infer<typeof schemas.InteractiveUserMessage>,
+  'createdAt' | 'components' | 'response'
+>;
 type UserMessageContent =
   { components: TextComponent[] } | { response: ComponentResponse };
 
 /** A user message the API has received, before it's stored. */
-export type ReceivedUserMessage = {
-  id: string;
-  type: 'message';
-  messageType: 'user';
-  receivedAt: string;
-} & UserMessageContent;
-
+export type ReceivedUserMessage = UserMessageFields & UserMessageContent;
 export type UserMessage = ReceivedUserMessage & { createdAt: string };
 
-export type AssistantMessage = {
-  id: string;
-  type: 'message';
-  messageType: 'assistant';
-  receivedAt: string;
-  firstOutputAt: string;
-  createdAt: string;
-  updatedAt: string;
-  components: Component[];
-  responses?: RecordedResponse[];
-  feedback: Feedback | null;
-  feedbackUrl: string | null;
-};
-
+export type AssistantMessage = Infer<typeof schemas.ExtendedAssistantMessage>;
 export type Message = UserMessage | AssistantMessage;
 
-export type MessagesPage = {
-  messages: Message[];
-  earlierMessagesUrl: string | null;
-  laterMessagesUrl: string | null;
-};
+export type MessagesPage = Omit<
+  Infer<typeof schemas.ExtendedMessagesPage>,
+  'messages'
+> & { messages: Message[] };
 
-export type Conversation = {
-  id: string;
-  type: 'conversation';
-  createdAt: string;
-  lastActivityAt: string;
-  messagesUrl: string;
-};
+export type Conversation = Infer<typeof schemas.Conversation>;
 
-export type TextMessageInput = { content: PlainText[] };
-export type ResponseMessageInput = { response: ComponentResponse };
-export type NewUserMessage = TextMessageInput | ResponseMessageInput;
+export type TextMessageInput = Infer<typeof schemas.TextMessageInput>;
+export type ResponseMessageInput = Infer<typeof schemas.ResponseMessageInput>;
+export type NewUserMessage = Infer<typeof schemas.InteractiveMessageInput>;
 
-/** An operation of a JSON Patch (RFC 6902). */
-export type JsonPatchOperation =
-  | { op: 'add' | 'replace' | 'test'; path: string; value: unknown }
-  | { op: 'remove'; path: string }
-  | { op: 'move' | 'copy'; from: string; path: string };
+export type JsonPatchOperation = Infer<typeof schemas.JsonPatchOperation>;
 
-/** What the agent is doing, such as searching. */
-export type StatusActivity = { type: 'status'; data: { text: string } | null };
-export type Activity = StatusActivity;
+/** What the agent is doing, such as searching, kept by its id. */
+export type Activity = Omit<Infer<typeof schemas.Activity>, 'activityId'>;
 
-export type ConversationMetadata = {
-  type: 'conversation';
-  data: { conversationId: string; createdAt: string };
-};
-export type Metadata = ConversationMetadata;
-
-type Event<Name extends string, Data> = { event: Name; data: Data };
+export type ConversationMetadata = Infer<typeof schemas.ConversationMetadata>;
+export type Metadata = Infer<typeof schemas.Metadata>;
 
 /** A stream event, with its `data` parsed. */
-export type StreamEvent =
-  | Event<'invokeStarted', { messageId: string; receivedAt: string }>
-  | Event<
-      'invokeSucceeded',
-      {
-        messageId: string;
-        feedbackUrl: string;
-        firstOutputAt: string;
-        createdAt: string;
-      }
-    >
-  | Event<'invokeFailed', { error: string }>
-  | Event<
-      'textComponentStarted',
-      { componentId: string; contentType: TextContent['type'] }
-    >
-  | Event<
-      'textComponentDelta',
-      { componentId: string; delta: string; contentType?: TextContent['type'] }
-    >
-  | Event<'textComponentEnded', { componentId: string }>
-  | Event<'textComponent', { component: TextComponent }>
-  | Event<
-      'structuredComponentStarted',
-      {
-        componentId: string;
-        component: string;
-        data?: Record<string, unknown>;
-        fallback?: TextContent[];
-      }
-    >
-  | Event<
-      'structuredComponentDelta',
-      { componentId: string; patch?: JsonPatchOperation[]; fallback?: string }
-    >
-  | Event<
-      'structuredComponentSnapshot',
-      { componentId: string; data: Record<string, unknown> }
-    >
-  | Event<'structuredComponentEnded', { componentId: string }>
-  | Event<'structuredComponent', { component: StructuredComponent }>
-  | Event<
-      'unsupportedComponentStarted',
-      { componentId: string; component: string; fallback?: TextContent[] }
-    >
-  | Event<
-      'unsupportedComponentDelta',
-      { componentId: string; fallback: string }
-    >
-  | Event<'unsupportedComponentEnded', { componentId: string }>
-  | Event<'unsupportedComponent', { component: UnsupportedComponent }>
-  | Event<'activitySnapshot', { activityId: string } & Activity>
-  | Event<'activityDelta', { activityId: string; patch: JsonPatchOperation[] }>
-  | Event<'metadata', Metadata>;
+export type StreamEvent = Infer<typeof schemas.ExtendedStreamEvent>;
 
-export type ApiError = { error: string };
-export type ValidationError = ApiError & {
-  details: { formErrors: string[]; fieldErrors: Record<string, string[]> };
-};
+export type ApiError = Infer<typeof schemas.ApiError>;
+export type ValidationError = Infer<typeof schemas.ValidationError>;
 
 /** The text of text content, joined into one string. */
 export const textOf = (content: TextContent[]) =>

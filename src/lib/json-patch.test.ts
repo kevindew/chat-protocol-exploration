@@ -33,6 +33,10 @@ describe('applyPatch', () => {
     ).toThrow();
   });
 
+  it('fails a move without a from', () => {
+    expect(() => applyPatch({ a: 1 }, [{ op: 'move', path: '/b' }])).toThrow();
+  });
+
   it('reads ~1 and ~0 in a path as / and ~', () => {
     expect(applyPatch({}, [{ op: 'add', path: '/a~1b~0c', value: 1 }])).toEqual(
       { 'a/b~c': 1 },
