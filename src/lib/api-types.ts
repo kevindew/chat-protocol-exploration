@@ -231,10 +231,9 @@ export type MessagesPage = {
 
 export type Conversation = {
   id: string;
+  type: 'conversation';
   createdAt: string;
-  updatedAt: string;
-  expiresAt: string;
-  replyInProgress: boolean;
+  lastActivityAt: string;
   messagesUrl: string;
 };
 

@@ -10,12 +10,11 @@ export type StoredConversation = {
   id: string;
   endUserId: string;
   createdAt: string;
-  updatedAt: string;
-  replyInProgress: boolean;
+  lastActivityAt: string;
+  /** Whether the agent is working on a message, so another must wait. */
+  invoking: boolean;
   messages: Message[];
 };
-
-const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 export const conversationPath = (id: string) => `/conversations/${id}`;
 
@@ -29,8 +28,8 @@ export function createStore() {
         id: randomUUID(),
         endUserId,
         createdAt: now,
-        updatedAt: now,
-        replyInProgress: false,
+        lastActivityAt: now,
+        invoking: false,
         messages: [],
       };
       conversations.set(conversation.id, conversation);
@@ -46,7 +45,7 @@ export function createStore() {
     latest(endUserId: string) {
       return [...conversations.values()]
         .filter((c) => c.endUserId === endUserId)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+        .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))[0];
     },
   };
 }
@@ -56,12 +55,9 @@ export type Store = ReturnType<typeof createStore>;
 export function toConversation(stored: StoredConversation): Conversation {
   return {
     id: stored.id,
+    type: 'conversation',
     createdAt: stored.createdAt,
-    updatedAt: stored.updatedAt,
-    expiresAt: new Date(
-      Date.parse(stored.updatedAt) + ONE_YEAR_MS,
-    ).toISOString(),
-    replyInProgress: stored.replyInProgress,
+    lastActivityAt: stored.lastActivityAt,
     messagesUrl: `${conversationPath(stored.id)}/messages`,
   };
 }

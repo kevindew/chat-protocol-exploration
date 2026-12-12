@@ -135,9 +135,8 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   <h2>One message at a time</h2>
   <p class="measure">
     The agent works on one message in a conversation at a time. While it’s
-    streaming the assistant’s message, the conversation’s{' '}
-    <code>replyInProgress</code> is <code>true</code> and adding another message
-    returns <code>409 Conflict</code>.
+    streaming the assistant’s message, adding another message returns{' '}
+    <code>409 Conflict</code>.
   </p>
 
   <h2>Feedback</h2>
@@ -152,6 +151,5 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   <h2>How long conversations are kept</h2>
   <p class="measure">
     A conversation and its messages are deleted a year after its last message.
-    Its <code>expiresAt</code> says when.
   </p>
 </Page>

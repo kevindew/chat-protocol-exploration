@@ -38,8 +38,7 @@ precedent before inventing something new.
   to them are recorded in the assistant message's `responses`.
 - A user message **invokes** the agent, and the stream follows that
   invocation (`invokeStarted`, `invokeSucceeded`, `invokeFailed`), as
-  AgentCore names it. Don't call assistant messages replies: the one
-  exception is the `replyInProgress` field.
+  AgentCore names it. Don't call assistant messages replies.
 - The API doesn't use AG-UI's terms (thread, run, turn, `RUN_STARTED` and
   so on). Flag any that creep in.
 

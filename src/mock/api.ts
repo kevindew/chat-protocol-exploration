@@ -228,7 +228,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       }
       const problem = validateUserMessage(ctx.version, read.body);
       if (problem) return problem;
-      if (conversation.replyInProgress) {
+      if (conversation.invoking) {
         return error(
           409,
           'The agent is still working on an earlier message',

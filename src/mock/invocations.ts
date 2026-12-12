@@ -191,7 +191,7 @@ function storeExchange(
     ];
   }
   conversation.messages.push(userMessage, assistantMessage);
-  conversation.updatedAt = assistantMessage.createdAt;
+  conversation.lastActivityAt = assistantMessage.createdAt;
 }
 
 const sleep = (ms: number) =>
@@ -246,7 +246,7 @@ export function streamInvocation({
   const events = invocationEvents(conversation, turn, isNewConversation);
   const encoder = new TextEncoder();
   let cancelled = false;
-  conversation.replyInProgress = true;
+  conversation.invoking = true;
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -265,13 +265,13 @@ export function streamInvocation({
           ),
         );
       }
-      conversation.replyInProgress = false;
+      conversation.invoking = false;
       controller.close();
     },
     cancel() {
       // A client that hangs up loses the message, and nothing is stored.
       cancelled = true;
-      conversation.replyInProgress = false;
+      conversation.invoking = false;
     },
   });
 
