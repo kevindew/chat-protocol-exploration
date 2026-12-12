@@ -1,6 +1,5 @@
 ---
 import ChatPreview from '../../components/ChatPreview.astro';
-import StateNotice from '../../components/StateNotice.astro';
 import StreamReplay, { type Stream } from '../../components/StreamReplay.astro';
 import Page from '../../layouts/Page.astro';
 import { demos, type Demo } from '../../demos/demos.ts';
@@ -55,7 +54,6 @@ const earlierVersions = versions
     )}
     {demo.components.length === 0 && <>Text only, in every version.</>}
   </p>
-  {demo.needsState && <StateNotice />}
 
   <h2>The stream</h2>
   <StreamReplay id="demo" streams={streams} />

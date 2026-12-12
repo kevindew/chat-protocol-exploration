@@ -1,7 +1,6 @@
 ---
 import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
-import StateNotice from '../../components/StateNotice.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import type { MessagesPage } from '../../lib/api-types.ts';
@@ -27,8 +26,6 @@ const page = exampleValue('MessagesPage') as MessagesPage;
     A conversation is an exchange between an end user and the chat agent. It
     holds their messages and the assistant’s messages, in order.
   </p>
-
-  <StateNotice />
 
   <h2>Clients and end users</h2>
   <p class="measure">

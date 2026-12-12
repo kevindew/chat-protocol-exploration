@@ -28,8 +28,6 @@ export type Demo = {
   here: string;
   /** How it looks once the conversation moves on, as Markdown. */
   earlier?: string;
-  /** Whether it touches on state, which isn't designed yet. */
-  needsState?: boolean;
   group: 'conversation' | 'patterns';
   turns: Turn[];
   /** What the API stores once every turn is done. */
@@ -462,7 +460,6 @@ export const demos: Demo[] = [
       'A backend tool, `offer_actions`, with a start link, a secondary link and an item for the end user’s plan. “Add to my plan” wrote to AG-UI shared state, which went to the agent with every run.',
     here: 'An `actions` component with a `primary` link and `secondary` ones. Following a link leaves the chat and tells the agent nothing. The plan is left out, because state hasn’t been designed.',
     earlier: 'Nothing changes: the links still work.',
-    needsState: true,
     group: 'conversation',
     script: (s) =>
       s.turn('I’m ready to renew my driving licence online', [
@@ -701,7 +698,6 @@ export const demos: Demo[] = [
     here: 'An `itinerary` component, built by JSON Patch deltas to its data, each with the fallback text for what it adds. A change the end user asks for comes as a new itinerary in the next message, so the first stays as it was. Editing the itinerary in place isn’t covered, because that needs state.',
     earlier:
       'The first itinerary stays as it was. The latest message has the current plan.',
-    needsState: true,
     group: 'patterns',
     script: (s) =>
       s
