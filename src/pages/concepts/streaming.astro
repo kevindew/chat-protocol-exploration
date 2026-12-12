@@ -118,6 +118,30 @@ const groups = GROUPS.map(([title, test]) => ({
     they start, whatever order they end in.
   </p>
 
+  <h3>Why start and end</h3>
+  <p class="measure">
+    A component could start with its first delta, and end with the stream. The
+    separate events are there because each tells the client something it can act
+    on.
+  </p>
+  <ul class="list list--bullet measure">
+    <li>
+      <strong>Started</strong> says what the component is once, so its deltas
+      stay small, and the client can show a placeholder before any content
+      arrives.
+    </li>
+    <li>
+      <strong>Ended</strong> says the component is complete before the rest of
+      the stream is. The client can then let the end user answer a question,
+      check the data against its schema, render the finished text, and announce
+      the block to a screen reader once rather than word by word.
+    </li>
+  </ul>
+  <p class="measure">
+    A producer that doesn’t need to stream a component sends it whole instead,
+    in one event.
+  </p>
+
   <h2>The events</h2>
   {groups.map((group) => (
     <>
