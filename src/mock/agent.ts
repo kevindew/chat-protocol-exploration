@@ -2,7 +2,7 @@
 // message. There's no model behind it, so every run is the same.
 import type {
   ComponentResponse,
-  InteractiveComponent,
+  RespondableComponent,
   StructuredComponent,
   TextContent,
 } from '../lib/api-types.ts';
@@ -25,7 +25,7 @@ export type AgentOutput = {
 export type Turn = {
   content: string;
   /** The component the end user responded to, and how. */
-  responding?: { component: InteractiveComponent; response: ComponentResponse };
+  responding?: { component: RespondableComponent; response: ComponentResponse };
 };
 
 /**

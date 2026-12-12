@@ -742,3 +742,100 @@ main {
 .chat + .caption {
   margin-top: 15px;
 }
+
+.button--disabled {
+  opacity: 0.5;
+}
+.guardrail {
+  display: flex;
+  gap: 10px;
+  color: var(--secondary-text);
+}
+.guardrail__icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--secondary-text);
+  color: var(--white);
+  font-weight: 700;
+  text-align: center;
+  line-height: 30px;
+}
+.guardrail__title {
+  display: block;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+.guardrail p {
+  margin: 0;
+}
+.accordion__section {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.accordion__section summary {
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
+}
+.accordion__section p {
+  margin: 10px 0 0;
+}
+.card-component {
+  border: 1px solid var(--border);
+  padding: 15px;
+}
+.card-component > :last-child {
+  margin-bottom: 0;
+}
+.weather__now {
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0;
+}
+.weather__forecast,
+.itinerary__items,
+.bar-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.weather__forecast span,
+.itinerary__time {
+  display: inline-block;
+  min-width: 3.5em;
+  font-weight: 700;
+}
+.itinerary__day {
+  font-weight: 700;
+  margin: 15px 0 5px;
+}
+.bar-chart__bar {
+  display: grid;
+  grid-template-columns: 3em 1fr 3em;
+  align-items: center;
+  gap: 10px;
+}
+.bar-chart__bar > :last-child {
+  text-align: right;
+}
+.bar-chart__fill {
+  height: 18px;
+  background: var(--blue);
+}
+.calculator {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.calculator__field {
+  border: 2px solid var(--text);
+  padding: 5px 8px;
+}
+.calculator__label {
+  display: block;
+  font-size: 14px;
+  color: var(--secondary-text);
+}

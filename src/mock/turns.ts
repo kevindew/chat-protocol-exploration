@@ -1,11 +1,11 @@
 // Turns a validated user message into the agent's next turn, checking a
 // response against the component it responds to.
 import {
-  isInteractive,
+  takesResponses,
   textOf,
   type AssistantMessage,
   type ComponentResponse,
-  type InteractiveComponent,
+  type RespondableComponent,
   type NewUserMessage,
 } from '../lib/api-types.ts';
 import { error, invalid } from './http.ts';
@@ -23,7 +23,7 @@ const chosenIds = (response: ComponentResponse) =>
 
 /** What the end user chose, in words, as the user message's text. */
 function responseAsText(
-  component: InteractiveComponent,
+  component: RespondableComponent,
   response: ComponentResponse,
 ) {
   if (component.component === 'confirmation') {
@@ -42,7 +42,7 @@ function responseAsText(
 
 /** Why the response doesn't fit the component, if it doesn't. */
 function responseProblem(
-  component: InteractiveComponent,
+  component: RespondableComponent,
   response: ComponentResponse,
 ) {
   if (response.component !== component.component) {
@@ -87,7 +87,7 @@ function responseTurn(
   closed: () => Response,
 ): TurnResult {
   const found = findComponent(conversation, response.componentId);
-  if (!found || !isInteractive(found.component)) {
+  if (!found || !takesResponses(found.component)) {
     return {
       response: invalid({
         'response.componentId': [
@@ -121,7 +121,7 @@ function textTurn(conversation: StoredConversation, content: string): UserTurn {
   const words = content.trim().toLowerCase();
   const components = (
     latestAssistantMessage(conversation)?.components ?? []
-  ).filter(isInteractive);
+  ).filter(takesResponses);
   for (const component of components) {
     const base = {
       type: 'componentResponse',

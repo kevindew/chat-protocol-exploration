@@ -2,7 +2,7 @@
 // demos. openapi/chat-api.yaml is the source of truth: the mock's
 // conformance test checks what's built with these types against it.
 
-export type ApiVersion = '2026-12-01' | '2027-03-01';
+export type ApiVersion = '2026-12-01' | '2027-03-01' | '2027-06-01';
 
 export type Reaction = 'positive' | 'negative';
 
@@ -53,10 +53,109 @@ export type ConfirmationComponent = Structured<
   { prompt: string; confirmLabel: string; declineLabel: string }
 >;
 
-export type InteractiveComponent =
+export type RespondableComponent =
   SingleSelectComponent | MultipleSelectComponent | ConfirmationComponent;
+
+export type Link = { label: string; url: string };
+
+export type GuardrailTriggeredComponent = Structured<
+  'guardrailTriggered',
+  { guardrail: string; title?: string; content: string }
+>;
+export type AssumptionsComponent = Structured<
+  'assumptions',
+  { prompt: string; assumptions: string[] }
+>;
+export type AccordionComponent = Structured<
+  'accordion',
+  { sections: { heading: string; content: string }[] }
+>;
+export type GuidingQuestionComponent = Structured<
+  'guidingQuestion',
+  { prompt: string; options: { label: string; message: string }[] }
+>;
+export type ActionsComponent = Structured<
+  'actions',
+  { primary: Link; secondary?: Link[] }
+>;
+
+export type WeatherComponent = Structured<
+  'weather',
+  {
+    location: string;
+    temperatureC: number;
+    conditions: string;
+    windKph: number;
+    forecast: {
+      date: string;
+      highC: number;
+      lowC: number;
+      conditions: string;
+    }[];
+  }
+>;
+export type BookingComponent = Structured<
+  'booking',
+  {
+    title: string;
+    start: string;
+    end?: string;
+    status: 'requested' | 'confirmed';
+    reference?: string;
+  }
+>;
+export type RefundComponent = Structured<
+  'refund',
+  {
+    orderId: string;
+    item: string;
+    amount: number;
+    currency: string;
+    status: 'proposed' | 'issued' | 'cancelled';
+  }
+>;
+export type ItineraryComponent = Structured<
+  'itinerary',
+  {
+    title: string;
+    days: { title: string; items: { time: string; title: string }[] }[];
+  }
+>;
+export type TableComponent = Structured<
+  'table',
+  { caption: string; columns: string[]; rows: string[][] }
+>;
+export type BarChartComponent = Structured<
+  'barChart',
+  { title: string; bars: { label: string; value: number }[] }
+>;
+export type MortgageCalculatorComponent = Structured<
+  'mortgageCalculator',
+  {
+    price: number;
+    deposit: number;
+    ratePercent: number;
+    years: number;
+    currency: string;
+  }
+>;
+
 export type StructuredComponent =
-  SourcesComponent | CalloutComponent | InteractiveComponent;
+  | SourcesComponent
+  | CalloutComponent
+  | RespondableComponent
+  | GuardrailTriggeredComponent
+  | AssumptionsComponent
+  | AccordionComponent
+  | GuidingQuestionComponent
+  | ActionsComponent
+  | WeatherComponent
+  | BookingComponent
+  | RefundComponent
+  | ItineraryComponent
+  | TableComponent
+  | BarChartComponent
+  | MortgageCalculatorComponent;
 
 export type UnsupportedComponent = {
   id: string;
@@ -68,14 +167,14 @@ export type UnsupportedComponent = {
 export type Component =
   TextComponent | StructuredComponent | UnsupportedComponent;
 
-const INTERACTIVE = new Set(['singleSelect', 'multipleSelect', 'confirmation']);
+const RESPONDABLE = new Set(['singleSelect', 'multipleSelect', 'confirmation']);
 
 /** Whether the end user responds to the component, rather than reads it. */
-export const isInteractive = (
+export const takesResponses = (
   component: Component,
-): component is InteractiveComponent =>
+): component is RespondableComponent =>
   component.type === 'structuredComponent' &&
-  INTERACTIVE.has(component.component);
+  RESPONDABLE.has(component.component);
 
 type Response<Name extends string, Data> = {
   type: 'componentResponse';

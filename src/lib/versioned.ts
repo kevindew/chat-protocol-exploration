@@ -22,6 +22,18 @@ const COMPONENT_SINCE: Record<StructuredComponent['component'], ApiVersion> = {
   singleSelect: '2027-03-01',
   multipleSelect: '2027-03-01',
   confirmation: '2027-03-01',
+  guardrailTriggered: '2027-03-01',
+  assumptions: '2027-03-01',
+  accordion: '2027-03-01',
+  guidingQuestion: '2027-03-01',
+  actions: '2027-03-01',
+  weather: '2027-06-01',
+  booking: '2027-06-01',
+  refund: '2027-06-01',
+  itinerary: '2027-06-01',
+  table: '2027-06-01',
+  barChart: '2027-06-01',
+  mortgageCalculator: '2027-06-01',
 };
 
 export const supportsResponses = (version: ApiVersion) =>
