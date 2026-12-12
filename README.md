@@ -40,11 +40,11 @@ document describes every version: anything a version added is marked
 `x-since-version`, and `src/lib/versions.ts` derives each version's own
 document by leaving out what came later.
 
-- `2026-12-01`, the default: text messages, and replies with components to
-  read, such as sources and callouts.
+- `2026-12-01`, the default: text messages, and replies made of text and
+  components to read, such as sources and callouts.
 - `2027-03-01`, proposed: interactive components, such as questions with
-  options and confirmations, and messages that respond to them. Older
-  versions get these written into the reply's text.
+  options and confirmations, and responses to them. Older versions get
+  these as unsupported components, with their fallback text.
 
 ## Checking the document
 
@@ -62,10 +62,5 @@ use something its version doesn't have.
 
 Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`
 examples, but doesn't yet follow `$ref`s to `components.mediaTypes`. The site
-gives Scalar a copy of the document with those references inlined
-(`/openapi.scalar.yaml`); `/openapi.yaml` is the document as written.
-
-Redocly doesn't apply a discriminator's `defaultMapping` (also new in 3.2)
-when it checks examples, so it rejects a text message sent without its
-optional `type`. `.redocly.lint-ignore.yaml` skips that one example, which
-the example check covers.
+gives Scalar a document for each version with those references inlined
+(`/openapi/{version}.yaml`); `/openapi.yaml` is the document as written.

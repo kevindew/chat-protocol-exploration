@@ -30,12 +30,19 @@ precedent before inventing something new.
 - The **end user** is the person using the app, identified by the
   `end-user-id` header. The **client** is the app calling the API on their
   behalf, identified by its access token.
+- Messages are made of **components**: `textComponent`,
+  `structuredComponent` (with a `component` name, `data` and a `fallback`)
+  and `unsupportedComponent`. Components never change once sent; responses
+  to them are recorded in the assistant message's `responses`.
 - The API doesn't use AG-UI's terms (thread, run, turn, `RUN_STARTED` and
   so on). Flag any that creep in.
 
 ## The API document
 
 - Change the document first, then the site and the mock to match.
+- Names are camelCase throughout: fields, `type` and `component` values,
+  and event names (`assistantMessage.completed`). HTTP headers are the
+  exception, and stay kebab-case (`chat-api-version`).
 - Every example must be valid against its schema. `pnpm check:examples`
   checks them all, including each Server-Sent Event in a stream example,
   which Redocly doesn't check.

@@ -114,12 +114,16 @@ const MESSAGES = '/v1/conversations/{conversationId}/messages';
 const FEEDBACK =
   '/v1/conversations/{conversationId}/messages/{messageId}/feedback';
 
+const text = (value: string) => ({
+  content: [{ type: 'plain', text: value }],
+});
+
 async function startConversation(
   call: ReturnType<typeof client>,
   content: string,
 ) {
   const { events } = await call('POST', CONVERSATIONS, CONVERSATIONS, {
-    message: { content },
+    message: text(content),
   });
   const created = events?.find((e) => e.event === 'conversation.created');
   return created?.event === 'conversation.created'
@@ -127,12 +131,35 @@ async function startConversation(
     : '';
 }
 
+type Listed = {
+  role: string;
+  components: {
+    id: string;
+    type: string;
+    component?: string;
+    content?: { text: string }[];
+  }[];
+  responses?: { componentId: string; data: unknown }[];
+};
+
 const lastAssistantId = (events: ReplyEvent[] = []) => {
-  const started = events.find((e) => e.event === 'assistant_message.started');
-  return started?.event === 'assistant_message.started'
+  const started = events.find((e) => e.event === 'assistantMessage.started');
+  return started?.event === 'assistantMessage.started'
     ? started.data.messageId
     : '';
 };
+
+const componentNamed = (message: Listed, name: string) =>
+  message.components.find((c) => c.component === name);
+
+const answer = (componentId: string, optionId = 'employed') => ({
+  response: {
+    type: 'componentResponse',
+    component: 'singleSelect',
+    componentId,
+    data: { optionId },
+  },
+});
 
 describe('the mock API', () => {
   it.each(['2026-12-01', '2027-03-01'] as const)(
@@ -143,16 +170,11 @@ describe('the mock API', () => {
       const path = `${CONVERSATIONS}/${id}`;
 
       const { body: page } = await call('GET', `${path}/messages`, MESSAGES);
-      const question = page.messages[1];
+      const question: Listed = page.messages[1];
       const reply =
         version === '2027-03-01'
-          ? {
-              type: 'component_response',
-              messageId: question.id,
-              componentId: 'employment-status',
-              response: { type: 'single_select', optionId: 'employed' },
-            }
-          : { content: 'Employed' };
+          ? answer(componentNamed(question, 'singleSelect')!.id)
+          : text('Employed');
       const { events } = await call(
         'POST',
         `${path}/messages`,
@@ -163,9 +185,7 @@ describe('the mock API', () => {
         'POST',
         `${path}/messages/${lastAssistantId(events)}/feedback`,
         FEEDBACK,
-        {
-          reaction: 'positive',
-        },
+        { reaction: 'positive' },
       );
 
       const latest = await call(
@@ -176,7 +196,8 @@ describe('the mock API', () => {
       expect(latest.response.headers.get('location')).toBe(path);
       await call('GET', path, CONVERSATION);
       const { body: final } = await call('GET', `${path}/messages`, MESSAGES);
-      expect(final.messages.at(-1).content).toMatch(/As an employee/);
+      const last: Listed = final.messages.at(-1);
+      expect(last.components[0]?.content?.[0]?.text).toMatch(/As an employee/);
     },
   );
 
@@ -195,29 +216,13 @@ describe('the mock API', () => {
         MESSAGES,
       );
 
-      expect(body.messages[1].components).toEqual([
-        expect.objectContaining({ type: 'sources' }),
-      ]);
+      expect(componentNamed(body.messages[1], 'sources')).toEqual(
+        expect.objectContaining({ type: 'structuredComponent' }),
+      );
     },
   );
 
-  it('refuses a response to a component that is only for reading', async () => {
-    const call = client('2027-03-01');
-    const id = await startConversation(call, 'How do I claim sick pay?');
-    const path = `${CONVERSATIONS}/${id}/messages`;
-    const { body } = await call('GET', path, MESSAGES);
-
-    const { response } = await call('POST', path, MESSAGES, {
-      type: 'component_response',
-      messageId: body.messages[1].id,
-      componentId: 'tell-employer',
-      response: { type: 'confirmation', confirmed: true },
-    });
-
-    expect(response.status).toBe(422);
-  });
-
-  it('shows an interactive component as text to a client without them', async () => {
+  it("sends a component the version doesn't have as unsupported", async () => {
     const call = client('2026-12-01');
     const id = await startConversation(call, 'Can I get Statutory Sick Pay?');
 
@@ -226,12 +231,31 @@ describe('the mock API', () => {
       `${CONVERSATIONS}/${id}/messages`,
       MESSAGES,
     );
+    const unsupported = componentNamed(body.messages[1], 'singleSelect');
 
-    expect(body.messages[1]).not.toHaveProperty('components');
-    expect(body.messages[1].content).toMatch(/- Self-employed/);
+    expect(unsupported?.type).toBe('unsupportedComponent');
+    expect(unsupported).toHaveProperty('fallback');
   });
 
-  it('refuses a component response from a version without them', async () => {
+  it('records a response on the message, and allows answering again', async () => {
+    const call = client('2027-03-01');
+    const id = await startConversation(call, 'Can I get Statutory Sick Pay?');
+    const path = `${CONVERSATIONS}/${id}/messages`;
+    const { body } = await call('GET', path, MESSAGES);
+    const componentId = componentNamed(body.messages[1], 'singleSelect')!.id;
+
+    await call('POST', path, MESSAGES, answer(componentId));
+    const { body: after } = await call('GET', path, MESSAGES);
+    const question: Listed = after.messages[1];
+
+    expect(question.components).toEqual(body.messages[1].components);
+    expect(question.responses).toEqual([
+      expect.objectContaining({ componentId, data: { optionId: 'employed' } }),
+    ]);
+    expect(after.messages[2].response).toEqual(answer(componentId).response);
+  });
+
+  it('refuses a response from a version without them', async () => {
     const call = client('2026-12-01');
     const id = await startConversation(call, 'hello');
 
@@ -239,12 +263,23 @@ describe('the mock API', () => {
       'POST',
       `${CONVERSATIONS}/${id}/messages`,
       MESSAGES,
-      {
-        type: 'component_response',
-        messageId: id,
-        componentId: 'x',
-        response: { type: 'confirmation', confirmed: true },
-      },
+      answer(id),
+    );
+
+    expect(response.status).toBe(422);
+  });
+
+  it('refuses a response to a component that is only for reading', async () => {
+    const call = client('2027-03-01');
+    const id = await startConversation(call, 'How do I claim sick pay?');
+    const path = `${CONVERSATIONS}/${id}/messages`;
+    const { body } = await call('GET', path, MESSAGES);
+
+    const { response } = await call(
+      'POST',
+      path,
+      MESSAGES,
+      answer(componentNamed(body.messages[1], 'callout')!.id),
     );
 
     expect(response.status).toBe(422);
@@ -255,14 +290,14 @@ describe('the mock API', () => {
     const id = await startConversation(call, 'Can I get Statutory Sick Pay?');
     const path = `${CONVERSATIONS}/${id}/messages`;
     const { body } = await call('GET', path, MESSAGES);
-    await call('POST', path, MESSAGES, { content: 'hello' });
+    await call('POST', path, MESSAGES, text('hello'));
 
-    const { response } = await call('POST', path, MESSAGES, {
-      type: 'component_response',
-      messageId: body.messages[1].id,
-      componentId: 'employment-status',
-      response: { type: 'single_select', optionId: 'employed' },
-    });
+    const { response } = await call(
+      'POST',
+      path,
+      MESSAGES,
+      answer(componentNamed(body.messages[1], 'singleSelect')!.id),
+    );
 
     expect(response.status).toBe(409);
   });
@@ -272,10 +307,8 @@ describe('the mock API', () => {
     const id = await startConversation(call, 'hello');
     const path = `${CONVERSATIONS}/${id}/messages`;
 
-    const first = call('POST', path, MESSAGES, { content: 'hello' });
-    const { response } = await call('POST', path, MESSAGES, {
-      content: 'again',
-    });
+    const first = call('POST', path, MESSAGES, text('hello'));
+    const { response } = await call('POST', path, MESSAGES, text('again'));
     await first;
 
     expect(response.status).toBe(409);
@@ -297,9 +330,12 @@ describe('the mock API', () => {
   it('pages through messages, latest first', async () => {
     const call = client('2026-12-01', { pageSize: 2 });
     const id = await startConversation(call, 'hello');
-    await call('POST', `${CONVERSATIONS}/${id}/messages`, MESSAGES, {
-      content: 'again',
-    });
+    await call(
+      'POST',
+      `${CONVERSATIONS}/${id}/messages`,
+      MESSAGES,
+      text('again'),
+    );
 
     const { body: latest } = await call(
       'GET',
@@ -312,8 +348,8 @@ describe('the mock API', () => {
       MESSAGES,
     );
 
-    expect(latest.messages[0].content).toBe('again');
-    expect(earlier.messages[0].content).toBe('hello');
+    expect(latest.messages[0].components[0].content[0].text).toBe('again');
+    expect(earlier.messages[0].components[0].content[0].text).toBe('hello');
     expect(earlier.earlierMessagesUrl).toBeNull();
     expect(earlier.laterMessagesUrl).not.toBeNull();
   });

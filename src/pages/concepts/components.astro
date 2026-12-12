@@ -1,0 +1,171 @@
+---
+import Json from '../../components/Json.astro';
+import Page from '../../layouts/Page.astro';
+import type { Component } from '../../lib/api-types.ts';
+import { renderComponent } from '../../site/render.ts';
+import { markdown, schema } from '../../site/spec-data.ts';
+
+type ComponentSchema = { description: string; examples: Component[] };
+
+const exampleOf = (name: string) => schema(name) as ComponentSchema;
+const kindsOf = (names: string[]) =>
+  names.map((name) => {
+    const { description, examples } = exampleOf(name);
+    return { description, component: examples[0]! };
+  });
+const toRead = kindsOf(['SourcesComponent', 'CalloutComponent']);
+const toRespondTo = kindsOf([
+  'SingleSelectComponent',
+  'MultipleSelectComponent',
+  'ConfirmationComponent',
+]);
+const text = exampleOf('TextComponent').examples[0]!;
+const question = exampleOf('SingleSelectComponent').examples[0]!;
+const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
+---
+
+<Page title="Components" section="concepts">
+  <span class="caption">Concepts</span>
+  <h1>Components</h1>
+  <p class="lede">
+    A message is a list of components, shown in order: blocks of text, and
+    structured parts such as a list of sources or a question with options.
+  </p>
+
+  <h2>Three kinds of component</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">
+          <code>type</code>
+        </th>
+        <th scope="col">What it is</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <code>textComponent</code>
+        </td>
+        <td>A block of text.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>structuredComponent</code>
+        </td>
+        <td>
+          Structured <code>data</code>, whose shape its <code>component</code>
+          names, and a <code>fallback</code> as text.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>unsupportedComponent</code>
+        </td>
+        <td>
+          A structured component the client’s version doesn’t have. It carries
+          only the <code>fallback</code>.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="measure">
+    Every component has an <code>id</code>, a UUID the server gives it. Text and
+    structured components can come in any order, so a reply can have text, a
+    callout, then more text.
+  </p>
+
+  <h2>Text</h2>
+  <p class="measure">
+    A text component holds a list of text content. Each piece says what it is:
+    <code>markdown</code> for the assistant’s replies, or <code>plain</code> for
+    what the end user typed. More kinds, such as text with citations, can be
+    added later.
+  </p>
+  <Json caption="A text component" value={text} />
+
+  <h2>Structured components</h2>
+  <p class="measure">
+    A structured component’s <code>component</code> says what it is, and the
+    shape of its <code>data</code> depends on that.
+  </p>
+  <Json caption="A structured component" value={toRead[0]!.component} />
+
+  <h3>To read, in every version</h3>
+  <div class="card-grid">
+    {toRead.map(({ description, component }) => (
+      <div class="card">
+        <h4>
+          <code>{'component' in component && component.component}</code>
+        </h4>
+        <Fragment set:html={markdown(description)} />
+        <div class="chat">
+          <div
+            class="component-preview"
+            set:html={renderComponent(component)}
+          />
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <h3>To respond to, from 2027-03-01</h3>
+  <p class="measure">
+    The end user responds to these by sending a response as their next message.
+    See <a href="/concepts/user-input/">messages from the end user</a>.
+  </p>
+  <div class="card-grid">
+    {toRespondTo.map(({ description, component }) => (
+      <div class="card">
+        <h4>
+          <code>{'component' in component && component.component}</code>
+        </h4>
+        <Fragment set:html={markdown(description)} />
+        <div class="chat">
+          <div
+            class="component-preview"
+            set:html={renderComponent(component)}
+          />
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <h2>Fallbacks, and components a version doesn’t have</h2>
+  <p class="measure">
+    Every structured component has a <code>fallback</code>: the component as
+    text. A client on a version that doesn’t have the component gets an
+    <code>unsupportedComponent</code> instead, with the same <code>id</code>
+    and <code>fallback</code>. So new kinds of component can be added without
+    leaving older apps with gaps.
+  </p>
+  <div class="columns">
+    <div>
+      <h3 class="panel-heading">With chat-api-version: 2027-03-01</h3>
+      <div class="chat">
+        <div class="component-preview" set:html={renderComponent(question)} />
+      </div>
+      <Json value={question} />
+    </div>
+    <div>
+      <h3 class="panel-heading">With chat-api-version: 2026-12-01</h3>
+      <div class="chat">
+        <div
+          class="component-preview"
+          set:html={renderComponent(unsupported)}
+        />
+      </div>
+      <Json value={unsupported} />
+    </div>
+  </div>
+  <p class="measure">
+    An unsupported component says which <code>component</code> it stands for, so
+    an app can log it, or suggest updating.
+  </p>
+
+  <h2>Components don’t change</h2>
+  <p class="measure">
+    Once a reply is complete, its components are fixed. Responses to them are
+    recorded beside them, in the assistant message’s <code>responses</code>.
+  </p>
+</Page>

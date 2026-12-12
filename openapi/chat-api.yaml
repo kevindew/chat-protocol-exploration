@@ -33,7 +33,7 @@ info:
 
     | Version | Status | What it adds |
     | --- | --- | --- |
-    | `2026-12-01` | Current, default | Text messages, with Markdown replies and components to read, such as the sources a reply drew on. |
+    | `2026-12-01` | Current, default | Text messages, and replies made of text and components to read, such as the sources a reply drew on. |
     | `2027-03-01` | Proposed | Interactive components, such as a question with options, and messages that respond to them. |
 
     Everything this document describes that a version added is marked with
@@ -45,11 +45,11 @@ x-api-versions:
   - version: '2026-12-01'
     status: current
     default: true
-    summary: Text messages, with Markdown replies and components to read, such as sources.
+    summary: Text messages, and replies made of text and components to read, such as sources.
   - version: '2027-03-01'
     status: proposed
     default: false
-    summary: Interactive components, such as questions with options, and messages that respond to them.
+    summary: Interactive components, such as questions with options, and responses to them.
 servers:
   - name: mock
     url: http://localhost:4010
@@ -115,7 +115,9 @@ paths:
                 summary: Start with a message
                 dataValue:
                   message:
-                    content: Tell me about Statutory Sick Pay
+                    content:
+                      - type: plain
+                        text: Tell me about Statutory Sick Pay
               empty:
                 summary: Start an empty conversation
                 dataValue: {}
@@ -280,10 +282,10 @@ paths:
                   $ref: '#/components/examples/MessagesPage'
                 withFeedback:
                   $ref: '#/components/examples/MessagesPageWithFeedback'
-                withComponent:
-                  $ref: '#/components/examples/MessagesPageWithComponent'
-                withComponentAsText:
-                  $ref: '#/components/examples/MessagesPageWithComponentAsText'
+                withQuestion:
+                  $ref: '#/components/examples/MessagesPageWithQuestion'
+                withUnsupportedQuestion:
+                  $ref: '#/components/examples/MessagesPageWithUnsupportedQuestion'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -303,7 +305,8 @@ paths:
         assistant's reply as Server-Sent Events.
 
         The message is text the end user typed or, from `2027-03-01`, a
-        response to a component on the latest assistant message.
+        response to a component. The response is also recorded in the
+        `responses` of the assistant message the component is on.
 
         A conversation replies to one message at a time. Adding a message
         while a reply is still streaming returns `409`.
@@ -317,14 +320,11 @@ paths:
               followUp:
                 summary: A text message
                 dataValue:
-                  content: How do I claim it?
-              followUpWithType:
-                summary: A text message, with its type
-                dataValue:
-                  type: text
-                  content: How do I claim it?
-              componentResponse:
-                $ref: '#/components/examples/ComponentResponseInput'
+                  content:
+                    - type: plain
+                      text: How do I claim it?
+              response:
+                $ref: '#/components/examples/ResponseInput'
       responses:
         '200':
           summary: The reply stream
@@ -343,8 +343,8 @@ paths:
           summary: Conflict
           description: |
             The conversation is still replying to an earlier message, or the
-            message responds to a component that can't be responded to: it
-            already has a response, or it's no longer on the latest message.
+            message responds to a component that doesn't accept responses
+            now. Normally only components on the latest assistant message do.
           headers:
             chat-api-version:
               $ref: '#/components/headers/ApiVersion'
@@ -361,7 +361,7 @@ paths:
                   summary: The component can't be responded to
                   x-since-version: '2027-03-01'
                   dataValue:
-                    error: The component can no longer be responded to
+                    error: The component doesn't accept responses now
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -535,12 +535,12 @@ components:
       examples:
         reply:
           $ref: '#/components/examples/ReplyStream'
-        withComponent:
-          $ref: '#/components/examples/ComponentReplyStream'
-        withComponentAsText:
-          $ref: '#/components/examples/ComponentAsTextReplyStream'
-        componentResponse:
-          $ref: '#/components/examples/ComponentResponseReplyStream'
+        withQuestion:
+          $ref: '#/components/examples/QuestionReplyStream'
+        withUnsupportedQuestion:
+          $ref: '#/components/examples/UnsupportedQuestionReplyStream'
+        response:
+          $ref: '#/components/examples/ResponseReplyStream'
         failed:
           $ref: '#/components/examples/FailedReplyStream'
     ReplyStreamWithConversation:
@@ -564,58 +564,36 @@ components:
       additionalProperties: false
     NewUserMessage:
       description: |
-        A message from the end user. `type` says what kind of message it is,
-        and is `text` when left out, so `{"content": "..."}` is a text
-        message.
-
-        Kinds of message can be added in new versions. A kind a version
-        doesn't support returns `422`.
+        A message from the end user: either text they typed, or, from
+        `2027-03-01`, a response to a component. A message is one or the
+        other, never both.
       oneOf:
         - $ref: '#/components/schemas/TextMessageInput'
-        - $ref: '#/components/schemas/ComponentResponseInput'
-      discriminator:
-        propertyName: type
-        mapping:
-          text: '#/components/schemas/TextMessageInput'
-          component_response: '#/components/schemas/ComponentResponseInput'
-        defaultMapping: '#/components/schemas/TextMessageInput'
+        - $ref: '#/components/schemas/ResponseMessageInput'
     TextMessageInput:
       type: object
       description: Text the end user typed.
       properties:
-        type:
-          type: string
-          const: text
-          description: Optional, as text is the default kind of message.
         content:
-          type: string
-          minLength: 1
-          maxLength: 2000
+          type: array
           description: What the end user said, as plain text.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PlainText'
       required: [content]
       additionalProperties: false
-    ComponentResponseInput:
+    ResponseMessageInput:
       type: object
       x-since-version: '2027-03-01'
       description: |
-        The end user's response to a component on the latest assistant
-        message, such as the option they chose. The agent sees it as the end
-        user's next turn, and the message's `content` is set to a text
-        version of it.
+        The end user's response to a component, such as the option they
+        chose. The agent sees it as the end user's next turn. The stored
+        user message has the response, and a text version of it as its
+        content.
       properties:
-        type:
-          type: string
-          const: component_response
-        messageId:
-          type: string
-          format: uuid
-          description: The assistant message the component is on.
-        componentId:
-          type: string
-          description: The component's `id`.
         response:
           $ref: '#/components/schemas/ComponentResponse'
-      required: [type, messageId, componentId, response]
+      required: [response]
       additionalProperties: false
     Conversation:
       type: object
@@ -682,22 +660,29 @@ components:
         role:
           type: string
           const: user
-        content:
-          type: string
-          description: |
-            What the end user said, as plain text. For a response to a
-            component, a text version of the response, such as the label of
-            the option chosen.
         createdAt:
           type: string
           format: date-time
-        componentResponse:
-          $ref: '#/components/schemas/RespondedComponent'
-      required: [id, role, content, createdAt]
+        components:
+          type: array
+          description: |
+            What the end user said, as one text component with plain text.
+            For a response to a component, a text version of the response,
+            such as the label of the option chosen.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TextComponent'
+        response:
+          x-since-version: '2027-03-01'
+          $ref: '#/components/schemas/ComponentResponse'
+          description: The response this message gave to a component. Only on responses.
+      required: [id, role, createdAt, components]
       additionalProperties: false
     AssistantMessage:
       type: object
-      description: A complete reply from the assistant.
+      description: |
+        A complete reply from the assistant. Its components are fixed once
+        the reply completes. Responses to them are recorded in `responses`.
       properties:
         id:
           type: string
@@ -705,28 +690,25 @@ components:
         role:
           type: string
           const: assistant
-        content:
-          type: string
-          contentMediaType: text/markdown
-          description: |
-            The reply, as Markdown.
-
-            In versions before `2027-03-01`, which can't show interactive
-            components, they are written out here as text instead, so the end
-            user can answer in words.
-        components:
-          type: array
-          description: |
-            Components to show after the reply's content, such as its sources
-            or a question with options. Left out when the reply has none.
-
-            Only components on the conversation's latest assistant message
-            can be responded to.
-          items:
-            $ref: '#/components/schemas/Component'
         createdAt:
           type: string
           format: date-time
+        components:
+          type: array
+          description: The reply, as components in the order they're shown.
+          items:
+            $ref: '#/components/schemas/Component'
+        responses:
+          x-since-version: '2027-03-01'
+          type: array
+          description: |
+            The end user's responses to this message's components, oldest
+            first. A component can be responded to more than once: its
+            latest response, by `createdAt`, is the current one.
+
+            Left out when there are none.
+          items:
+            $ref: '#/components/schemas/RecordedResponse'
         feedback:
           description: The end user's reaction, or `null` if they haven't reacted.
           oneOf:
@@ -735,22 +717,130 @@ components:
         feedbackUrl:
           type: [string, 'null']
           description: The relative path to give feedback on this message, or `null` once it has feedback.
-      required: [id, role, content, createdAt, feedback, feedbackUrl]
+      required: [id, role, createdAt, components, feedback, feedbackUrl]
       additionalProperties: false
+    ComponentId:
+      type: string
+      format: uuid
+      description: Assigned by the server, and unique across conversations.
+    TextContent:
+      description: |
+        A piece of text. More kinds, such as text with citations, can be
+        added in new versions.
+      oneOf:
+        - $ref: '#/components/schemas/MarkdownText'
+        - $ref: '#/components/schemas/PlainText'
+      discriminator:
+        propertyName: type
+        mapping:
+          markdown: '#/components/schemas/MarkdownText'
+          plain: '#/components/schemas/PlainText'
+    MarkdownText:
+      type: object
+      description: Text written by the assistant, as Markdown.
+      properties:
+        type:
+          type: string
+          const: markdown
+        text:
+          type: string
+          contentMediaType: text/markdown
+      required: [type, text]
+      additionalProperties: false
+    PlainText:
+      type: object
+      description: Text without formatting, such as what the end user typed.
+      properties:
+        type:
+          type: string
+          const: plain
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required: [type, text]
+      additionalProperties: false
+    Fallback:
+      type: array
+      description: |
+        The component as text, for a client that can't show it, such as one
+        on a version that doesn't have it.
+      minItems: 1
+      items:
+        $ref: '#/components/schemas/TextContent'
     Component:
       description: |
-        A part of an assistant message, shown after its content.
+        A part of an assistant message. A reply is a list of components:
+        blocks of text, and structured components such as a list of sources
+        or a question with options.
 
-        Some components are for the end user to read, such as the reply's
-        sources. From `2027-03-01` some are interactive, such as a question
-        with options, and the end user responds to them by adding a
-        `component_response` message. Only interactive components have a
-        `response`.
+        A client is only sent the structured components its version has.
+        Any other is sent as an `unsupportedComponent`, with the same `id`
+        and `fallback`.
+      oneOf:
+        - $ref: '#/components/schemas/TextComponent'
+        - $ref: '#/components/schemas/StructuredComponent'
+        - $ref: '#/components/schemas/UnsupportedComponent'
+      discriminator:
+        propertyName: type
+        mapping:
+          textComponent: '#/components/schemas/TextComponent'
+          structuredComponent: '#/components/schemas/StructuredComponent'
+          unsupportedComponent: '#/components/schemas/UnsupportedComponent'
+    TextComponent:
+      type: object
+      description: A block of text.
+      examples:
+        - id: 1c8e4a2f-7b3d-4e9a-8f61-2d5c0b9e7a14
+          type: textComponent
+          content:
+            - type: markdown
+              text: It depends on how you work.
+      properties:
+        id:
+          $ref: '#/components/schemas/ComponentId'
+        type:
+          type: string
+          const: textComponent
+        content:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TextContent'
+      required: [id, type, content]
+      additionalProperties: false
+    UnsupportedComponent:
+      type: object
+      description: |
+        A structured component the client's version doesn't have. Show its
+        `fallback` instead.
+      examples:
+        - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+          type: unsupportedComponent
+          component: singleSelect
+          fallback:
+            - type: markdown
+              text: "Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
+      properties:
+        id:
+          $ref: '#/components/schemas/ComponentId'
+        type:
+          type: string
+          const: unsupportedComponent
+        component:
+          type: string
+          description: The kind of structured component it stands in for.
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, fallback]
+      additionalProperties: false
+    StructuredComponent:
+      description: |
+        A component with structured `data`, whose shape `component` names.
+        Every structured component has a `fallback`, so any client can show
+        it as text.
 
-        Kinds of component can be added in new versions. A client is only
-        sent the kinds its version supports: an interactive component is
-        written into the message's `content` for a version before
-        `2027-03-01`.
+        Kinds of structured component can be added in new versions.
       oneOf:
         - $ref: '#/components/schemas/SourcesComponent'
         - $ref: '#/components/schemas/CalloutComponent'
@@ -758,37 +848,51 @@ components:
         - $ref: '#/components/schemas/MultipleSelectComponent'
         - $ref: '#/components/schemas/ConfirmationComponent'
       discriminator:
-        propertyName: type
+        propertyName: component
         mapping:
           sources: '#/components/schemas/SourcesComponent'
           callout: '#/components/schemas/CalloutComponent'
-          single_select: '#/components/schemas/SingleSelectComponent'
-          multiple_select: '#/components/schemas/MultipleSelectComponent'
+          singleSelect: '#/components/schemas/SingleSelectComponent'
+          multipleSelect: '#/components/schemas/MultipleSelectComponent'
           confirmation: '#/components/schemas/ConfirmationComponent'
     SourcesComponent:
       type: object
       description: The pages the reply drew on, for the end user to read more.
       examples:
-        - id: sources
-          type: sources
-          sources:
-            - title: Statutory Sick Pay (SSP)
-              url: https://www.example.org/statutory-sick-pay
-            - title: Taking sick leave
-              url: https://www.example.org/taking-sick-leave
+        - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
+          type: structuredComponent
+          component: sources
+          data:
+            sources:
+              - title: Statutory Sick Pay (SSP)
+                url: https://www.example.org/statutory-sick-pay
+              - title: Taking sick leave
+                url: https://www.example.org/taking-sick-leave
+          fallback:
+            - type: markdown
+              text: "Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)"
       properties:
         id:
-          type: string
-          description: Unique within the message.
+          $ref: '#/components/schemas/ComponentId'
         type:
           type: string
+          const: structuredComponent
+        component:
+          type: string
           const: sources
-        sources:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/Source'
-      required: [id, type, sources]
+        data:
+          type: object
+          properties:
+            sources:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/Source'
+          required: [sources]
+          additionalProperties: false
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     Source:
       type: object
@@ -807,104 +911,134 @@ components:
         text. A `warning` is for something that could cost them, such as a
         deadline that would lose them money.
       examples:
-        - id: tell-employer
-          type: callout
-          variant: important
-          title: Tell your employer within 7 days
-          content: You might not get sick pay for the days before you tell them.
+        - id: 9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86
+          type: structuredComponent
+          component: callout
+          data:
+            variant: important
+            title: Tell your employer within 7 days
+            content: You might not get sick pay for the days before you tell them.
+          fallback:
+            - type: markdown
+              text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
       properties:
         id:
-          type: string
-          description: Unique within the message.
+          $ref: '#/components/schemas/ComponentId'
         type:
           type: string
+          const: structuredComponent
+        component:
+          type: string
           const: callout
-        variant:
-          type: string
-          enum: [important, warning]
-        title:
-          type: string
-        content:
-          type: string
-          description: Plain text.
-      required: [id, type, variant, content]
+        data:
+          type: object
+          properties:
+            variant:
+              type: string
+              enum: [important, warning]
+            title:
+              type: string
+            content:
+              type: string
+              description: Plain text.
+          required: [variant, content]
+          additionalProperties: false
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     SingleSelectComponent:
       x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing one option.
       examples:
-        - id: employment-status
-          type: single_select
-          prompt: Which of these describes you?
-          options:
-            - id: employed
-              label: Employed
-            - id: self-employed
-              label: Self-employed
-            - id: not-working
-              label: Not working
-          response: null
+        - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+          type: structuredComponent
+          component: singleSelect
+          data:
+            prompt: Which of these describes you?
+            options:
+              - id: employed
+                label: Employed
+              - id: selfEmployed
+                label: Self-employed
+              - id: notWorking
+                label: Not working
+          fallback:
+            - type: markdown
+              text: "Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
       properties:
         id:
-          type: string
-          description: Unique within the message.
+          $ref: '#/components/schemas/ComponentId'
         type:
           type: string
-          const: single_select
-        prompt:
+          const: structuredComponent
+        component:
           type: string
-        options:
-          type: array
-          minItems: 2
-          items:
-            $ref: '#/components/schemas/Option'
-        response:
-          description: The end user's response, or `null` if they haven't responded.
-          oneOf:
-            - $ref: '#/components/schemas/SingleSelectResponse'
-            - type: 'null'
-      required: [id, type, prompt, options, response]
+          const: singleSelect
+        data:
+          type: object
+          properties:
+            prompt:
+              type: string
+            options:
+              type: array
+              minItems: 2
+              items:
+                $ref: '#/components/schemas/Option'
+          required: [prompt, options]
+          additionalProperties: false
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     MultipleSelectComponent:
       x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing any of the options.
       examples:
-        - id: situations
-          type: multiple_select
-          prompt: Which of these apply to you?
-          options:
-            - id: children
-              label: I have children
-            - id: health
-              label: I have a disability or health condition
-            - id: carer
-              label: I care for someone
-            - id: none
-              label: None of these
-              exclusive: true
-          response: null
+        - id: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
+          type: structuredComponent
+          component: multipleSelect
+          data:
+            prompt: Which of these apply to you?
+            options:
+              - id: children
+                label: I have children
+              - id: health
+                label: I have a disability or health condition
+              - id: carer
+                label: I care for someone
+              - id: none
+                label: None of these
+                exclusive: true
+          fallback:
+            - type: markdown
+              text: "Which of these apply to you?\n\n- I have children\n- I have a disability or health condition\n- I care for someone\n- None of these"
       properties:
         id:
-          type: string
-          description: Unique within the message.
+          $ref: '#/components/schemas/ComponentId'
         type:
           type: string
-          const: multiple_select
-        prompt:
+          const: structuredComponent
+        component:
           type: string
-        options:
-          type: array
-          minItems: 2
-          items:
-            $ref: '#/components/schemas/Option'
-        response:
-          description: The end user's response, or `null` if they haven't responded.
-          oneOf:
-            - $ref: '#/components/schemas/MultipleSelectResponse'
-            - type: 'null'
-      required: [id, type, prompt, options, response]
+          const: multipleSelect
+        data:
+          type: object
+          properties:
+            prompt:
+              type: string
+            options:
+              type: array
+              minItems: 2
+              items:
+                $ref: '#/components/schemas/Option'
+          required: [prompt, options]
+          additionalProperties: false
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     ConfirmationComponent:
       x-since-version: '2027-03-01'
@@ -913,31 +1047,39 @@ components:
         Asks the end user to confirm before the agent goes on, such as before
         it acts for them: the human in the loop.
       examples:
-        - id: send-summary
-          type: confirmation
-          prompt: Send a summary of this conversation to your email address?
-          confirmLabel: Send it
-          declineLabel: Don't send it
-          response: null
+        - id: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
+          type: structuredComponent
+          component: confirmation
+          data:
+            prompt: Send a summary of this conversation to your email address?
+            confirmLabel: Send it
+            declineLabel: Don't send it
+          fallback:
+            - type: markdown
+              text: "Send a summary of this conversation to your email address?\n\nReply \"Send it\" or \"Don't send it\"."
       properties:
         id:
-          type: string
-          description: Unique within the message.
+          $ref: '#/components/schemas/ComponentId'
         type:
           type: string
+          const: structuredComponent
+        component:
+          type: string
           const: confirmation
-        prompt:
-          type: string
-        confirmLabel:
-          type: string
-        declineLabel:
-          type: string
-        response:
-          description: The end user's response, or `null` if they haven't responded.
-          oneOf:
-            - $ref: '#/components/schemas/ConfirmationResponse'
-            - type: 'null'
-      required: [id, type, prompt, confirmLabel, declineLabel, response]
+        data:
+          type: object
+          properties:
+            prompt:
+              type: string
+            confirmLabel:
+              type: string
+            declineLabel:
+              type: string
+          required: [prompt, confirmLabel, declineLabel]
+          additionalProperties: false
+        fallback:
+          $ref: '#/components/schemas/Fallback'
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     Option:
       x-since-version: '2027-03-01'
@@ -955,33 +1097,23 @@ components:
           description: In a multiple select, choosing this option clears the others, as with "None of these".
       required: [id, label]
       additionalProperties: false
-    RespondedComponent:
-      x-since-version: '2027-03-01'
-      type: object
-      description: The component a message responds to, and the response. Only on responses to components.
-      properties:
-        messageId:
-          type: string
-          format: uuid
-          description: The assistant message the component is on.
-        componentId:
-          type: string
-        response:
-          $ref: '#/components/schemas/ComponentResponse'
-      required: [messageId, componentId, response]
-      additionalProperties: false
     ComponentResponse:
       x-since-version: '2027-03-01'
-      description: A response to a component. Its `type` is the component's `type`.
+      description: |
+        A response to a structured component. `component` is the kind of
+        component it responds to, and the shape of `data` depends on it.
+
+        The component must accept responses. Normally only components on
+        the conversation's latest assistant message do.
       oneOf:
         - $ref: '#/components/schemas/SingleSelectResponse'
         - $ref: '#/components/schemas/MultipleSelectResponse'
         - $ref: '#/components/schemas/ConfirmationResponse'
       discriminator:
-        propertyName: type
+        propertyName: component
         mapping:
-          single_select: '#/components/schemas/SingleSelectResponse'
-          multiple_select: '#/components/schemas/MultipleSelectResponse'
+          singleSelect: '#/components/schemas/SingleSelectResponse'
+          multipleSelect: '#/components/schemas/MultipleSelectResponse'
           confirmation: '#/components/schemas/ConfirmationResponse'
     SingleSelectResponse:
       x-since-version: '2027-03-01'
@@ -989,10 +1121,16 @@ components:
       properties:
         type:
           type: string
-          const: single_select
-        optionId:
+          const: componentResponse
+          description: The kind of response. Other kinds can be added in new versions.
+        component:
           type: string
-      required: [type, optionId]
+          const: singleSelect
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        data:
+          $ref: '#/components/schemas/SingleSelectResponseData'
+      required: [type, component, componentId, data]
       additionalProperties: false
     MultipleSelectResponse:
       x-since-version: '2027-03-01'
@@ -1000,14 +1138,16 @@ components:
       properties:
         type:
           type: string
-          const: multiple_select
-        optionIds:
-          type: array
-          minItems: 1
-          uniqueItems: true
-          items:
-            type: string
-      required: [type, optionIds]
+          const: componentResponse
+          description: The kind of response. Other kinds can be added in new versions.
+        component:
+          type: string
+          const: multipleSelect
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        data:
+          $ref: '#/components/schemas/MultipleSelectResponseData'
+      required: [type, component, componentId, data]
       additionalProperties: false
     ConfirmationResponse:
       x-since-version: '2027-03-01'
@@ -1015,10 +1155,129 @@ components:
       properties:
         type:
           type: string
+          const: componentResponse
+          description: The kind of response. Other kinds can be added in new versions.
+        component:
+          type: string
           const: confirmation
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        data:
+          $ref: '#/components/schemas/ConfirmationResponseData'
+      required: [type, component, componentId, data]
+      additionalProperties: false
+    SingleSelectResponseData:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
+        optionId:
+          type: string
+      required: [optionId]
+      additionalProperties: false
+    MultipleSelectResponseData:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
+        optionIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+      required: [optionIds]
+      additionalProperties: false
+    ConfirmationResponseData:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
         confirmed:
           type: boolean
-      required: [type, confirmed]
+      required: [confirmed]
+      additionalProperties: false
+    RecordedResponse:
+      x-since-version: '2027-03-01'
+      description: |
+        A response to one of the message's components, as recorded on the
+        assistant message. It is the user message's `response`, with the
+        user message's id and when it was given.
+      oneOf:
+        - $ref: '#/components/schemas/RecordedSingleSelectResponse'
+        - $ref: '#/components/schemas/RecordedMultipleSelectResponse'
+        - $ref: '#/components/schemas/RecordedConfirmationResponse'
+      discriminator:
+        propertyName: component
+        mapping:
+          singleSelect: '#/components/schemas/RecordedSingleSelectResponse'
+          multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
+          confirmation: '#/components/schemas/RecordedConfirmationResponse'
+    RecordedSingleSelectResponse:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentResponse
+        component:
+          type: string
+          const: singleSelect
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        userMessageId:
+          type: string
+          format: uuid
+          description: The user message that gave the response.
+        createdAt:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/SingleSelectResponseData'
+      required: [type, component, componentId, userMessageId, createdAt, data]
+      additionalProperties: false
+    RecordedMultipleSelectResponse:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentResponse
+        component:
+          type: string
+          const: multipleSelect
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        userMessageId:
+          type: string
+          format: uuid
+          description: The user message that gave the response.
+        createdAt:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/MultipleSelectResponseData'
+      required: [type, component, componentId, userMessageId, createdAt, data]
+      additionalProperties: false
+    RecordedConfirmationResponse:
+      x-since-version: '2027-03-01'
+      type: object
+      properties:
+        type:
+          type: string
+          const: componentResponse
+        component:
+          type: string
+          const: confirmation
+        componentId:
+          $ref: '#/components/schemas/ComponentId'
+        userMessageId:
+          type: string
+          format: uuid
+          description: The user message that gave the response.
+        createdAt:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ConfirmationResponseData'
+      required: [type, component, componentId, userMessageId, createdAt, data]
       additionalProperties: false
     NewFeedback:
       type: object
@@ -1049,16 +1308,16 @@ components:
         The events are pieces of the exchange as it happens, not the
         messages themselves: a client builds the messages up from them. The
         messages the API stores, and lists, are the same pieces put
-        together. The assistant message's `content` is its deltas joined in
-        order, its `components` are its component events in order, and its
-        `createdAt` is when it started.
+        together. The assistant message's components are built in the order
+        they start: a text component from its deltas, joined in order, and a
+        structured component from its component event.
 
         A stream opens with `conversation.created` (only when starting a
-        conversation), then `user_message.received` and
-        `assistant_message.started`. It carries the reply's Markdown in
-        `assistant_message.delta` events, then any components in
-        `assistant_message.component` events, and ends with exactly one of
-        `assistant_message.completed` or `error`.
+        conversation), then `userMessage.received` and
+        `assistantMessage.started`. Then come the reply's components, as
+        `assistantMessage.textDelta` and `assistantMessage.component`
+        events in any order, and it ends with exactly one of
+        `assistantMessage.completed` or `error`.
 
         Clients should ignore events with an `event` they don't recognise, so
         new kinds can be added without breaking them.
@@ -1074,7 +1333,7 @@ components:
         - $ref: '#/components/schemas/ConversationCreatedEvent'
         - $ref: '#/components/schemas/UserMessageReceivedEvent'
         - $ref: '#/components/schemas/AssistantMessageStartedEvent'
-        - $ref: '#/components/schemas/AssistantMessageDeltaEvent'
+        - $ref: '#/components/schemas/AssistantMessageTextDeltaEvent'
         - $ref: '#/components/schemas/AssistantMessageComponentEvent'
         - $ref: '#/components/schemas/AssistantMessageCompletedEvent'
         - $ref: '#/components/schemas/ErrorEvent'
@@ -1100,14 +1359,13 @@ components:
             additionalProperties: false
     UserMessageReceivedEvent:
       description: |
-        The end user's message was received and given an id. `content` is
-        what the message will be stored with: for a response to a component,
-        the text version of the response.
+        The end user's message was received and given an id. `components`
+        and `response` are what the message will be stored with.
       type: object
       required: [event, data]
       properties:
         event:
-          const: user_message.received
+          const: userMessage.received
         data:
           contentMediaType: application/json
           contentSchema:
@@ -1116,14 +1374,18 @@ components:
               messageId:
                 type: string
                 format: uuid
-              content:
-                type: string
               createdAt:
                 type: string
                 format: date-time
-              componentResponse:
-                $ref: '#/components/schemas/RespondedComponent'
-            required: [messageId, content, createdAt]
+              components:
+                type: array
+                minItems: 1
+                items:
+                  $ref: '#/components/schemas/TextComponent'
+              response:
+                x-since-version: '2027-03-01'
+                $ref: '#/components/schemas/ComponentResponse'
+            required: [messageId, createdAt, components]
             additionalProperties: false
     AssistantMessageStartedEvent:
       description: The assistant has started its reply.
@@ -1131,7 +1393,7 @@ components:
       required: [event, data]
       properties:
         event:
-          const: assistant_message.started
+          const: assistantMessage.started
         data:
           contentMediaType: application/json
           contentSchema:
@@ -1145,13 +1407,16 @@ components:
                 format: date-time
             required: [messageId, createdAt]
             additionalProperties: false
-    AssistantMessageDeltaEvent:
-      description: The next piece of the reply's Markdown. Append `delta` to what came before.
+    AssistantMessageTextDeltaEvent:
+      description: |
+        The next piece of a text component's Markdown. The first delta with
+        a new `componentId` starts a text component, after the components
+        before it. Each later delta is added to the end of its text.
       type: object
       required: [event, data]
       properties:
         event:
-          const: assistant_message.delta
+          const: assistantMessage.textDelta
         data:
           contentMediaType: application/json
           contentSchema:
@@ -1160,18 +1425,20 @@ components:
               messageId:
                 type: string
                 format: uuid
+              componentId:
+                $ref: '#/components/schemas/ComponentId'
               delta:
                 type: string
                 minLength: 1
-            required: [messageId, delta]
+            required: [messageId, componentId, delta]
             additionalProperties: false
     AssistantMessageComponentEvent:
-      description: A component for the reply, to show after its content.
+      description: A structured component for the reply, whole, after the components before it.
       type: object
       required: [event, data]
       properties:
         event:
-          const: assistant_message.component
+          const: assistantMessage.component
         data:
           contentMediaType: application/json
           contentSchema:
@@ -1181,7 +1448,9 @@ components:
                 type: string
                 format: uuid
               component:
-                $ref: '#/components/schemas/Component'
+                oneOf:
+                  - $ref: '#/components/schemas/StructuredComponent'
+                  - $ref: '#/components/schemas/UnsupportedComponent'
             required: [messageId, component]
             additionalProperties: false
     AssistantMessageCompletedEvent:
@@ -1192,7 +1461,7 @@ components:
       required: [event, data]
       properties:
         event:
-          const: assistant_message.completed
+          const: assistantMessage.completed
         data:
           contentMediaType: application/json
           contentSchema:
@@ -1309,8 +1578,8 @@ components:
                 details:
                   formErrors: []
                   fieldErrors:
-                    content:
-                      - content must not be empty
+                    content/0/text:
+                      - content/0/text must not be empty
             typeNotInVersion:
               summary: A kind of message the version doesn't support
               x-since-version: '2027-03-01'
@@ -1319,8 +1588,8 @@ components:
                 details:
                   formErrors: []
                   fieldErrors:
-                    type:
-                      - type component_response needs chat-api-version 2027-03-01 or later
+                    response:
+                      - response needs chat-api-version 2027-03-01 or later
             unsupportedVersion:
               $ref: '#/components/examples/UnsupportedVersion'
             notJson:
@@ -1410,36 +1679,57 @@ components:
         expiresAt: '2027-12-12T10:15:03.902Z'
         replyInProgress: false
         messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
-    ComponentResponseInput:
+    ResponseInput:
       summary: A response to a component
-      x-since-version: '2027-03-01'
+      x-since-version: 2027-03-01
       dataValue:
-        type: component_response
-        messageId: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
-        componentId: employment-status
         response:
-          type: single_select
-          optionId: employed
+          type: componentResponse
+          component: singleSelect
+          componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+          data:
+            optionId: employed
     MessagesPage:
       summary: A conversation's first exchange
       dataValue:
         messages:
           - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
             role: user
-            content: Tell me about Statutory Sick Pay
-            createdAt: '2026-12-12T10:15:02.114Z'
+            createdAt: 2026-12-12T10:15:02.114Z
+            components:
+              - id: b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Tell me about Statutory Sick Pay
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             role: assistant
-            content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            createdAt: 2026-12-12T10:15:03.902Z
             components:
-              - id: sources
-                type: sources
-                sources:
-                  - title: Statutory Sick Pay (SSP)
-                    url: https://www.example.org/statutory-sick-pay
-                  - title: Taking sick leave
-                    url: https://www.example.org/taking-sick-leave
-            createdAt: '2026-12-12T10:15:03.902Z'
+              - id: e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: |-
+                      You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.
+
+                      You'll get £118.75 a week, from the first day you're off sick.
+              - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
+                type: structuredComponent
+                component: sources
+                data:
+                  sources:
+                    - title: Statutory Sick Pay (SSP)
+                      url: https://www.example.org/statutory-sick-pay
+                    - title: Taking sick leave
+                      url: https://www.example.org/taking-sick-leave
+                fallback:
+                  - type: markdown
+                    text: |-
+                      Sources:
+
+                      - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
+                      - [Taking sick leave](https://www.example.org/taking-sick-leave)
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
         earlierMessagesUrl: null
@@ -1450,100 +1740,183 @@ components:
         messages:
           - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
             role: user
-            content: Tell me about Statutory Sick Pay
-            createdAt: '2026-12-12T10:15:02.114Z'
+            createdAt: 2026-12-12T10:15:02.114Z
+            components:
+              - id: b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Tell me about Statutory Sick Pay
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             role: assistant
-            content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            createdAt: 2026-12-12T10:15:03.902Z
             components:
-              - id: sources
-                type: sources
-                sources:
-                  - title: Statutory Sick Pay (SSP)
-                    url: https://www.example.org/statutory-sick-pay
-                  - title: Taking sick leave
-                    url: https://www.example.org/taking-sick-leave
-            createdAt: '2026-12-12T10:15:03.902Z'
+              - id: e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: |-
+                      You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.
+
+                      You'll get £118.75 a week, from the first day you're off sick.
+              - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
+                type: structuredComponent
+                component: sources
+                data:
+                  sources:
+                    - title: Statutory Sick Pay (SSP)
+                      url: https://www.example.org/statutory-sick-pay
+                    - title: Taking sick leave
+                      url: https://www.example.org/taking-sick-leave
+                fallback:
+                  - type: markdown
+                    text: |-
+                      Sources:
+
+                      - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
+                      - [Taking sick leave](https://www.example.org/taking-sick-leave)
             feedback:
               reaction: positive
-              createdAt: '2026-12-12T10:16:40.531Z'
+              createdAt: 2026-12-12T10:16:40.531Z
             feedbackUrl: null
         earlierMessagesUrl: null
         laterMessagesUrl: null
-    MessagesPageWithComponent:
+    MessagesPageWithQuestion:
       summary: A question, answered with a tap
-      description: The same messages as a `2027-03-01` client sees them.
-      x-since-version: '2027-03-01'
+      description: The same messages as a `2027-03-01` client sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.
+      x-since-version: 2027-03-01
       dataValue:
         messages:
           - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
             role: user
-            content: Can I get Statutory Sick Pay?
-            createdAt: '2026-12-12T11:02:10.020Z'
+            createdAt: 2026-12-12T11:02:10.020Z
+            components:
+              - id: c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Can I get Statutory Sick Pay?
           - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
             role: assistant
-            content: It depends on how you work.
+            createdAt: 2026-12-12T11:02:11.480Z
             components:
-              - id: employment-status
-                type: single_select
-                prompt: Which of these describes you?
-                options:
-                  - id: employed
-                    label: Employed
-                  - id: self-employed
-                    label: Self-employed
-                  - id: not-working
-                    label: Not working
-                response:
-                  type: single_select
-                  optionId: employed
-            createdAt: '2026-12-12T11:02:11.480Z'
+              - id: d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: It depends on how you work.
+              - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+                type: structuredComponent
+                component: singleSelect
+                data:
+                  prompt: Which of these describes you?
+                  options:
+                    - id: employed
+                      label: Employed
+                    - id: selfEmployed
+                      label: Self-employed
+                    - id: notWorking
+                      label: Not working
+                fallback:
+                  - type: markdown
+                    text: |-
+                      Which of these describes you?
+
+                      - Employed
+                      - Self-employed
+                      - Not working
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
+            responses:
+              - type: componentResponse
+                component: singleSelect
+                componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+                data:
+                  optionId: employed
+                userMessageId: 9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91
+                createdAt: 2026-12-12T11:02:19.733Z
           - id: 9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91
             role: user
-            content: Employed
-            componentResponse:
-              messageId: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
-              componentId: employment-status
-              response:
-                type: single_select
+            createdAt: 2026-12-12T11:02:19.733Z
+            components:
+              - id: e8a4c2f6-3b9d-4e15-a7c1-5f0b8d3e6a29
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Employed
+            response:
+              type: componentResponse
+              component: singleSelect
+              componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+              data:
                 optionId: employed
-            createdAt: '2026-12-12T11:02:19.733Z'
           - id: a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53
             role: assistant
-            content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
-            createdAt: '2026-12-12T11:02:20.905Z'
+            createdAt: 2026-12-12T11:02:20.905Z
+            components:
+              - id: b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
         earlierMessagesUrl: null
         laterMessagesUrl: null
-    MessagesPageWithComponentAsText:
+    MessagesPageWithUnsupportedQuestion:
       summary: A question, answered in words
-      description: |
-        The same messages as a `2026-12-01` client sees them: the question
-        is written into the assistant message's content, and the response is
-        the text of the option chosen.
+      description: The same messages as a `2026-12-01` client sees them. That version has no questions, so the question is an unsupported component with its fallback, and the response is only its text.
       dataValue:
         messages:
           - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
             role: user
-            content: Can I get Statutory Sick Pay?
-            createdAt: '2026-12-12T11:02:10.020Z'
+            createdAt: 2026-12-12T11:02:10.020Z
+            components:
+              - id: c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Can I get Statutory Sick Pay?
           - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
             role: assistant
-            content: "It depends on how you work.\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working"
-            createdAt: '2026-12-12T11:02:11.480Z'
+            createdAt: 2026-12-12T11:02:11.480Z
+            components:
+              - id: d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: It depends on how you work.
+              - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+                type: unsupportedComponent
+                component: singleSelect
+                fallback:
+                  - type: markdown
+                    text: |-
+                      Which of these describes you?
+
+                      - Employed
+                      - Self-employed
+                      - Not working
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
           - id: 9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91
             role: user
-            content: Employed
-            createdAt: '2026-12-12T11:02:19.733Z'
+            createdAt: 2026-12-12T11:02:19.733Z
+            components:
+              - id: e8a4c2f6-3b9d-4e15-a7c1-5f0b8d3e6a29
+                type: textComponent
+                content:
+                  - type: plain
+                    text: Employed
           - id: a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53
             role: assistant
-            content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
-            createdAt: '2026-12-12T11:02:20.905Z'
+            createdAt: 2026-12-12T11:02:20.905Z
+            components:
+              - id: b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56
+                type: textComponent
+                content:
+                  - type: markdown
+                    text: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
             feedback: null
             feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
         earlierMessagesUrl: null
@@ -1554,120 +1927,121 @@ components:
         event: conversation.created
         data: {"conversationId":"3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14","createdAt":"2026-12-12T10:15:02.114Z"}
 
-        event: user_message.received
-        data: {"messageId":"8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67","content":"Tell me about Statutory Sick Pay","createdAt":"2026-12-12T10:15:02.114Z"}
+        event: userMessage.received
+        data: {"messageId":"8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67","createdAt":"2026-12-12T10:15:02.114Z","components":[{"id":"b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27","type":"textComponent","content":[{"type":"plain","text":"Tell me about Statutory Sick Pay"}]}]}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","createdAt":"2026-12-12T10:15:03.902Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You could get Statutory Sick Pay (SSP) "}
+        event: assistantMessage.textDelta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","delta":"You could get Statutory Sick Pay (SSP) "}
 
-        event: assistant_message.delta
-        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\n"}
+        event: assistantMessage.textDelta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","delta":"if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\n"}
 
-        event: assistant_message.delta
-        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You'll get £118.75 a week, from the first day you're off sick."}
+        event: assistantMessage.textDelta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","delta":"You'll get £118.75 a week, from the first day you're off sick."}
 
-        event: assistant_message.component
-        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","component":{"id":"sources","type":"sources","sources":[{"title":"Statutory Sick Pay (SSP)","url":"https://www.example.org/statutory-sick-pay"},{"title":"Taking sick leave","url":"https://www.example.org/taking-sick-leave"}]}}
+        event: assistantMessage.component
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","component":{"id":"4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19","type":"structuredComponent","component":"sources","data":{"sources":[{"title":"Statutory Sick Pay (SSP)","url":"https://www.example.org/statutory-sick-pay"},{"title":"Taking sick leave","url":"https://www.example.org/taking-sick-leave"}]},"fallback":[{"type":"markdown","text":"Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)"}]}}
 
-        event: assistant_message.completed
+        event: assistantMessage.completed
         data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback"}
 
     ReplyStream:
       summary: Replying to a follow-up
       serializedValue: |+
-        event: user_message.received
-        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}
+        event: userMessage.received
+        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","createdAt":"2026-12-12T10:17:21.006Z","components":[{"id":"f2d8a6b1-9c3e-4b75-8a14-6e0f3c7d9b52","type":"textComponent","content":[{"type":"plain","text":"How do I claim it?"}]}]}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","createdAt":"2026-12-12T10:17:22.340Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
+        event: assistantMessage.textDelta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","delta":"Tell your employer you're sick "}
 
-        event: assistant_message.delta
-        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"by their deadline, or within 7 days if they don't have one."}
+        event: assistantMessage.textDelta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","delta":"by their deadline, or within 7 days if they don't have one."}
 
-        event: assistant_message.completed
+        event: assistantMessage.component
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","component":{"id":"9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86","type":"structuredComponent","component":"callout","data":{"variant":"important","title":"Tell your employer within 7 days","content":"You might not get sick pay for the days before you tell them."},"fallback":[{"type":"markdown","text":"**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them."}]}}
+
+        event: assistantMessage.completed
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}
 
-    ComponentReplyStream:
+    QuestionReplyStream:
       summary: A reply with a question
       description: Asking which option applies, as a `2027-03-01` client is sent it.
-      x-since-version: '2027-03-01'
+      x-since-version: 2027-03-01
       serializedValue: |+
-        event: user_message.received
-        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}
+        event: userMessage.received
+        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","createdAt":"2026-12-12T11:02:10.020Z","components":[{"id":"c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97","type":"textComponent","content":[{"type":"plain","text":"Can I get Statutory Sick Pay?"}]}]}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
+        event: assistantMessage.textDelta
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","delta":"It depends on how you work."}
 
-        event: assistant_message.component
-        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","component":{"id":"employment-status","type":"single_select","prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"self-employed","label":"Self-employed"},{"id":"not-working","label":"Not working"}],"response":null}}
+        event: assistantMessage.component
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","component":{"id":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","type":"structuredComponent","component":"singleSelect","data":{"prompt":"Which of these describes you?","options":[{"id":"employed","label":"Employed"},{"id":"selfEmployed","label":"Self-employed"},{"id":"notWorking","label":"Not working"}]},"fallback":[{"type":"markdown","text":"Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"}]}}
 
-        event: assistant_message.completed
+        event: assistantMessage.completed
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}
 
-    ComponentAsTextReplyStream:
-      summary: A reply with a question, as text
-      description: |
-        The same reply as a `2026-12-01` client is sent it. That version
-        can't show interactive components, so the question is written into the reply's
-        Markdown and the end user answers in words.
+    UnsupportedQuestionReplyStream:
+      summary: A reply with a question, unsupported
+      description: The same reply as a `2026-12-01` client is sent it. That version has no questions, so the question arrives as an unsupported component, whose fallback is the question as text. The end user answers in words.
       serializedValue: |+
-        event: user_message.received
-        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","content":"Can I get Statutory Sick Pay?","createdAt":"2026-12-12T11:02:10.020Z"}
+        event: userMessage.received
+        data: {"messageId":"2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38","createdAt":"2026-12-12T11:02:10.020Z","components":[{"id":"c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97","type":"textComponent","content":[{"type":"plain","text":"Can I get Statutory Sick Pay?"}]}]}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"It depends on how you work."}
+        event: assistantMessage.textDelta
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","delta":"It depends on how you work."}
 
-        event: assistant_message.delta
-        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","delta":"\n\nWhich of these describes you?\n\n- Employed\n- Self-employed\n- Not working"}
+        event: assistantMessage.component
+        data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","component":{"id":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","type":"unsupportedComponent","component":"singleSelect","fallback":[{"type":"markdown","text":"Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working"}]}}
 
-        event: assistant_message.completed
+        event: assistantMessage.completed
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback"}
 
-    ComponentResponseReplyStream:
-      summary: Replying to a component response
-      x-since-version: '2027-03-01'
+    ResponseReplyStream:
+      summary: Replying to a response to a component
+      x-since-version: 2027-03-01
       serializedValue: |+
-        event: user_message.received
-        data: {"messageId":"9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91","content":"Employed","createdAt":"2026-12-12T11:02:19.733Z","componentResponse":{"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","componentId":"employment-status","response":{"type":"single_select","optionId":"employed"}}}
+        event: userMessage.received
+        data: {"messageId":"9c3e5a27-1f8b-4d64-8e2a-7b0d4c6f3e91","createdAt":"2026-12-12T11:02:19.733Z","components":[{"id":"e8a4c2f6-3b9d-4e15-a7c1-5f0b8d3e6a29","type":"textComponent","content":[{"type":"plain","text":"Employed"}]}],"response":{"type":"componentResponse","component":"singleSelect","componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","data":{"optionId":"employed"}}}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","createdAt":"2026-12-12T11:02:20.905Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"As an employee, you could get Statutory Sick Pay "}
+        event: assistantMessage.textDelta
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","componentId":"b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56","delta":"As an employee, you could get Statutory Sick Pay "}
 
-        event: assistant_message.delta
-        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","delta":"from your employer if you're too ill to work."}
+        event: assistantMessage.textDelta
+        data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","componentId":"b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56","delta":"from your employer if you're too ill to work."}
 
-        event: assistant_message.completed
+        event: assistantMessage.completed
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback"}
 
     FailedReplyStream:
       summary: A reply that fails part way
       serializedValue: |+
-        event: user_message.received
-        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}
+        event: userMessage.received
+        data: {"messageId":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","createdAt":"2026-12-12T10:17:21.006Z","components":[{"id":"f2d8a6b1-9c3e-4b75-8a14-6e0f3c7d9b52","type":"textComponent","content":[{"type":"plain","text":"How do I claim it?"}]}]}
 
-        event: assistant_message.started
+        event: assistantMessage.started
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","createdAt":"2026-12-12T10:17:22.340Z"}
 
-        event: assistant_message.delta
-        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
+        event: assistantMessage.textDelta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","delta":"Tell your employer you're sick "}
 
         event: error
         data: {"error":"The assistant could not finish its reply"}
+
 
   securitySchemes:
     cognito:

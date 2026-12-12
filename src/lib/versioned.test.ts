@@ -7,7 +7,7 @@ import { buildExchange } from './exchange.ts';
 import { presentEvents, presentMessage } from './versioned.ts';
 
 describe('presentMessage', () => {
-  const withComponents = messagesExample('MessagesPageWithComponent');
+  const withQuestion = messagesExample('MessagesPageWithQuestion');
 
   it('keeps components to read in every version', () => {
     const [, answer] = messagesExample('MessagesPage');
@@ -15,21 +15,33 @@ describe('presentMessage', () => {
     expect(presentMessage(answer!, '2026-12-01')).toEqual(answer);
   });
 
-  it('writes interactive components out as text for a version without them', () => {
-    expect(withComponents.map((m) => presentMessage(m, '2026-12-01'))).toEqual(
-      messagesExample('MessagesPageWithComponentAsText'),
+  it("sends components the version doesn't have as unsupported, without responses", () => {
+    expect(withQuestion.map((m) => presentMessage(m, '2026-12-01'))).toEqual(
+      messagesExample('MessagesPageWithUnsupportedQuestion'),
     );
   });
 
-  it('leaves messages as they are for a version with interactive components', () => {
-    expect(withComponents.map((m) => presentMessage(m, '2027-03-01'))).toEqual(
-      withComponents,
+  it('leaves messages as they are for a version with every component', () => {
+    expect(withQuestion.map((m) => presentMessage(m, '2027-03-01'))).toEqual(
+      withQuestion,
     );
   });
 });
 
 describe('presentEvents', () => {
-  const events = streamExample('ComponentReplyStream');
+  const events = streamExample('QuestionReplyStream');
+
+  it("sends components the version doesn't have as unsupported", () => {
+    const presented = presentEvents(events, '2026-12-01');
+
+    expect(presented).toEqual(streamExample('UnsupportedQuestionReplyStream'));
+    expect(buildExchange(presented).assistantMessage?.components[1]).toEqual(
+      expect.objectContaining({
+        type: 'unsupportedComponent',
+        component: 'singleSelect',
+      }),
+    );
+  });
 
   it('keeps component events for components to read', () => {
     const withSources = streamExample('NewConversationReplyStream');
@@ -37,27 +49,16 @@ describe('presentEvents', () => {
     expect(presentEvents(withSources, '2026-12-01')).toEqual(withSources);
   });
 
-  it('turns interactive components into a closing delta for a version without them', () => {
-    const presented = presentEvents(events, '2026-12-01');
-
-    expect(presented.map((e) => e.event)).not.toContain(
-      'assistant_message.component',
-    );
-    expect(buildExchange(presented)).toEqual(
-      buildExchange(streamExample('ComponentAsTextReplyStream')),
-    );
-  });
-
-  it('drops the component response from a received message', () => {
+  it('drops the response from a received message', () => {
     const [received] = presentEvents(
-      streamExample('ComponentResponseReplyStream'),
+      streamExample('ResponseReplyStream'),
       '2026-12-01',
     );
 
-    expect(received?.data).not.toHaveProperty('componentResponse');
+    expect(received?.data).not.toHaveProperty('response');
   });
 
-  it('leaves events as they are for a version with interactive components', () => {
+  it('leaves events as they are for a version with every component', () => {
     expect(presentEvents(events, '2027-03-01')).toEqual(events);
   });
 });

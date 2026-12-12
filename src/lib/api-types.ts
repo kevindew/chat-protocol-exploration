@@ -8,6 +8,16 @@ export type Reaction = 'positive' | 'negative';
 
 export type Feedback = { reaction: Reaction; createdAt: string };
 
+export type MarkdownText = { type: 'markdown'; text: string };
+export type PlainText = { type: 'plain'; text: string };
+export type TextContent = MarkdownText | PlainText;
+
+export type TextComponent = {
+  id: string;
+  type: 'textComponent';
+  content: TextContent[];
+};
+
 export type Option = {
   id: string;
   label: string;
@@ -15,82 +25,99 @@ export type Option = {
   exclusive?: boolean;
 };
 
-export type SingleSelectResponse = { type: 'single_select'; optionId: string };
-export type MultipleSelectResponse = {
-  type: 'multiple_select';
-  optionIds: string[];
-};
-export type ConfirmationResponse = { type: 'confirmation'; confirmed: boolean };
-export type ComponentResponse =
-  SingleSelectResponse | MultipleSelectResponse | ConfirmationResponse;
+export type Source = { title: string; url: string };
 
-export type SingleSelectComponent = {
+type Structured<Name extends string, Data> = {
   id: string;
-  type: 'single_select';
-  prompt: string;
-  options: Option[];
-  response: SingleSelectResponse | null;
+  type: 'structuredComponent';
+  component: Name;
+  data: Data;
+  fallback: TextContent[];
 };
-export type MultipleSelectComponent = {
-  id: string;
-  type: 'multiple_select';
-  prompt: string;
-  options: Option[];
-  response: MultipleSelectResponse | null;
-};
-export type ConfirmationComponent = {
-  id: string;
-  type: 'confirmation';
-  prompt: string;
-  confirmLabel: string;
-  declineLabel: string;
-  response: ConfirmationResponse | null;
-};
+
+export type SourcesComponent = Structured<'sources', { sources: Source[] }>;
+export type CalloutComponent = Structured<
+  'callout',
+  { variant: 'important' | 'warning'; title?: string; content: string }
+>;
+export type SingleSelectComponent = Structured<
+  'singleSelect',
+  { prompt: string; options: Option[] }
+>;
+export type MultipleSelectComponent = Structured<
+  'multipleSelect',
+  { prompt: string; options: Option[] }
+>;
+export type ConfirmationComponent = Structured<
+  'confirmation',
+  { prompt: string; confirmLabel: string; declineLabel: string }
+>;
+
 export type InteractiveComponent =
   SingleSelectComponent | MultipleSelectComponent | ConfirmationComponent;
+export type StructuredComponent =
+  SourcesComponent | CalloutComponent | InteractiveComponent;
 
-export type Source = { title: string; url: string };
-export type SourcesComponent = {
+export type UnsupportedComponent = {
   id: string;
-  type: 'sources';
-  sources: Source[];
+  type: 'unsupportedComponent';
+  component: string;
+  fallback: TextContent[];
 };
-export type CalloutComponent = {
-  id: string;
-  type: 'callout';
-  variant: 'important' | 'warning';
-  title?: string;
-  content: string;
-};
-export type DisplayComponent = SourcesComponent | CalloutComponent;
 
-export type Component = DisplayComponent | InteractiveComponent;
+export type Component =
+  TextComponent | StructuredComponent | UnsupportedComponent;
+
+const INTERACTIVE = new Set(['singleSelect', 'multipleSelect', 'confirmation']);
 
 /** Whether the end user responds to the component, rather than reads it. */
 export const isInteractive = (
   component: Component,
-): component is InteractiveComponent => 'response' in component;
+): component is InteractiveComponent =>
+  component.type === 'structuredComponent' &&
+  INTERACTIVE.has(component.component);
 
-export type RespondedComponent = {
-  messageId: string;
+type Response<Name extends string, Data> = {
+  type: 'componentResponse';
+  component: Name;
   componentId: string;
-  response: ComponentResponse;
+  data: Data;
+};
+
+export type SingleSelectResponse = Response<
+  'singleSelect',
+  { optionId: string }
+>;
+export type MultipleSelectResponse = Response<
+  'multipleSelect',
+  { optionIds: string[] }
+>;
+export type ConfirmationResponse = Response<
+  'confirmation',
+  { confirmed: boolean }
+>;
+export type ComponentResponse =
+  SingleSelectResponse | MultipleSelectResponse | ConfirmationResponse;
+
+export type RecordedResponse = ComponentResponse & {
+  userMessageId: string;
+  createdAt: string;
 };
 
 export type UserMessage = {
   id: string;
   role: 'user';
-  content: string;
   createdAt: string;
-  componentResponse?: RespondedComponent;
+  components: TextComponent[];
+  response?: ComponentResponse;
 };
 
 export type AssistantMessage = {
   id: string;
   role: 'assistant';
-  content: string;
-  components?: Component[];
   createdAt: string;
+  components: Component[];
+  responses?: RecordedResponse[];
   feedback: Feedback | null;
   feedbackUrl: string | null;
 };
@@ -112,14 +139,9 @@ export type Conversation = {
   messagesUrl: string;
 };
 
-export type TextMessageInput = { type?: 'text'; content: string };
-export type ComponentResponseInput = {
-  type: 'component_response';
-  messageId: string;
-  componentId: string;
-  response: ComponentResponse;
-};
-export type NewUserMessage = TextMessageInput | ComponentResponseInput;
+export type TextMessageInput = { content: PlainText[] };
+export type ResponseMessageInput = { response: ComponentResponse };
+export type NewUserMessage = TextMessageInput | ResponseMessageInput;
 
 /** A reply stream event, with its `data` parsed. */
 export type ReplyEvent =
@@ -128,28 +150,31 @@ export type ReplyEvent =
       data: { conversationId: string; createdAt: string };
     }
   | {
-      event: 'user_message.received';
+      event: 'userMessage.received';
       data: {
         messageId: string;
-        content: string;
         createdAt: string;
-        componentResponse?: RespondedComponent;
+        components: TextComponent[];
+        response?: ComponentResponse;
       };
     }
   | {
-      event: 'assistant_message.started';
+      event: 'assistantMessage.started';
       data: { messageId: string; createdAt: string };
     }
   | {
-      event: 'assistant_message.delta';
-      data: { messageId: string; delta: string };
+      event: 'assistantMessage.textDelta';
+      data: { messageId: string; componentId: string; delta: string };
     }
   | {
-      event: 'assistant_message.component';
-      data: { messageId: string; component: Component };
+      event: 'assistantMessage.component';
+      data: {
+        messageId: string;
+        component: StructuredComponent | UnsupportedComponent;
+      };
     }
   | {
-      event: 'assistant_message.completed';
+      event: 'assistantMessage.completed';
       data: { messageId: string; feedbackUrl: string };
     }
   | { event: 'error'; data: { error: string } };
@@ -158,3 +183,7 @@ export type ApiError = { error: string };
 export type ValidationError = ApiError & {
   details: { formErrors: string[]; fieldErrors: Record<string, string[]> };
 };
+
+/** The text of text content, joined into one string. */
+export const textOf = (content: TextContent[]) =>
+  content.map((c) => c.text).join('');

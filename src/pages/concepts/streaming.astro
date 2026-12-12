@@ -39,8 +39,9 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
     id="replay"
     examples={[
       'NewConversationReplyStream',
-      'ComponentReplyStream',
-      'ComponentAsTextReplyStream',
+      'ReplyStream',
+      'QuestionReplyStream',
+      'UnsupportedQuestionReplyStream',
       'FailedReplyStream',
     ]}
   />
@@ -77,7 +78,8 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
   <p class="measure">
     A stream always starts with the user message and the start of the
     assistant’s, and ends with exactly one of
-    <code>assistant_message.completed</code> or <code>error</code>.
+    <code>assistantMessage.completed</code> or <code>error</code>. In between
+    come the reply’s components, in the order they’re shown.
   </p>
 
   <h2>Events are pieces, messages are the whole</h2>
@@ -100,23 +102,24 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
           <code>id</code>, <code>createdAt</code>
         </td>
         <td>
-          <code>assistant_message.started</code>
+          <code>assistantMessage.started</code>
         </td>
       </tr>
       <tr>
         <td>
-          <code>content</code>
+          a <code>textComponent</code> in <code>components</code>
         </td>
         <td>
-          every <code>assistant_message.delta</code>, joined in order
+          every <code>assistantMessage.textDelta</code> with its
+          <code>componentId</code>, joined in order
         </td>
       </tr>
       <tr>
         <td>
-          <code>components</code>
+          any other component in <code>components</code>
         </td>
         <td>
-          every <code>assistant_message.component</code>, in order
+          its <code>assistantMessage.component</code> event
         </td>
       </tr>
       <tr>
@@ -124,7 +127,7 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
           <code>feedbackUrl</code>
         </td>
         <td>
-          <code>assistant_message.completed</code>
+          <code>assistantMessage.completed</code>
         </td>
       </tr>
     </tbody>
@@ -142,6 +145,14 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
     and the client can offer to send the message again.
   </p>
 
+  <div class="inset">
+    <p>
+      <strong>Open question:</strong> these events are a first sketch, to be
+      designed further. For example, how a text component with citations should
+      stream.
+    </p>
+  </div>
+
   <h2>Adding new events</h2>
   <p class="measure">
     Clients ignore events they don’t recognise. That lets a new version add
@@ -156,7 +167,7 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
     its JSON data must match.
   </p>
   <Yaml
-    caption="components.schemas.AssistantMessageDeltaEvent"
-    value={schema('AssistantMessageDeltaEvent')}
+    caption="components.schemas.AssistantMessageTextDeltaEvent"
+    value={schema('AssistantMessageTextDeltaEvent')}
   />
 </Page>

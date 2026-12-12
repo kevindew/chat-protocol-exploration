@@ -9,8 +9,10 @@ import {
   versions,
 } from '../../site/spec-data.ts';
 
-const asText = exampleValue('MessagesPageWithComponentAsText') as MessagesPage;
-const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
+const asText = exampleValue(
+  'MessagesPageWithUnsupportedQuestion',
+) as MessagesPage;
+const withComponent = exampleValue('MessagesPageWithQuestion') as MessagesPage;
 const latest = versions.at(-1)!.version;
 ---
 
@@ -86,7 +88,9 @@ content-type: application/json
         label={`With chat-api-version: ${theDefaultVersion}`}
         messages={asText.messages}
       />
-      <p>The question is written into the reply’s text.</p>
+      <p>
+        The question is an unsupported component, shown as its fallback text.
+      </p>
     </div>
     <div>
       <ChatPreview
@@ -98,7 +102,9 @@ content-type: application/json
   </div>
   <p class="measure">
     An app built for <code>{theDefaultVersion}</code> knows nothing of
-    interactive components, but its end users can still answer by typing.
+    questions, but its end users can still answer by typing. Any structured
+    component a version doesn’t have arrives this way, so a new kind of
+    component never leaves a gap in an older app.
   </p>
 
   <h2>Why a header</h2>
@@ -141,13 +147,13 @@ content-type: application/json
     built for it might not cope with needs a new version, such as:
   </p>
   <ul class="measure">
-    <li>a new kind of message from the end user</li>
+    <li>a new kind of message or response from the end user</li>
     <li>a new kind of component, or event in a stream</li>
     <li>a field removed, renamed or given a new meaning</li>
   </ul>
   <p class="measure">
-    New kinds of things are added as new <code>type</code>s, so a version can
-    leave them out, or write them as text, as the example above does.
+    New kinds of things get names of their own, so a version can leave them out,
+    or send them as unsupported, as the example above does.
   </p>
   <p class="measure">
     The default version only moves when the oldest version is retired, so a

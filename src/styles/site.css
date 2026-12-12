@@ -681,3 +681,24 @@ main {
 .callout > :last-child {
   margin-bottom: 0;
 }
+
+.text-component > :last-child {
+  margin-bottom: 0;
+}
+.text-component + .text-component {
+  margin-top: 15px;
+}
+.component--unsupported {
+  border: 1px dashed var(--border);
+  padding: 10px 15px;
+}
+.component__note {
+  font-size: 14px;
+  color: var(--secondary-text, #505a5f);
+  margin: 10px 0 0;
+}
+
+.chat + pre,
+.chat + .caption {
+  margin-top: 15px;
+}

@@ -1,10 +1,10 @@
 // Turns a validated user message into the agent's next turn, checking a
-// component response against the component it responds to.
+// response against the component it responds to.
 import {
   isInteractive,
+  textOf,
   type AssistantMessage,
   type ComponentResponse,
-  type ComponentResponseInput,
   type InteractiveComponent,
   type NewUserMessage,
 } from '../lib/api-types.ts';
@@ -14,27 +14,27 @@ import { latestAssistantMessage, type StoredConversation } from './store.ts';
 
 type TurnResult = { turn: UserTurn } | { response: Response };
 
-const openComponents = (message: AssistantMessage | undefined) =>
-  (message?.components ?? [])
-    .filter(isInteractive)
-    .filter((c) => c.response === null);
+const chosenIds = (response: ComponentResponse) =>
+  response.component === 'singleSelect'
+    ? [response.data.optionId]
+    : response.component === 'multipleSelect'
+      ? response.data.optionIds
+      : [];
 
-/** What the end user chose, in words, as the user message's content. */
+/** What the end user chose, in words, as the user message's text. */
 function responseAsText(
   component: InteractiveComponent,
   response: ComponentResponse,
 ) {
-  if (component.type === 'confirmation' && response.type === 'confirmation') {
-    return response.confirmed ? component.confirmLabel : component.declineLabel;
+  if (component.component === 'confirmation') {
+    const confirmed =
+      response.component === 'confirmation' && response.data.confirmed;
+    return confirmed
+      ? component.data.confirmLabel
+      : component.data.declineLabel;
   }
-  if (component.type === 'confirmation') return '';
-  const ids =
-    response.type === 'single_select'
-      ? [response.optionId]
-      : response.type === 'multiple_select'
-        ? response.optionIds
-        : [];
-  return component.options
+  const ids = chosenIds(response);
+  return component.data.options
     .filter((o) => ids.includes(o.id))
     .map((o) => o.label)
     .join(', ');
@@ -45,95 +45,122 @@ function responseProblem(
   component: InteractiveComponent,
   response: ComponentResponse,
 ) {
-  if (response.type !== component.type) {
-    return `response type must be ${component.type}`;
+  if (response.component !== component.component) {
+    return `response.component must be ${component.component}`;
   }
-  if (component.type === 'confirmation') return undefined;
-  const optionIds = new Set(component.options.map((o) => o.id));
-  const chosen =
-    response.type === 'single_select'
-      ? [response.optionId]
-      : response.type === 'multiple_select'
-        ? response.optionIds
-        : [];
+  if (component.component === 'confirmation') return undefined;
+  const optionIds = new Set(component.data.options.map((o) => o.id));
+  const chosen = chosenIds(response);
   if (chosen.some((id) => !optionIds.has(id))) {
     return 'response must only choose the component’s options';
   }
-  const exclusive = component.options.find((o) => o.exclusive);
+  const exclusive = component.data.options.find((o) => o.exclusive);
   if (exclusive && chosen.length > 1 && chosen.includes(exclusive.id)) {
     return `response can't choose ${exclusive.id} with other options`;
   }
   return undefined;
 }
 
-function componentResponseTurn(
+/** The assistant message holding the component, and the component. */
+function findComponent(conversation: StoredConversation, id: string) {
+  for (const message of conversation.messages) {
+    if (message.role !== 'assistant') continue;
+    const component = message.components.find((c) => c.id === id);
+    if (component) return { message, component };
+  }
+  return undefined;
+}
+
+/**
+ * Whether the component accepts a response now. There's no rule for every
+ * component, but as is normal, the mock's only accept responses while
+ * they're on the latest assistant message.
+ */
+const acceptsResponses = (
   conversation: StoredConversation,
-  input: ComponentResponseInput,
+  message: AssistantMessage,
+) => latestAssistantMessage(conversation)?.id === message.id;
+
+function responseTurn(
+  conversation: StoredConversation,
+  response: ComponentResponse,
   closed: () => Response,
 ): TurnResult {
-  const latest = latestAssistantMessage(conversation);
-  if (latest?.id !== input.messageId) return { response: closed() };
-  const component = latest.components
-    ?.filter(isInteractive)
-    .find((c) => c.id === input.componentId);
-  if (!component) {
+  const found = findComponent(conversation, response.componentId);
+  if (!found || !isInteractive(found.component)) {
     return {
       response: invalid({
-        componentId: [
-          'componentId must name a component on the message that can be responded to',
+        'response.componentId': [
+          'response.componentId must name a component that can be responded to',
         ],
       }),
     };
   }
-  if (component.response !== null) return { response: closed() };
+  const { message, component } = found;
+  if (!acceptsResponses(conversation, message)) return { response: closed() };
 
-  const problem = responseProblem(component, input.response);
+  const problem = responseProblem(component, response);
   if (problem) return { response: invalid({ response: [problem] }) };
 
   return {
     turn: {
-      content: responseAsText(component, input.response),
-      responding: { component, response: input.response },
-      componentResponse: {
-        messageId: input.messageId,
-        componentId: input.componentId,
-        response: input.response,
-      },
+      content: responseAsText(component, response),
+      responding: { component, response },
+      response,
+      respondingTo: message,
     },
   };
 }
 
 /**
- * A client without components answers in words. When the words match an
- * option of a component that's still open, the agent takes them as that
- * answer, though nothing structured is recorded.
+ * A client on a version without a component answers in words. When the
+ * words match an option of a component on the latest message, the agent
+ * takes them as that answer, though no response is recorded.
  */
 function textTurn(conversation: StoredConversation, content: string): UserTurn {
   const words = content.trim().toLowerCase();
-  for (const component of openComponents(
-    latestAssistantMessage(conversation),
-  )) {
-    if (component.type === 'confirmation') {
-      const confirmed = component.confirmLabel.toLowerCase() === words;
-      if (confirmed || component.declineLabel.toLowerCase() === words) {
+  const components = (
+    latestAssistantMessage(conversation)?.components ?? []
+  ).filter(isInteractive);
+  for (const component of components) {
+    const base = {
+      type: 'componentResponse',
+      componentId: component.id,
+    } as const;
+    if (component.component === 'confirmation') {
+      const { confirmLabel, declineLabel } = component.data;
+      const confirmed = confirmLabel.toLowerCase() === words;
+      if (confirmed || declineLabel.toLowerCase() === words) {
         return {
           content,
           responding: {
             component,
-            response: { type: 'confirmation', confirmed },
+            response: {
+              ...base,
+              component: 'confirmation',
+              data: { confirmed },
+            },
           },
         };
       }
       continue;
     }
-    const option = component.options.find(
+    const option = component.data.options.find(
       (o) => o.label.toLowerCase() === words,
     );
     if (option) {
       const response: ComponentResponse =
-        component.type === 'single_select'
-          ? { type: 'single_select', optionId: option.id }
-          : { type: 'multiple_select', optionIds: [option.id] };
+        component.component === 'singleSelect'
+          ? {
+              ...base,
+              component: 'singleSelect',
+              data: { optionId: option.id },
+            }
+          : {
+              ...base,
+              component: 'multipleSelect',
+              data: { optionIds: [option.id] },
+            };
       return { content, responding: { component, response } };
     }
   }
@@ -145,10 +172,10 @@ export function turnFor(
   input: NewUserMessage,
   version: Parameters<typeof error>[2],
 ): TurnResult {
-  if (input.type === 'component_response') {
-    return componentResponseTurn(conversation, input, () =>
-      error(409, 'The component can no longer be responded to', version),
+  if ('response' in input) {
+    return responseTurn(conversation, input.response, () =>
+      error(409, "The component doesn't accept responses now", version),
     );
   }
-  return { turn: textTurn(conversation, input.content) };
+  return { turn: textTurn(conversation, textOf(input.content)) };
 }

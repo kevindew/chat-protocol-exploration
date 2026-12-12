@@ -7,7 +7,7 @@ import {
   createSpecValidator,
   type SpecValidator,
 } from '../lib/spec-validator.ts';
-import { presentMessage, supportsInteractive } from '../lib/versioned.ts';
+import { presentMessage, supportsResponses } from '../lib/versioned.ts';
 import {
   apiVersions,
   defaultVersion,
@@ -104,20 +104,20 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     return invalid(fieldErrors, formErrors);
   };
 
-  /** Validates a user message against the schema for its `type`. */
+  /** Validates a user message: text, or a response to a component. */
   const validateUserMessage = (version: ApiVersion, body: unknown) => {
-    const type = (body as { type?: unknown } | null)?.type ?? 'text';
-    if (type === 'text') return validateBody(version, 'TextMessageInput', body);
-    if (type === 'component_response') {
-      return supportsInteractive(version)
-        ? validateBody(version, 'ComponentResponseInput', body)
+    const isObject = typeof body === 'object' && body !== null;
+    if (isObject && 'response' in body && !('content' in body)) {
+      return supportsResponses(version)
+        ? validateBody(version, 'ResponseMessageInput', body)
         : invalid({
-            type: [
-              'type component_response needs chat-api-version 2027-03-01 or later',
-            ],
+            response: ['response needs chat-api-version 2027-03-01 or later'],
           });
     }
-    return invalid({ type: [`type ${String(type)} isn't a kind of message`] });
+    if (isObject && 'response' in body) {
+      return invalid({}, ['A message is text or a response, not both']);
+    }
+    return validateBody(version, 'TextMessageInput', body);
   };
 
   const conversationOr404 = ({ endUserId, params, version }: Context) => {

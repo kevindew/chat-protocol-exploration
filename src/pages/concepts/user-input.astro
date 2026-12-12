@@ -2,27 +2,12 @@
 import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
 import StreamReplay from '../../components/StreamReplay.astro';
-import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
-import type { Component, MessagesPage } from '../../lib/api-types.ts';
-import { renderComponent } from '../../site/render.ts';
-import { exampleValue, markdown, schema } from '../../site/spec-data.ts';
+import type { MessagesPage } from '../../lib/api-types.ts';
+import { exampleValue } from '../../site/spec-data.ts';
 
-type ComponentSchema = { description: string; examples: Component[] };
-
-const kindsOf = (names: string[]) =>
-  names.map((name) => {
-    const { description, examples } = schema(name) as ComponentSchema;
-    return { description, component: examples[0]! };
-  });
-const toRead = kindsOf(['SourcesComponent', 'CalloutComponent']);
-const toRespondTo = kindsOf([
-  'SingleSelectComponent',
-  'MultipleSelectComponent',
-  'ConfirmationComponent',
-]);
-
-const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
+const withQuestion = exampleValue('MessagesPageWithQuestion') as MessagesPage;
+const [, question, answer] = withQuestion.messages;
 ---
 
 <Page title="Messages from the end user" section="concepts">
@@ -36,127 +21,82 @@ const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
 
   <h2>Text</h2>
   <p class="measure">
-    A text message is just its content. Every message has a <code>type</code>,
-    but text is the default, so a client can leave it out.
-  </p>
-  <div class="columns">
-    <div>
-      <Json
-        caption="A text message"
-        value={{ content: 'How do I claim it?' }}
-      />
-    </div>
-    <div>
-      <Json
-        caption="The same message, with its type"
-        value={{ type: 'text', content: 'How do I claim it?' }}
-      />
-    </div>
-  </div>
-  <p class="measure">
-    That keeps the simplest message simple, and leaves room for other kinds. The
-    document describes this with a discriminator whose
-    <code>defaultMapping</code>, new in OpenAPI 3.2, is text.
-  </p>
-  <Yaml
-    caption="components.schemas.NewUserMessage"
-    value={schema('NewUserMessage')}
-  />
-
-  <h2>Components</h2>
-  <p class="measure">
-    An assistant message can end with components: parts of the reply that are
-    more than text. A message’s text comes first, and its components after it.
-  </p>
-
-  <h3>To read, in every version</h3>
-  <p class="measure">
-    From <code>2026-12-01</code>, components show the end user things to read,
-    such as the pages a reply drew on.
-  </p>
-  <div class="card-grid">
-    {toRead.map(({ description, component }) => (
-      <div class="card">
-        <h4>
-          <code>{component.type}</code>
-        </h4>
-        <Fragment set:html={markdown(description)} />
-        <div class="chat">
-          <div
-            class="component-preview"
-            set:html={renderComponent(component)}
-          />
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <h3>To respond to, from 2027-03-01</h3>
-  <p class="measure">
-    From <code>2027-03-01</code>, components can also be interactive: things the
-    end user responds to without typing.
-  </p>
-  <div class="card-grid">
-    {toRespondTo.map(({ description, component }) => (
-      <div class="card">
-        <h4>
-          <code>{component.type}</code>
-        </h4>
-        <Fragment set:html={markdown(description)} />
-        <div class="chat">
-          <div
-            class="component-preview"
-            set:html={renderComponent(component)}
-          />
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <h2>Responding to a component</h2>
-  <p class="measure">
-    The end user’s response is a message of its own, of type
-    <code>component_response</code>. It says which component it responds to, and
-    the response.
+    A text message holds what the end user typed, as plain text.
   </p>
   <Json
     caption="POST /v1/conversations/{conversationId}/messages"
-    value={exampleValue('ComponentResponseInput')}
+    value={{ content: [{ type: 'plain', text: 'How do I claim it?' }] }}
   />
+  <p class="measure">
+    The API stores it as a user message with one text component. A user message
+    is built from <a href="/concepts/components/">components</a>, like the
+    assistant’s replies.
+  </p>
+  <Json caption="The stored user message" value={withQuestion.messages[0]} />
+
+  <h2>Responding to a component</h2>
+  <p class="measure">
+    From <code>2027-03-01</code>, a message can instead be a response to an
+    interactive component, such as the option the end user chose. A message is
+    text or a response, never both.
+  </p>
+  <Json
+    caption="POST /v1/conversations/{conversationId}/messages"
+    value={exampleValue('ResponseInput')}
+  />
+  <p class="measure">
+    <code>component</code> says what kind of component the response is for, and
+    the shape of <code>data</code> depends on it. Component ids are unique, so
+    <code>componentId</code> is enough to find the component, whichever message
+    it’s on. <code>type</code> says what kind of response it is, so other kinds
+    can be added later.
+  </p>
   <p class="measure">
     The agent takes the response as the end user’s next turn, and replies to it.
-    The API stores it as a user message whose <code>content</code> is the
-    response in words, such as the option’s label, so any client can show it.
+    The API stores it as a user message that has the response, and the response
+    in words, such as the option’s label, as its text. So any client can show
+    it.
   </p>
-  <StreamReplay
-    id="response-replay"
-    examples={['ComponentResponseReplyStream']}
-  />
+  <StreamReplay id="response-replay" examples={['ResponseReplyStream']} />
 
-  <h2>A component’s life</h2>
-  <ol class="measure">
-    <li>
-      The assistant message arrives with the component. Its
-      <code>response</code> is <code>null</code>.
-    </li>
-    <li>
-      The end user responds, and the client sends the response as a message.
-    </li>
-    <li>
-      The component’s <code>response</code> is filled in, so the app can show
-      what was chosen when the conversation is opened again.
-    </li>
-  </ol>
-  <ChatPreview
-    narrow
-    label="The conversation afterwards"
-    messages={withComponent.messages}
-  />
+  <h2>Where responses are recorded</h2>
   <p class="measure">
-    Only components on the latest assistant message can be responded to, and
-    only once. Once the conversation has moved on, the API returns
-    <code>409 Conflict</code>, and the app should stop offering them.
+    Components never change once they’re sent. A response is recorded beside
+    them, in the <code>responses</code> of the assistant message the component
+    is on, with the user message that gave it. That’s how an app shows what was
+    chosen when the conversation is opened again.
   </p>
+  <div class="columns">
+    <div>
+      <ChatPreview
+        narrow
+        label="What the client shows"
+        messages={[question!]}
+      />
+    </div>
+    <div>
+      <Json
+        caption="The question’s responses"
+        value={'responses' in question! ? question.responses : []}
+      />
+    </div>
+  </div>
+  <ul class="measure">
+    <li>
+      A component can be responded to more than once. Its latest response, by
+      <code>createdAt</code>, is the current one.
+    </li>
+    <li>
+      Each component decides whether it accepts a response. Normally only those
+      on the latest assistant message do. Otherwise the API returns
+      <code>409 Conflict</code>, and the app should stop offering them.
+    </li>
+    <li>
+      Components that are only for reading, such as sources, can’t be responded
+      to.
+    </li>
+  </ul>
+  <Json caption="The user message that responded" value={answer} />
 
   <h2>The human in the loop</h2>
   <p class="measure">
@@ -167,17 +107,16 @@ const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
 
   <h2>Clients on older versions</h2>
   <p class="measure">
-    A client using <code>2026-12-01</code> still gets the components it can
-    show, such as sources. Interactive components are written into the message’s
-    text instead, as a question with its options. Its end user answers by
-    typing, and the agent understands. See
+    A client using <code>2026-12-01</code> gets an interactive component as an
+    <code>unsupportedComponent</code>, whose fallback is the question as text.
+    Its end user answers by typing, and the agent understands. See
     <a href="/concepts/versions/">versions</a> for the two side by side.
   </p>
 
   <h2>Adding more kinds of message</h2>
   <p class="measure">
-    A new kind of message, or of component, gets a new <code>type</code> and
-    arrives in a new version. Clients on older versions never see it, and get
-    <code>422</code> if they send it.
+    A new kind of response arrives in a new version, with its own
+    <code>type</code>. A client on an older version gets <code>422</code> if it
+    sends one.
   </p>
 </Page>

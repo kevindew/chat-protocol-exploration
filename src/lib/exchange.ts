@@ -3,7 +3,12 @@
 // The stream carries pieces of the exchange as they happen. Folding them in
 // order gives the user message and the assistant message, the same entities
 // the API stores and lists once the reply completes.
-import type { AssistantMessage, ReplyEvent, UserMessage } from './api-types.ts';
+import type {
+  AssistantMessage,
+  Component,
+  ReplyEvent,
+  UserMessage,
+} from './api-types.ts';
 
 export type Exchange = {
   status: 'streaming' | 'completed' | 'failed';
@@ -20,49 +25,42 @@ export function applyReplyEvent(
   { event, data }: ReplyEvent,
 ): Exchange {
   const assistant = exchange.assistantMessage;
+  const withComponents = (components: Component[]): Exchange =>
+    assistant
+      ? { ...exchange, assistantMessage: { ...assistant, components } }
+      : exchange;
+
   switch (event) {
     case 'conversation.created':
       return { ...exchange, conversationId: data.conversationId };
-    case 'user_message.received': {
+    case 'userMessage.received': {
       const { messageId, ...rest } = data;
       return {
         ...exchange,
         userMessage: { id: messageId, role: 'user', ...rest },
       };
     }
-    case 'assistant_message.started':
+    case 'assistantMessage.started':
       return {
         ...exchange,
         assistantMessage: {
           id: data.messageId,
           role: 'assistant',
-          content: '',
           createdAt: data.createdAt,
+          components: [],
           feedback: null,
           feedbackUrl: null,
         },
       };
-    case 'assistant_message.delta':
-      return assistant
-        ? {
-            ...exchange,
-            assistantMessage: {
-              ...assistant,
-              content: assistant.content + data.delta,
-            },
-          }
-        : exchange;
-    case 'assistant_message.component':
-      return assistant
-        ? {
-            ...exchange,
-            assistantMessage: {
-              ...assistant,
-              components: [...(assistant.components ?? []), data.component],
-            },
-          }
-        : exchange;
-    case 'assistant_message.completed':
+    case 'assistantMessage.textDelta': {
+      const components = assistant?.components ?? [];
+      return withComponents(
+        appendText(components, data.componentId, data.delta),
+      );
+    }
+    case 'assistantMessage.component':
+      return withComponents([...(assistant?.components ?? []), data.component]);
+    case 'assistantMessage.completed':
       return assistant
         ? {
             ...exchange,
@@ -75,13 +73,41 @@ export function applyReplyEvent(
   }
 }
 
+/**
+ * Adds a delta to the end of its text component, starting the component if
+ * this is its first delta.
+ */
+function appendText(
+  components: Component[],
+  componentId: string,
+  delta: string,
+): Component[] {
+  const last = components.at(-1);
+  if (last?.type !== 'textComponent' || last.id !== componentId) {
+    return [
+      ...components,
+      {
+        id: componentId,
+        type: 'textComponent',
+        content: [{ type: 'markdown', text: delta }],
+      },
+    ];
+  }
+  const content = [...last.content];
+  const end = content.at(-1);
+  content[content.length - 1] = { ...end!, text: end!.text + delta };
+  return [...components.slice(0, -1), { ...last, content }];
+}
+
 export const buildExchange = (events: ReplyEvent[]) =>
   events.reduce(applyReplyEvent, emptyExchange);
 
-const START = 'user_message.received,assistant_message.started';
-const MIDDLE =
-  /^(assistant_message\.delta ?)*(assistant_message\.component ?)*$/;
-const ENDS = ['assistant_message.completed', 'error'];
+const START = 'userMessage.received,assistantMessage.started';
+const MIDDLE = new Set([
+  'assistantMessage.textDelta',
+  'assistantMessage.component',
+]);
+const ENDS = ['assistantMessage.completed', 'error'];
 
 /** What's wrong with the order of a reply stream's events, if anything. */
 export function replyOrderProblems(eventNames: string[]): string[] {
@@ -94,8 +120,8 @@ export function replyOrderProblems(eventNames: string[]): string[] {
   if (!ENDS.includes(eventNames.at(-1) ?? '')) {
     problems.push(`should end with one of ${ENDS.join(', ')}`);
   }
-  if (!MIDDLE.test(body.slice(2, -1).join(' '))) {
-    problems.push('only deltas, then components, belong in the middle');
+  if (!body.slice(2, -1).every((name) => MIDDLE.has(name))) {
+    problems.push('only text deltas and components belong in the middle');
   }
   return problems;
 }

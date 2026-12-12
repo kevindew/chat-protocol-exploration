@@ -73,8 +73,8 @@ const streams = examples.map((name) => ({
   type Stream = { name: string; summary: string; text: string };
 
   const PAUSES: Partial<Record<ReplyEvent['event'], number>> = {
-    'assistant_message.started': 900,
-    'assistant_message.delta': 250,
+    'assistantMessage.started': 900,
+    'assistantMessage.textDelta': 250,
   };
 
   class StreamReplay extends HTMLElement {

@@ -6,6 +6,11 @@ export const concepts = [
     text: 'What the API holds for each end user, and how a client reads it.',
   },
   {
+    href: '/concepts/components/',
+    title: 'Components',
+    text: 'What messages are made of: text, and structured parts such as questions.',
+  },
+  {
     href: '/concepts/streaming/',
     title: 'Streamed replies',
     text: 'How a reply arrives in pieces, and how those pieces become messages.',
@@ -18,6 +23,6 @@ export const concepts = [
   {
     href: '/concepts/user-input/',
     title: 'Messages from the end user',
-    text: 'Text today, and responses to components such as questions next.',
+    text: 'Text today, and responses to questions and other components next.',
   },
 ];

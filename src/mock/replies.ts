@@ -3,23 +3,22 @@
 import { randomUUID } from 'node:crypto';
 import type {
   ApiVersion,
+  AssistantMessage,
+  ComponentResponse,
   ReplyEvent,
-  RespondedComponent,
 } from '../lib/api-types.ts';
 import { formatServerSentEvent } from '../lib/event-stream.ts';
 import { buildExchange } from '../lib/exchange.ts';
 import { presentEvents } from '../lib/versioned.ts';
-import { reply, type Turn } from './agent.ts';
+import { buildComponent, reply, type Turn } from './agent.ts';
 import { versionHeaders } from './http.ts';
-import {
-  conversationPath,
-  latestAssistantMessage,
-  type StoredConversation,
-} from './store.ts';
+import { conversationPath, type StoredConversation } from './store.ts';
 
 export type UserTurn = Turn & {
-  /** Recorded on the user message when it responds to a component. */
-  componentResponse?: RespondedComponent;
+  /** The user message's response to a component, if it is one. */
+  response?: ComponentResponse;
+  /** The assistant message the response is recorded on. */
+  respondingTo?: AssistantMessage;
 };
 
 export type ReplyTiming = {
@@ -51,25 +50,30 @@ function replyEvents(
       },
     });
   }
+  const textId = randomUUID();
   events.push(
     {
-      event: 'user_message.received',
+      event: 'userMessage.received',
       data: {
         messageId: randomUUID(),
-        content: turn.content,
         createdAt: now(),
-        ...(turn.componentResponse && {
-          componentResponse: turn.componentResponse,
-        }),
+        components: [
+          {
+            id: randomUUID(),
+            type: 'textComponent',
+            content: [{ type: 'plain', text: turn.content }],
+          },
+        ],
+        ...(turn.response && { response: turn.response }),
       },
     },
     {
-      event: 'assistant_message.started',
+      event: 'assistantMessage.started',
       data: { messageId: assistantId, createdAt: now() },
     },
     ...chunk(streamed).map((delta): ReplyEvent => ({
-      event: 'assistant_message.delta',
-      data: { messageId: assistantId, delta },
+      event: 'assistantMessage.textDelta',
+      data: { messageId: assistantId, componentId: textId, delta },
     })),
   );
 
@@ -82,12 +86,15 @@ function replyEvents(
   }
   return [
     ...events,
-    ...components.map((component): ReplyEvent => ({
-      event: 'assistant_message.component',
-      data: { messageId: assistantId, component: structuredClone(component) },
+    ...components.map((spec): ReplyEvent => ({
+      event: 'assistantMessage.component',
+      data: {
+        messageId: assistantId,
+        component: buildComponent(spec, randomUUID()),
+      },
     })),
     {
-      event: 'assistant_message.completed',
+      event: 'assistantMessage.completed',
       data: {
         messageId: assistantId,
         feedbackUrl: `${conversationPath(conversation.id)}/messages/${assistantId}/feedback`,
@@ -105,12 +112,15 @@ function storeExchange(
   const { userMessage, assistantMessage } = buildExchange(events);
   if (!userMessage || !assistantMessage) return;
 
-  if (turn.responding) {
-    const responded = latestAssistantMessage(conversation)?.components?.find(
-      (c) => c.id === turn.responding?.component.id,
-    );
-    if (responded)
-      Object.assign(responded, { response: turn.responding.response });
+  if (turn.response && turn.respondingTo) {
+    turn.respondingTo.responses = [
+      ...(turn.respondingTo.responses ?? []),
+      {
+        ...turn.response,
+        userMessageId: userMessage.id,
+        createdAt: userMessage.createdAt,
+      },
+    ];
   }
   conversation.messages.push(userMessage, assistantMessage);
   conversation.updatedAt = assistantMessage.createdAt;
@@ -145,14 +155,14 @@ export function streamReply({
     async start(controller) {
       for (const event of presentEvents(events, version)) {
         const pause =
-          event.event === 'assistant_message.delta'
+          event.event === 'assistantMessage.textDelta'
             ? timing.delayMs
-            : event.event === 'assistant_message.started'
+            : event.event === 'assistantMessage.started'
               ? timing.delayMs * 10
               : 0;
         await sleep(pause);
         if (cancelled) return;
-        if (event.event === 'assistant_message.completed') {
+        if (event.event === 'assistantMessage.completed') {
           storeExchange(conversation, events, turn);
         }
         controller.enqueue(
