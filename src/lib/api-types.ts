@@ -75,6 +75,12 @@ export type AssistantMessage = {
 
 export type Message = UserMessage | AssistantMessage;
 
+export type MessagesPage = {
+  messages: Message[];
+  earlierMessagesUrl: string | null;
+  laterMessagesUrl: string | null;
+};
+
 export type Conversation = {
   id: string;
   createdAt: string;

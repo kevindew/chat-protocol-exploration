@@ -1,0 +1,22 @@
+---
+import Page from '../../layouts/Page.astro';
+import { concepts } from '../../site/concepts.ts';
+---
+
+<Page title="Concepts" section="concepts">
+  <h1>Concepts</h1>
+  <p class="lede">
+    The ideas behind the API, one at a time. Start with conversations and
+    messages if the API is new to you.
+  </p>
+  <div class="card-grid">
+    {concepts.map((concept) => (
+      <div class="card">
+        <h2 class="card__title">
+          <a href={concept.href}>{concept.title}</a>
+        </h2>
+        <p>{concept.text}</p>
+      </div>
+    ))}
+  </div>
+</Page>

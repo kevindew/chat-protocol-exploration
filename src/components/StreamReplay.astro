@@ -20,10 +20,15 @@ const streams = examples.map((name) => ({
 
 <stream-replay data-streams={JSON.stringify(streams)}>
   <div>
-    <label class="label" for={`${id}-example`}>
+    <label class="label" for={`${id}-example`} hidden={streams.length < 2}>
       Reply
     </label>
-    <select class="select" id={`${id}-example`} data-select>
+    <select
+      class="select"
+      id={`${id}-example`}
+      data-select
+      hidden={streams.length < 2}
+    >
       {streams.map((s) => (
         <option value={s.name}>{s.summary}</option>
       ))}

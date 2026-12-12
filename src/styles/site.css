@@ -348,7 +348,8 @@ main {
   border-top: 5px solid var(--blue);
   padding-top: 15px;
 }
-.card h3 {
+.card h3,
+.card__title {
   margin-top: 0;
   font-size: 24px;
 }
@@ -550,7 +551,8 @@ main {
   background: #0b0c0c;
   color: #f3f2f1;
   padding: 15px;
-  height: 460px;
+  min-height: 120px;
+  max-height: 460px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-all;
@@ -620,4 +622,35 @@ main {
 
 .page--wide main {
   padding: 0;
+}
+
+.table td > :first-child {
+  margin-top: 0;
+}
+.table td > :last-child {
+  margin-bottom: 0;
+}
+
+.stream:empty::before {
+  content: 'Events appear here as they arrive.';
+  color: #b1b4b6;
+}
+.chat + p {
+  margin-top: 10px;
+}
+.chat--narrow {
+  max-width: 640px;
+}
+.component-preview {
+  background: var(--white);
+  padding: 15px;
+}
+.component-preview .component {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+[hidden] {
+  display: none !important;
 }

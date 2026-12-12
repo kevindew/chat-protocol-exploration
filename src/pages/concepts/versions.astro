@@ -1,0 +1,160 @@
+---
+import ChatPreview from '../../components/ChatPreview.astro';
+import Json from '../../components/Json.astro';
+import Page from '../../layouts/Page.astro';
+import type { MessagesPage } from '../../lib/api-types.ts';
+import {
+  exampleValue,
+  theDefaultVersion,
+  versions,
+} from '../../site/spec-data.ts';
+
+const asText = exampleValue('MessagesPageWithComponentAsText') as MessagesPage;
+const withComponent = exampleValue('MessagesPageWithComponent') as MessagesPage;
+const latest = versions.at(-1)!.version;
+---
+
+<Page title="Versions" section="concepts">
+  <span class="caption">Concepts</span>
+  <h1>Versions</h1>
+  <p class="lede">
+    Clients live in an app, and end users don’t always update it. The API keeps
+    giving each client the shape it was built for, while it carries on changing.
+  </p>
+
+  <h2>Asking for a version</h2>
+  <p class="measure">
+    A client sends the version it was built for, as a date, in the
+    <code>chat-api-version</code> header of every request. The API reads the
+    request in that version’s shape, and responds in it.
+  </p>
+  <pre><code>{`POST /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+chat-api-version: ${latest}
+end-user-id: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
+authorization: Bearer eyJraWQiOi…
+content-type: application/json
+
+{"content": "How do I claim it?"}`}</code></pre>
+  <p class="measure">
+    Without the header, the API uses the default version,
+    <code>{theDefaultVersion}</code>. Every response says which version it was
+    handled with, in its own <code>chat-api-version</code> header, so a client
+    can check.
+  </p>
+
+  <h2>The versions</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Version</th>
+        <th scope="col">Status</th>
+        <th scope="col">What it adds</th>
+      </tr>
+    </thead>
+    <tbody>
+      {versions.map((v) => (
+        <tr>
+          <td>
+            <code>{v.version}</code>
+            {v.default && (
+              <>
+                {' '}
+                <strong class="tag tag--green">default</strong>
+              </>
+            )}
+          </td>
+          <td>{v.status}</td>
+          <td>{v.summary}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>One conversation, two versions</h2>
+  <p class="measure">
+    Messages are stored once, and given in the shape of the version asked for,
+    whichever version they were sent with. Here is the same conversation, with a
+    question for the end user to answer.
+  </p>
+  <div class="columns">
+    <div>
+      <ChatPreview
+        label={`With chat-api-version: ${theDefaultVersion}`}
+        messages={asText.messages}
+      />
+      <p>The question is written into the reply’s text.</p>
+    </div>
+    <div>
+      <ChatPreview
+        label={`With chat-api-version: ${latest}`}
+        messages={withComponent.messages}
+      />
+      <p>The question is a component the end user can answer with one tap.</p>
+    </div>
+  </div>
+  <p class="measure">
+    An app built for <code>{theDefaultVersion}</code> knows nothing of
+    components, but its end users can still answer by typing.
+  </p>
+
+  <h2>Why a header</h2>
+  <p class="measure">
+    The version could have gone in the path, as in <code>/2026-12-12/…</code>,
+    or a query parameter. A header suits this API better.
+  </p>
+  <ul class="measure">
+    <li>
+      The API gives clients paths to follow: <code>Location</code>,
+      <code>messagesUrl</code>, <code>feedbackUrl</code> and the redirect to the
+      latest conversation. Without the version in them, they work for any
+      client, and messages sent with one version can be read with another.
+    </li>
+    <li>
+      A conversation is the same resource whatever the version. Only its shape
+      differs, which is what a header asking for a representation is for.
+    </li>
+    <li>
+      Clients set the header once, on every request, rather than building it
+      into each URL.
+    </li>
+  </ul>
+  <p class="measure">
+    The cost is that caches must know responses differ by version. Responses to
+    <code>GET</code> requests say so with <code>Vary: chat-api-version</code>.
+  </p>
+
+  <h2>A version that isn’t supported</h2>
+  <p class="measure">
+    A version the API doesn’t know, or no longer supports, returns
+    <code>422</code>. So does using something from a later version, such as
+    responding to a component with <code>{theDefaultVersion}</code>.
+  </p>
+  <Json value={exampleValue('UnsupportedVersion')} />
+
+  <h2>What needs a new version</h2>
+  <p class="measure">
+    A version’s shape doesn’t change while it is supported. Anything a client
+    built for it might not cope with needs a new version, such as:
+  </p>
+  <ul class="measure">
+    <li>a new kind of message from the end user</li>
+    <li>a new kind of component, or event in a stream</li>
+    <li>a field removed, renamed or given a new meaning</li>
+  </ul>
+  <p class="measure">
+    New kinds of things are added as new <code>type</code>s, so a version can
+    leave them out, or write them as text, as the example above does.
+  </p>
+  <p class="measure">
+    The default version only moves when the oldest version is retired, so a
+    client that sends no header doesn’t change underneath itself.
+  </p>
+
+  <h2>A document for each version</h2>
+  <p class="measure">
+    The OpenAPI document marks what each version adds with
+    <code>x-since-version</code>. The site builds a document for each version
+    from those marks. The <a href="/reference/">reference</a> lets you choose
+    which version to read.
+  </p>
+</Page>

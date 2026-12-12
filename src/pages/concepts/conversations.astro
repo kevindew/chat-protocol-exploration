@@ -1,0 +1,152 @@
+---
+import ChatPreview from '../../components/ChatPreview.astro';
+import Json from '../../components/Json.astro';
+import Page from '../../layouts/Page.astro';
+import type { MessagesPage } from '../../lib/api-types.ts';
+import { exampleValue, markdown, schema } from '../../site/spec-data.ts';
+
+type ObjectSchema = {
+  properties: Record<string, { description?: string }>;
+};
+
+const fields = Object.entries(
+  (schema('Conversation') as ObjectSchema).properties,
+);
+const page = exampleValue('MessagesPage') as MessagesPage;
+---
+
+<Page title="Conversations and messages" section="concepts">
+  <span class="caption">Concepts</span>
+  <h1>Conversations and messages</h1>
+  <p class="lede">
+    A conversation is an exchange between an end user and the chat agent. It
+    holds their messages and the assistant’s replies, in order.
+  </p>
+
+  <h2>Clients and end users</h2>
+  <p class="measure">
+    The <strong>client</strong> is the app calling the API. It signs in as
+    itself, with an OAuth access token for the <code>chat-api/invoke</code>{' '}
+    scope.
+  </p>
+  <p class="measure">
+    The <strong>end user</strong> is the person using the app. The client says
+    who they are in the <code>end-user-id</code> header of every request.
+    Conversations belong to an end user, and one end user can’t see another’s.
+  </p>
+
+  <h2>A conversation</h2>
+  <div class="columns">
+    <div>
+      <Json
+        caption="GET /v1/conversations/{conversationId}"
+        value={exampleValue('Conversation')}
+      />
+    </div>
+    <div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">What it is</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fields.map(([name, field]) => (
+            <tr>
+              <td>
+                <code>{name}</code>
+              </td>
+              <td set:html={markdown(field.description ?? '')} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="measure">
+    The server gives conversations and messages their ids. The client doesn’t
+    choose them.
+  </p>
+
+  <h2>Starting a conversation</h2>
+  <p class="measure">
+    A client can start a conversation with the end user’s first message, or
+    without one.
+  </p>
+  <ul class="measure">
+    <li>
+      With a message, the response is the assistant’s reply, streamed. Its first
+      event, <code>conversation.created</code>, gives the new conversation’s id
+      before the reply begins.
+    </li>
+    <li>
+      Without one, the response is the new, empty conversation. This suits an
+      app that shows a conversation screen before the end user types anything.
+    </li>
+  </ul>
+  <p class="measure">
+    Either way the response is <code>201 Created</code>, with the conversation’s
+    path in its <code>Location</code> header.
+  </p>
+  <div class="inset">
+    <p>
+      <strong>Open question:</strong> if a client’s request to start a
+      conversation times out, it can’t tell whether the conversation was made.
+      An idempotency key on the request would let it try again safely.
+    </p>
+  </div>
+
+  <h2>Reading messages</h2>
+  <p class="measure">
+    Messages come in pages of up to 100, oldest first. With no cursor, the page
+    holds the <strong>latest</strong> messages, which is what an app shows when
+    the end user returns to a conversation. Follow
+    <code>earlierMessagesUrl</code> to load older messages as they scroll up.
+  </p>
+  <div class="columns">
+    <div>
+      <ChatPreview label="What the client shows" messages={page.messages} />
+    </div>
+    <div>
+      <h3 class="panel-heading">What the API sends</h3>
+      <Json value={page} />
+    </div>
+  </div>
+  <p class="measure">
+    Messages are the record of a conversation. They are put together from the
+    events of each streamed reply, as
+    <a href="/concepts/streaming/">streamed replies</a> explains.
+  </p>
+
+  <h2>Returning to the latest conversation</h2>
+  <p class="measure">
+    <code>GET /v1/conversations/latest</code> redirects, with
+    <code>303 See Other</code>, to the conversation the end user most recently
+    added a message to, or started if it has no messages yet. If they have no
+    conversations, it returns
+    <code>404</code>, and the app can start one.
+  </p>
+
+  <h2>One reply at a time</h2>
+  <p class="measure">
+    A conversation replies to one message at a time. While a reply is streaming,
+    the conversation’s <code>replyInProgress</code> is <code>true</code> and
+    adding another message returns <code>409 Conflict</code>.
+  </p>
+
+  <h2>Feedback</h2>
+  <p class="measure">
+    The end user can say whether an assistant message was useful, once. Each
+    assistant message has a <code>feedbackUrl</code> to send the reaction to. It
+    becomes <code>null</code>, and <code>feedback</code> holds the reaction,
+    once they have.
+  </p>
+  <Json caption="POST {feedbackUrl}" value={{ reaction: 'positive' }} />
+
+  <h2>How long conversations are kept</h2>
+  <p class="measure">
+    A conversation and its messages are deleted a year after its last message.
+    Its <code>expiresAt</code> says when.
+  </p>
+</Page>

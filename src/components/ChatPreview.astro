@@ -1,0 +1,15 @@
+---
+// Shows messages as a client might, from the API's own data.
+import type { Message } from '../lib/api-types.ts';
+import { renderMessage } from '../site/render.ts';
+
+type Props = { messages: Message[]; label?: string; narrow?: boolean };
+
+const { messages, label, narrow = false } = Astro.props;
+---
+
+{label && <h3 class="panel-heading">{label}</h3>}
+<div
+  class:list={['chat', { 'chat--narrow': narrow }]}
+  set:html={messages.map((m) => renderMessage(m)).join('')}
+/>
