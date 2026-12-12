@@ -1,1 +1,3 @@
 pnpm-lock.yaml
+# A Python project, with its own tools (see agent/README.md).
+agent/

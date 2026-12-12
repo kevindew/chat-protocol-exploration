@@ -1,0 +1,23 @@
+{
+  "name": "agent",
+  "version": 2,
+  "managedBy": "CDK",
+  "runtimes": [
+    {
+      "name": "chat",
+      "build": "CodeZip",
+      "modelProvider": "Bedrock",
+      "entrypoint": "main.py",
+      "codeLocation": "app/chat",
+      "runtimeVersion": "PYTHON_3_14",
+      "protocol": "HTTP"
+    }
+  ],
+  "memories": [
+    {
+      "name": "conversations",
+      "eventExpiryDuration": 365,
+      "strategies": []
+    }
+  ]
+}
