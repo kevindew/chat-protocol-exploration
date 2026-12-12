@@ -77,3 +77,25 @@ export function applyReplyEvent(
 
 export const buildExchange = (events: ReplyEvent[]) =>
   events.reduce(applyReplyEvent, emptyExchange);
+
+const START = 'user_message.received,assistant_message.started';
+const MIDDLE =
+  /^(assistant_message\.delta ?)*(assistant_message\.component ?)*$/;
+const ENDS = ['assistant_message.completed', 'error'];
+
+/** What's wrong with the order of a reply stream's events, if anything. */
+export function replyOrderProblems(eventNames: string[]): string[] {
+  const problems = [];
+  const body =
+    eventNames[0] === 'conversation.created' ? eventNames.slice(1) : eventNames;
+  if (body.slice(0, 2).join() !== START) {
+    problems.push(`should start with ${START}`);
+  }
+  if (!ENDS.includes(eventNames.at(-1) ?? '')) {
+    problems.push(`should end with one of ${ENDS.join(', ')}`);
+  }
+  if (!MIDDLE.test(body.slice(2, -1).join(' '))) {
+    problems.push('only deltas, then components, belong in the middle');
+  }
+  return problems;
+}

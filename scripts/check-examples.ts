@@ -10,10 +10,14 @@
 // Checking each version's document as well catches an example that uses
 // something its version doesn't have, such as a component in an example a
 // 2026-12-12 client would be sent.
-import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
+import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
+import { replyOrderProblems } from '../src/lib/exchange.ts';
 import { loadSpec } from '../src/lib/spec.ts';
+import {
+  createSpecValidator,
+  describeErrors,
+} from '../src/lib/spec-validator.ts';
 import {
   apiVersions,
   lookup,
@@ -33,26 +37,13 @@ type Operation = {
   requestBody?: { content?: Record<string, MediaType | Ref> };
   responses?: Record<string, Response | Ref>;
 };
-type EventSchema = { properties: { event: { const: string } } };
-
-// ajv-formats is CommonJS, so its default export arrives wrapped.
-const addFormats =
-  addFormatsModule as unknown as typeof addFormatsModule.default;
 
 const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 const isRef = (node: unknown): node is Ref =>
   typeof (node as Ref | undefined)?.$ref === 'string';
 
-const STREAM_START = 'user_message.received,assistant_message.started';
-const STREAM_MIDDLE =
-  /^(assistant_message\.delta ?)*(assistant_message\.component ?)*$/;
-const STREAM_ENDS = ['assistant_message.completed', 'error'];
-
 function checkSpec(spec: OpenApiDocument, label: string) {
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  addFormats(ajv);
-  ajv.addSchema(spec, 'spec');
-
+  const { validate, validateReplyEvent } = createSpecValidator(spec);
   const problems: string[] = [];
   let checked = 0;
 
@@ -62,58 +53,27 @@ function checkSpec(spec: OpenApiDocument, label: string) {
     if (target === undefined) throw new Error(`${label}: no ${node.$ref}`);
     return resolve(target as T | Ref);
   };
-  const validator = (pointer: string) => {
-    const validate = ajv.getSchema(`spec#${pointer}`);
-    if (!validate) throw new Error(`${label}: no schema at ${pointer}`);
-    return validate;
-  };
   const fail = (where: string, message: string) =>
     problems.push(`[${label}] ${where}: ${message}`);
-  const report = (where: string, errors: ErrorObject[] | null | undefined) =>
-    fail(
-      where,
-      (errors ?? [])
-        .map((e) => `\n  ${e.instancePath || '/'} ${e.message}`)
-        .join(''),
-    );
-
-  const checkStreamOrder = (where: string, names: string[]) => {
-    const body = names[0] === 'conversation.created' ? names.slice(1) : names;
-    if (body.slice(0, 2).join() !== STREAM_START) {
-      fail(where, `should start with ${STREAM_START}`);
-    }
-    if (!STREAM_ENDS.includes(names.at(-1) ?? '')) {
-      fail(where, `should end with one of ${STREAM_ENDS.join(', ')}`);
-    }
-    if (!STREAM_MIDDLE.test(body.slice(2, -1).join(' '))) {
-      fail(where, 'only deltas, then components, belong in the middle');
-    }
+  const report = (where: string, errors: ErrorObject[]) => {
+    if (errors.length > 0) fail(where, describeErrors(errors));
   };
 
-  const checkEventStream = (where: string, itemSchema: Ref, text: string) => {
-    const branches = resolve<{ oneOf: Ref[] }>(itemSchema).oneOf;
-    const validateItem = validator(itemSchema.$ref.slice(1));
+  const checkEventStream = (where: string, text: string) => {
     const events = parseEventStream(text);
     if (events.length === 0) fail(where, 'no events');
-
     events.forEach((event, index) => {
-      const at = `${where} event ${index + 1} (${event.event})`;
       checked += 1;
-      if (!validateItem(event)) return report(at, validateItem.errors);
-      const branch = branches.find(
-        (b) => resolve<EventSchema>(b).properties.event.const === event.event,
+      report(
+        `${where} event ${index + 1} (${event.event})`,
+        validateReplyEvent(event),
       );
-      const validateData = validator(
-        `${branch?.$ref.slice(1)}/properties/data/contentSchema`,
-      );
-      if (!validateData(JSON.parse(event.data))) {
-        report(at, validateData.errors);
-      }
     });
-    checkStreamOrder(
-      where,
+    for (const problem of replyOrderProblems(
       events.map((e) => e.event ?? ''),
-    );
+    )) {
+      fail(where, problem);
+    }
   };
 
   const checkMediaType = (
@@ -131,15 +91,14 @@ function checkSpec(spec: OpenApiDocument, label: string) {
         if (typeof example.serializedValue !== 'string') {
           fail(at, 'a stream example needs a serializedValue');
         } else {
-          checkEventStream(at, mediaType.itemSchema, example.serializedValue);
+          checkEventStream(at, example.serializedValue);
         }
       } else if (mediaType.schema) {
         checked += 1;
         const schemaPointer = isRef(mediaType.schema)
           ? mediaType.schema.$ref.slice(1)
           : `${pointer}/schema`;
-        const validate = validator(schemaPointer);
-        if (!validate(example.dataValue)) report(at, validate.errors);
+        report(at, validate(schemaPointer, example.dataValue));
       }
     }
   };
