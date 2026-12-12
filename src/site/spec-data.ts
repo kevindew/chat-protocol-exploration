@@ -1,7 +1,7 @@
 // Reads what the site's pages show about the API from the OpenAPI document,
 // so the pages can't drift from it.
 import { marked } from 'marked';
-import type { ReplyEvent } from '../lib/api-types.ts';
+import type { StreamEvent } from '../lib/api-types.ts';
 import { parseEventStream } from '../lib/event-stream.ts';
 import { loadSpec } from '../lib/spec.ts';
 import { apiVersions, defaultVersion, lookup } from '../lib/versions.ts';
@@ -134,9 +134,9 @@ export const exampleText = (name: string) =>
 export const exampleSummary = (name: string) => namedExample(name).summary;
 
 /** A named stream example as events, with their `data` parsed. */
-export const streamExample = (name: string): ReplyEvent[] =>
+export const streamExample = (name: string): StreamEvent[] =>
   parseEventStream(exampleText(name)).map(
-    (e) => ({ event: e.event, data: JSON.parse(e.data) }) as ReplyEvent,
+    (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
   );
 
 /** A schema from the document, such as `TextMessageInput`. */
@@ -144,3 +144,26 @@ export const schema = (name: string) =>
   (spec.components as { schemas: Record<string, unknown> }).schemas[name];
 
 export const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+type ListedMessage = { id: string; role: string };
+
+/**
+ * The user message a stream example answers. The stream doesn't carry it,
+ * so it's found in the document's examples of listed messages, just before
+ * the assistant message the stream builds.
+ */
+export function userMessageFor(streamName: string): unknown {
+  const started = streamExample(streamName).find(
+    (e) => e.event === 'invokeStarted',
+  );
+  const id = started?.event === 'invokeStarted' ? started.data.messageId : '';
+  const examples = (spec.components as { examples: Record<string, RawExample> })
+    .examples;
+  for (const example of Object.values(examples)) {
+    const messages = (example.dataValue as { messages?: ListedMessage[] })
+      ?.messages;
+    const index = messages?.findIndex((m) => m.id === id) ?? -1;
+    if (messages && index > 0) return messages[index - 1];
+  }
+  throw new Error(`No listed messages answered by ${streamName}`);
+}

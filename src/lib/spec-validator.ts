@@ -11,7 +11,7 @@ const addFormats =
 type Ref = { $ref: string };
 type EventSchema = { properties: { event: { const: string } } };
 
-export const REPLY_EVENT = '/components/schemas/ReplyEvent';
+export const STREAM_EVENT = '/components/schemas/StreamEvent';
 
 export function createSpecValidator(spec: OpenApiDocument) {
   const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -25,15 +25,15 @@ export function createSpecValidator(spec: OpenApiDocument) {
     return validator(value) ? [] : [...(validator.errors ?? [])];
   };
 
-  const eventBranches = (lookup(spec, `#${REPLY_EVENT}`) as { oneOf: Ref[] })
+  const eventBranches = (lookup(spec, `#${STREAM_EVENT}`) as { oneOf: Ref[] })
     .oneOf;
 
   /**
-   * Validates a reply stream event: its fields against the event schema,
+   * Validates a stream event: its fields against the event schema,
    * then its JSON `data` against the schema for its kind of event.
    */
-  const validateReplyEvent = (event: ServerSentEvent): ErrorObject[] => {
-    const errors = validate(REPLY_EVENT, event);
+  const validateStreamEvent = (event: ServerSentEvent): ErrorObject[] => {
+    const errors = validate(STREAM_EVENT, event);
     if (errors.length > 0) return errors;
     const branch = eventBranches.find(
       (b) =>
@@ -46,7 +46,7 @@ export function createSpecValidator(spec: OpenApiDocument) {
     );
   };
 
-  return { validate, validateReplyEvent };
+  return { validate, validateStreamEvent };
 }
 
 export type SpecValidator = ReturnType<typeof createSpecValidator>;

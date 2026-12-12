@@ -1,4 +1,4 @@
-// Presents messages and reply events in an API version's shape.
+// Presents messages and stream events in an API version's shape.
 //
 // The API stores everything in its latest shape and adapts it on the way
 // out, so one conversation reads correctly in every version. A structured
@@ -9,7 +9,7 @@ import type {
   ApiVersion,
   Component,
   Message,
-  ReplyEvent,
+  StreamEvent,
   StructuredComponent,
 } from './api-types.ts';
 
@@ -60,27 +60,55 @@ export function presentMessage(message: Message, version: ApiVersion) {
   return { ...rest, components };
 }
 
+/**
+ * Presents a stream's events in a version's shape. A structured component
+ * the version doesn't have streams as an unsupported component: only its
+ * fallback is sent, so patches and snapshots of its data are left out.
+ */
 export function presentEvents(
-  events: ReplyEvent[],
+  events: StreamEvent[],
   version: ApiVersion,
-): ReplyEvent[] {
-  return events.map((event): ReplyEvent => {
+): StreamEvent[] {
+  const unsupported = new Set<string>();
+  return events.flatMap((event): StreamEvent[] => {
     switch (event.event) {
-      case 'userMessage.received': {
-        if (supportsResponses(version)) return event;
-        const { response, ...data } = event.data;
-        return { event: event.event, data };
+      case 'structuredComponent': {
+        const component = presentComponent(event.data.component, version);
+        return component.type === 'unsupportedComponent'
+          ? [{ event: 'unsupportedComponent', data: { component } }]
+          : [event];
       }
-      case 'assistantMessage.component':
-        return {
-          event: event.event,
-          data: {
-            ...event.data,
-            component: presentComponent(event.data.component, version),
+      case 'structuredComponentStarted': {
+        if (supportsComponent(event.data.component, version)) return [event];
+        const { componentId, component, fallback } = event.data;
+        unsupported.add(componentId);
+        return [
+          {
+            event: 'unsupportedComponentStarted',
+            data: { componentId, component, ...(fallback && { fallback }) },
           },
-        };
+        ];
+      }
+      case 'structuredComponentDelta': {
+        if (!unsupported.has(event.data.componentId)) return [event];
+        const { componentId, fallback } = event.data;
+        return fallback
+          ? [
+              {
+                event: 'unsupportedComponentDelta',
+                data: { componentId, fallback },
+              },
+            ]
+          : [];
+      }
+      case 'structuredComponentSnapshot':
+        return unsupported.has(event.data.componentId) ? [] : [event];
+      case 'structuredComponentEnded':
+        return unsupported.has(event.data.componentId)
+          ? [{ event: 'unsupportedComponentEnded', data: event.data }]
+          : [event];
       default:
-        return event;
+        return [event];
     }
   });
 }

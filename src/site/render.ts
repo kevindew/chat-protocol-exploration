@@ -1,6 +1,7 @@
 // Renders messages as HTML, the way a client might show them. Used both
 // when the site is built and in the browser, so it returns strings.
 import type {
+  Activity,
   AssistantMessage,
   Component,
   ComponentResponse,
@@ -141,9 +142,24 @@ export function renderComponent(
   }
 }
 
+/** What the agent is doing, shown while it works. */
+export function renderActivities(activities: Record<string, Activity>) {
+  return Object.values(activities)
+    .map((activity) =>
+      activity.type === 'status' && activity.data
+        ? `<p class="chat__activity"><span class="chat__spinner" aria-hidden="true"></span>${escapeHtml(activity.data.text)}</p>`
+        : '',
+    )
+    .join('');
+}
+
 export function renderMessage(
   message: Pick<UserMessage, 'role' | 'components'> | AssistantMessage,
-  { streaming = false, error }: { streaming?: boolean; error?: string } = {},
+  {
+    streaming = false,
+    error,
+    activities = '',
+  }: { streaming?: boolean; error?: string; activities?: string } = {},
 ) {
   const isUser = message.role === 'user';
   const classes = [
@@ -157,7 +173,8 @@ export function renderMessage(
   const parts: string[] = message.components.map((c) =>
     renderComponent(c, responses.get(c.id)),
   );
-  if (streaming) {
+  if (activities) parts.push(activities);
+  else if (streaming) {
     const last = message.components.at(-1);
     if (last?.type === 'textComponent') {
       parts[parts.length - 1] = withCursor(parts.at(-1)!);

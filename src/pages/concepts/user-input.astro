@@ -30,7 +30,7 @@ const [, question, answer] = withQuestion.messages;
   <p class="measure">
     The API stores it as a user message with one text component. A user message
     is built from <a href="/concepts/components/">components</a>, like the
-    assistant’s replies.
+    assistant’s messages.
   </p>
   <Json caption="The stored user message" value={withQuestion.messages[0]} />
 
@@ -52,12 +52,12 @@ const [, question, answer] = withQuestion.messages;
     can be added later.
   </p>
   <p class="measure">
-    The agent takes the response as the end user’s next turn, and replies to it.
-    The API stores it as a user message that has the response, and the response
-    in words, such as the option’s label, as its text. So any client can show
-    it.
+    The agent takes the response as the end user’s next turn, and is invoked
+    with it. The API stores it as a user message that has the response, and the
+    response in words, such as the option’s label, as its text. So any client
+    can show it.
   </p>
-  <StreamReplay id="response-replay" examples={['ResponseReplyStream']} />
+  <StreamReplay id="response-replay" examples={['ResponseStream']} />
 
   <h2>Where responses are recorded</h2>
   <p class="measure">

@@ -26,7 +26,7 @@ pnpm mock
 
 This runs a mock of the API at <http://localhost:4010>, with conversations
 kept in memory and a scripted agent in place of a model. It accepts any
-bearer token, streams replies as the real API would, and honours
+bearer token, streams the assistant's messages as the real API would, and honours
 `chat-api-version`. It allows requests from any origin, so the reference's
 "Test" button can send requests to it.
 
@@ -40,8 +40,8 @@ document describes every version: anything a version added is marked
 `x-since-version`, and `src/lib/versions.ts` derives each version's own
 document by leaving out what came later.
 
-- `2026-12-01`, the default: text messages, and replies made of text and
-  components to read, such as sources and callouts.
+- `2026-12-01`, the default: text messages, and assistant messages made of
+  text and components to read, such as sources and callouts.
 - `2027-03-01`, proposed: interactive components, such as questions with
   options and confirmations, and responses to them. Older versions get
   these as unsupported components, with their fallback text.

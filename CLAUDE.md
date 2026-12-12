@@ -34,6 +34,10 @@ precedent before inventing something new.
   `structuredComponent` (with a `component` name, `data` and a `fallback`)
   and `unsupportedComponent`. Components never change once sent; responses
   to them are recorded in the assistant message's `responses`.
+- A user message **invokes** the agent, and the stream follows that
+  invocation (`invokeStarted`, `invokeSucceeded`, `invokeFailed`), as
+  AgentCore names it. Don't call assistant messages replies: the one
+  exception is the `replyInProgress` field.
 - The API doesn't use AG-UI's terms (thread, run, turn, `RUN_STARTED` and
   so on). Flag any that creep in.
 
@@ -41,8 +45,9 @@ precedent before inventing something new.
 
 - Change the document first, then the site and the mock to match.
 - Names are camelCase throughout: fields, `type` and `component` values,
-  and event names (`assistantMessage.completed`). HTTP headers are the
-  exception, and stay kebab-case (`chat-api-version`).
+  and event names, which are single words in the past tense
+  (`invokeSucceeded`). HTTP headers are the exception, and stay kebab-case
+  (`chat-api-version`).
 - Every example must be valid against its schema. `pnpm check:examples`
   checks them all, including each Server-Sent Event in a stream example,
   which Redocly doesn't check.
@@ -53,9 +58,10 @@ precedent before inventing something new.
   (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a
   comment saying why, rather than avoiding the feature in the document. Note
   each gap in the README's tooling notes.
-- The stream carries pieces of the exchange as they happen. The messages
-  the API lists are those pieces put together, so they're expected to
-  differ.
+- The stream builds the assistant message a component at a time: each
+  component is sent whole, or started, changed by deltas (JSON Patch for
+  structured data) and ended. Activities and metadata in the stream aren't
+  part of the message, and the stream doesn't repeat the user message.
 
 ### Versions
 

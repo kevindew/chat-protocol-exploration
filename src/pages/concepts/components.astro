@@ -71,15 +71,15 @@ const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
   </table>
   <p class="measure">
     Every component has an <code>id</code>, a UUID the server gives it. Text and
-    structured components can come in any order, so a reply can have text, a
-    callout, then more text.
+    structured components can come in any order, so an assistant message can
+    have text, a callout, then more text.
   </p>
 
   <h2>Text</h2>
   <p class="measure">
     A text component holds a list of text content. Each piece says what it is:
-    <code>markdown</code> for the assistant’s replies, or <code>plain</code> for
-    what the end user typed. More kinds, such as text with citations, can be
+    <code>markdown</code> for the assistant’s messages, or <code>plain</code>{' '}
+    for what the end user typed. More kinds, such as text with citations, can be
     added later.
   </p>
   <Json caption="A text component" value={text} />
@@ -165,7 +165,8 @@ const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
 
   <h2>Components don’t change</h2>
   <p class="measure">
-    Once a reply is complete, its components are fixed. Responses to them are
-    recorded beside them, in the assistant message’s <code>responses</code>.
+    Once the invocation that wrote them succeeds, components are fixed.
+    Responses to them are recorded beside them, in the assistant message’s{' '}
+    <code>responses</code>.
   </p>
 </Page>

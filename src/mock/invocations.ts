@@ -1,16 +1,23 @@
-// Streams the mock agent's reply to a user message, and stores the exchange
-// when it completes.
+// Invokes the mock agent with a user message, streams the assistant message
+// it writes, and stores the exchange when the invocation succeeds.
 import { randomUUID } from 'node:crypto';
 import type {
   ApiVersion,
   AssistantMessage,
   ComponentResponse,
-  ReplyEvent,
+  StreamEvent,
+  UserMessage,
 } from '../lib/api-types.ts';
 import { formatServerSentEvent } from '../lib/event-stream.ts';
 import { buildExchange } from '../lib/exchange.ts';
 import { presentEvents } from '../lib/versioned.ts';
-import { buildComponent, reply, type Turn } from './agent.ts';
+import {
+  agentOutput,
+  buildComponent,
+  listStream,
+  type ComponentSpec,
+  type Turn,
+} from './agent.ts';
 import { versionHeaders } from './http.ts';
 import { conversationPath, type StoredConversation } from './store.ts';
 
@@ -21,8 +28,8 @@ export type UserTurn = Turn & {
   respondingTo?: AssistantMessage;
 };
 
-export type ReplyTiming = {
-  /** The pause between deltas. The assistant "thinks" for ten of these first. */
+export type StreamTiming = {
+  /** The pause between deltas. The agent "thinks" for ten of these first. */
   delayMs: number;
 };
 
@@ -31,86 +38,147 @@ const chunk = (text: string) => text.match(/(\S+\s*){1,3}|\s+/g) ?? [];
 
 const now = () => new Date().toISOString();
 
-function replyEvents(
+/** A component's events: streamed a list item at a time, or sent whole. */
+function componentEvents(spec: ComponentSpec): StreamEvent[] {
+  const componentId = randomUUID();
+  const stream = listStream(spec);
+  if (!stream) {
+    return [
+      {
+        event: 'structuredComponent',
+        data: { component: buildComponent(spec, componentId) },
+      },
+    ];
+  }
+  return [
+    {
+      event: 'structuredComponentStarted',
+      data: {
+        componentId,
+        component: spec.component,
+        data: { ...spec.data, [stream.list]: [] },
+        fallback: [{ type: 'markdown', text: stream.head }],
+      },
+    },
+    ...stream.items.map(({ value, line }, index): StreamEvent => ({
+      event: 'structuredComponentDelta',
+      data: {
+        componentId,
+        patch: [{ op: 'add', path: `/${stream.list}/-`, value }],
+        fallback: index > 0 ? `\n${line}` : line,
+      },
+    })),
+    { event: 'structuredComponentEnded', data: { componentId } },
+  ];
+}
+
+function textEvents(text: string, whole = false, ended = true): StreamEvent[] {
+  const componentId = randomUUID();
+  if (whole) {
+    return [
+      {
+        event: 'textComponent',
+        data: {
+          component: {
+            id: componentId,
+            type: 'textComponent',
+            content: [{ type: 'markdown', text }],
+          },
+        },
+      },
+    ];
+  }
+  return [
+    {
+      event: 'textComponentStarted',
+      data: { componentId, contentType: 'markdown' },
+    },
+    ...chunk(text).map((delta): StreamEvent => ({
+      event: 'textComponentDelta',
+      data: { componentId, delta },
+    })),
+    ...(ended
+      ? [{ event: 'textComponentEnded', data: { componentId } } as const]
+      : []),
+  ];
+}
+
+function invocationEvents(
   conversation: StoredConversation,
   turn: UserTurn,
   isNewConversation: boolean,
-): ReplyEvent[] {
-  const { text, components = [], failAfter } = reply(turn);
-  const assistantId = randomUUID();
-  const streamed = failAfter === undefined ? text : text.slice(0, failAfter);
-  const events: ReplyEvent[] = [];
+): StreamEvent[] {
+  const { text, whole, components = [], failAfter } = agentOutput(turn);
+  const messageId = randomUUID();
+  const activityId = randomUUID();
+  const events: StreamEvent[] = [];
 
   if (isNewConversation) {
     events.push({
-      event: 'conversation.created',
+      event: 'metadata',
       data: {
-        conversationId: conversation.id,
-        createdAt: conversation.createdAt,
+        type: 'conversation',
+        data: {
+          conversationId: conversation.id,
+          createdAt: conversation.createdAt,
+        },
       },
     });
   }
-  const textId = randomUUID();
-  events.push(
-    {
-      event: 'userMessage.received',
-      data: {
-        messageId: randomUUID(),
-        createdAt: now(),
-        components: [
-          {
-            id: randomUUID(),
-            type: 'textComponent',
-            content: [{ type: 'plain', text: turn.content }],
-          },
-        ],
-        ...(turn.response && { response: turn.response }),
+  events.push({
+    event: 'invokeStarted',
+    data: { messageId, createdAt: now() },
+  });
+  if (!whole) {
+    events.push(
+      {
+        event: 'activitySnapshot',
+        data: {
+          activityId,
+          type: 'status',
+          data: { text: 'Searching guidance' },
+        },
       },
-    },
-    {
-      event: 'assistantMessage.started',
-      data: { messageId: assistantId, createdAt: now() },
-    },
-    ...chunk(streamed).map((delta): ReplyEvent => ({
-      event: 'assistantMessage.textDelta',
-      data: { messageId: assistantId, componentId: textId, delta },
-    })),
-  );
+      {
+        event: 'activitySnapshot',
+        data: { activityId, type: 'status', data: null },
+      },
+    );
+  }
 
   if (failAfter !== undefined) {
-    events.push({
-      event: 'error',
-      data: { error: 'The assistant could not finish its reply' },
-    });
-    return events;
+    return [
+      ...events,
+      ...textEvents(text.slice(0, failAfter), false, false),
+      {
+        event: 'invokeFailed',
+        data: { error: 'The agent could not finish the message' },
+      },
+    ];
   }
   return [
     ...events,
-    ...components.map((spec): ReplyEvent => ({
-      event: 'assistantMessage.component',
-      data: {
-        messageId: assistantId,
-        component: buildComponent(spec, randomUUID()),
-      },
-    })),
+    ...textEvents(text, whole),
+    ...components.flatMap(componentEvents),
     {
-      event: 'assistantMessage.completed',
+      event: 'invokeSucceeded',
       data: {
-        messageId: assistantId,
-        feedbackUrl: `${conversationPath(conversation.id)}/messages/${assistantId}/feedback`,
+        messageId,
+        feedbackUrl: `${conversationPath(conversation.id)}/messages/${messageId}/feedback`,
       },
     },
   ];
 }
 
-/** Stores the exchange the events describe, as the API does on completion. */
+/** Stores the exchange, as the API does when the invocation succeeds. */
 function storeExchange(
   conversation: StoredConversation,
-  events: ReplyEvent[],
+  userMessage: UserMessage,
+  events: StreamEvent[],
   turn: UserTurn,
 ) {
-  const { userMessage, assistantMessage } = buildExchange(events);
-  if (!userMessage || !assistantMessage) return;
+  const { assistantMessage } = buildExchange(events);
+  if (!assistantMessage) return;
 
   if (turn.response && turn.respondingTo) {
     turn.respondingTo.responses = [
@@ -131,7 +199,23 @@ const sleep = (ms: number) =>
     ? new Promise((resolve) => setTimeout(resolve, ms))
     : Promise.resolve();
 
-export function streamReply({
+/** How long to wait before sending an event, to look like a live agent. */
+function pauseBefore(event: StreamEvent, { delayMs }: StreamTiming) {
+  switch (event.event) {
+    case 'activitySnapshot':
+      // Clearing the activity: the agent has been searching.
+      return event.data.data === null ? delayMs * 10 : 0;
+    case 'textComponentDelta':
+      return delayMs;
+    case 'structuredComponentDelta':
+    case 'structuredComponent':
+      return delayMs * 3;
+    default:
+      return 0;
+  }
+}
+
+export function streamInvocation({
   conversation,
   turn,
   version,
@@ -142,11 +226,24 @@ export function streamReply({
   conversation: StoredConversation;
   turn: UserTurn;
   version: ApiVersion;
-  timing: ReplyTiming;
+  timing: StreamTiming;
   isNewConversation?: boolean;
   headers?: Record<string, string>;
 }): Response {
-  const events = replyEvents(conversation, turn, isNewConversation);
+  const userMessage: UserMessage = {
+    id: randomUUID(),
+    role: 'user',
+    createdAt: now(),
+    components: [
+      {
+        id: randomUUID(),
+        type: 'textComponent',
+        content: [{ type: 'plain', text: turn.content }],
+      },
+    ],
+    ...(turn.response && { response: turn.response }),
+  };
+  const events = invocationEvents(conversation, turn, isNewConversation);
   const encoder = new TextEncoder();
   let cancelled = false;
   conversation.replyInProgress = true;
@@ -154,16 +251,10 @@ export function streamReply({
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       for (const event of presentEvents(events, version)) {
-        const pause =
-          event.event === 'assistantMessage.textDelta'
-            ? timing.delayMs
-            : event.event === 'assistantMessage.started'
-              ? timing.delayMs * 10
-              : 0;
-        await sleep(pause);
+        await sleep(pauseBefore(event, timing));
         if (cancelled) return;
-        if (event.event === 'assistantMessage.completed') {
-          storeExchange(conversation, events, turn);
+        if (event.event === 'invokeSucceeded') {
+          storeExchange(conversation, userMessage, events, turn);
         }
         controller.enqueue(
           encoder.encode(
@@ -178,7 +269,7 @@ export function streamReply({
       controller.close();
     },
     cancel() {
-      // A client that hangs up loses the reply, and nothing is stored.
+      // A client that hangs up loses the message, and nothing is stored.
       cancelled = true;
       conversation.replyInProgress = false;
     },

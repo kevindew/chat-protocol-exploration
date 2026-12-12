@@ -9,7 +9,7 @@ import {
   type NewUserMessage,
 } from '../lib/api-types.ts';
 import { error, invalid } from './http.ts';
-import type { UserTurn } from './replies.ts';
+import type { UserTurn } from './invocations.ts';
 import { latestAssistantMessage, type StoredConversation } from './store.ts';
 
 type TurnResult = { turn: UserTurn } | { response: Response };

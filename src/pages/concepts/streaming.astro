@@ -11,25 +11,38 @@ type EventSchema = {
   properties: { event: { const: string } };
 };
 
-const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
+const events = (schema('StreamEvent') as { oneOf: { $ref: string }[] }).oneOf
   .map((ref) => lookup(spec, ref.$ref) as EventSchema)
   .map((e) => ({
     name: e.properties.event.const,
     description: e.description,
     since: e['x-since-version'],
   }));
+
+const GROUPS: [string, (name: string) => boolean][] = [
+  ['The invocation', (name) => name.startsWith('invoke')],
+  ['Text components', (name) => name.startsWith('textComponent')],
+  ['Structured components', (name) => name.startsWith('structuredComponent')],
+  ['Unsupported components', (name) => name.startsWith('unsupportedComponent')],
+  ['Activity', (name) => name.startsWith('activity')],
+  ['Metadata', (name) => name === 'metadata'],
+];
+const groups = GROUPS.map(([title, test]) => ({
+  title,
+  events: events.filter((e) => test(e.name)),
+}));
 ---
 
-<Page title="Streamed replies" section="concepts">
+<Page title="Streaming" section="concepts">
   <span class="caption">Concepts</span>
-  <h1>Streamed replies</h1>
+  <h1>Streaming</h1>
   <p class="lede">
-    The assistant’s reply arrives as a stream of events, so the end user sees it
-    being written. The events are pieces of the exchange. The messages the API
-    stores are those pieces put together.
+    A user message invokes the agent, and the assistant message it writes
+    arrives as a stream of events, so the end user sees it being written. The
+    events build the message up a component at a time.
   </p>
 
-  <h2>Watch a reply arrive</h2>
+  <h2>Watch a message arrive</h2>
   <p class="measure">
     These are the document’s own examples, played in your browser. On the left
     is what the client receives. On the right is what it shows, built up from
@@ -38,126 +51,140 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
   <StreamReplay
     id="replay"
     examples={[
-      'NewConversationReplyStream',
-      'ReplyStream',
-      'QuestionReplyStream',
-      'UnsupportedQuestionReplyStream',
-      'FailedReplyStream',
+      'NewConversationStream',
+      'FollowUpStream',
+      'QuestionStream',
+      'UnsupportedQuestionStream',
+      'ResponseStream',
+      'FailedStream',
     ]}
   />
 
-  <h2>The events</h2>
+  <h2>The shape of a stream</h2>
   <p class="measure">
     Adding a message, or starting a conversation with one, responds with
-    Server-Sent Events. Each event has a name, and its data is JSON.
+    Server-Sent Events. Each event has a name, and its data is JSON. A stream
+    follows one invocation of the agent:
   </p>
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col">Event</th>
-        <th scope="col">What it means</th>
-      </tr>
-    </thead>
-    <tbody>
-      {events.map((e) => (
-        <tr>
-          <td>
-            <code>{e.name}</code>
-            {e.since && (
-              <>
-                <br />
-                <strong class="tag tag--orange">from {e.since}</strong>
-              </>
-            )}
-          </td>
-          <td>{e.description}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+  <ol class="list list--number measure">
+    <li>
+      any <code>metadata</code>, such as the new conversation’s id when starting
+      one
+    </li>
+    <li>
+      <code>invokeStarted</code>, which gives the assistant message its id
+    </li>
+    <li>
+      the events that build the assistant message’s components, and
+      <code>activitySnapshot</code> and <code>activityDelta</code> events about
+      what the agent is doing
+    </li>
+    <li>
+      exactly one of <code>invokeSucceeded</code> or <code>invokeFailed</code>
+    </li>
+  </ol>
   <p class="measure">
-    A stream always starts with the user message and the start of the
-    assistant’s, and ends with exactly one of
-    <code>assistantMessage.completed</code> or <code>error</code>. In between
-    come the reply’s components, in the order they’re shown.
-  </p>
-
-  <h2>Events are pieces, messages are the whole</h2>
-  <p class="measure">
-    The stream doesn’t repeat whole messages. Each event says only what happened
-    at that moment, and a client builds the messages up as they come. When the
-    reply completes, the API stores the two messages, and listing the
+    The stream doesn’t carry the user message: the client already has it. When
+    the invocation succeeds, the API stores both messages, and listing the
     conversation’s messages returns them.
   </p>
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col">In the stored assistant message</th>
-        <th scope="col">Comes from</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>
-          <code>id</code>, <code>createdAt</code>
-        </td>
-        <td>
-          <code>assistantMessage.started</code>
-        </td>
-      </tr>
-      <tr>
-        <td>
-          a <code>textComponent</code> in <code>components</code>
-        </td>
-        <td>
-          every <code>assistantMessage.textDelta</code> with its
-          <code>componentId</code>, joined in order
-        </td>
-      </tr>
-      <tr>
-        <td>
-          any other component in <code>components</code>
-        </td>
-        <td>
-          its <code>assistantMessage.component</code> event
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <code>feedbackUrl</code>
-        </td>
-        <td>
-          <code>assistantMessage.completed</code>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+
+  <h2>Streamed, or sent whole</h2>
   <p class="measure">
-    So the stream and the messages differ by design. The stream is for showing a
-    reply as it happens. The messages are the record, for showing a conversation
-    again later.
+    A component either streams or arrives whole. Streaming suits text the agent
+    is writing, and a component that’s filled in a piece at a time, such as a
+    list of sources. A component the agent has all at once, such as a callout,
+    comes in a single event named after its type:
+    <code>textComponent</code>, <code>structuredComponent</code> or
+    <code>unsupportedComponent</code>, holding the whole component.
+  </p>
+  <p class="measure">A streamed component is:</p>
+  <ul class="list list--bullet measure">
+    <li>
+      <strong>started</strong>, with its id and, for a structured component, its
+      kind and the <code>data</code> and <code>fallback</code> it starts with
+    </li>
+    <li>
+      <strong>changed</strong> by deltas: text added to the end of a text
+      component, or a JSON Patch to a structured component’s
+      <code>data</code> with text to add to its fallback. A snapshot replaces a
+      structured component’s <code>data</code> whole.
+    </li>
+    <li>
+      <strong>ended</strong>, when it’s complete
+    </li>
+  </ul>
+  <p class="measure">
+    Every component event names its component by <code>componentId</code>, so
+    several components can be open at once. Components are shown in the order
+    they start, whatever order they end in.
   </p>
 
-  <h2>When a reply fails</h2>
+  <h2>The events</h2>
+  {groups.map((group) => (
+    <>
+      <h3>{group.title}</h3>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">What it means</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.events.map((e) => (
+            <tr>
+              <td>
+                <code>{e.name}</code>
+                {e.since && (
+                  <>
+                    <br />
+                    <strong class="tag tag--orange">from {e.since}</strong>
+                  </>
+                )}
+              </td>
+              <td>{e.description}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))}
+
+  <h2>Activity</h2>
   <p class="measure">
-    If the assistant can’t finish, the stream ends with an <code>error</code>
-    event. Neither message is stored, so the conversation is as it was before,
-    and the client can offer to send the message again.
+    While the agent works, it can say what it’s doing, such as searching
+    guidance, for the client to show. An activity has an id, a<code>type</code>{' '}
+    and JSON <code>data</code> for that type. A snapshot sets it, a delta
+    patches its data, and a snapshot with <code>data</code> of
+    <code>null</code> clears it. Activities aren’t part of the assistant
+    message, so they aren’t stored. For now the only type is
+    <code>status</code>, a line of text.
   </p>
 
-  <div class="inset">
-    <p>
-      <strong>Open question:</strong> these events are a first sketch, to be
-      designed further. For example, how a text component with citations should
-      stream.
-    </p>
-  </div>
+  <h2>Metadata</h2>
+  <p class="measure">
+    Metadata is information about the stream that isn’t part of a message, of a
+    <code>type</code>. For now the only type is <code>conversation</code>, sent
+    first when a message starts a conversation, so the client learns its id
+    straight away.
+  </p>
+
+  <h2>When an invocation fails</h2>
+  <p class="measure">
+    If the agent can’t finish, the stream ends with <code>invokeFailed</code>.
+    Components still open aren’t ended first. Neither message is stored, so the
+    conversation is as it was before, and the client can offer to send the
+    message again.
+  </p>
 
   <h2>Adding new events</h2>
   <p class="measure">
     Clients ignore events they don’t recognise. That lets a new version add
     events without breaking anything. The API still only sends a client the
-    events, and the kinds of component, its version has.
+    events, and the kinds of component, its version has. A structured component
+    the version doesn’t have streams as an unsupported component: only its
+    fallback text, without the patches to its data.
   </p>
 
   <h2>How the document describes a stream</h2>
@@ -167,7 +194,7 @@ const events = (schema('ReplyEvent') as { oneOf: { $ref: string }[] }).oneOf
     its JSON data must match.
   </p>
   <Yaml
-    caption="components.schemas.AssistantMessageTextDeltaEvent"
-    value={schema('AssistantMessageTextDeltaEvent')}
+    caption="components.schemas.StructuredComponentDeltaEvent"
+    value={schema('StructuredComponentDeltaEvent')}
   />
 </Page>

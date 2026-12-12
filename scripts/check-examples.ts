@@ -12,7 +12,8 @@
 // 2026-12-01 client would be sent.
 import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
-import { replyOrderProblems } from '../src/lib/exchange.ts';
+import type { StreamEvent } from '../src/lib/api-types.ts';
+import { streamOrderProblems } from '../src/lib/exchange.ts';
 import { loadSpec } from '../src/lib/spec.ts';
 import {
   createSpecValidator,
@@ -43,7 +44,7 @@ const isRef = (node: unknown): node is Ref =>
   typeof (node as Ref | undefined)?.$ref === 'string';
 
 function checkSpec(spec: OpenApiDocument, label: string) {
-  const { validate, validateReplyEvent } = createSpecValidator(spec);
+  const { validate, validateStreamEvent } = createSpecValidator(spec);
   const problems: string[] = [];
   let checked = 0;
 
@@ -66,12 +67,13 @@ function checkSpec(spec: OpenApiDocument, label: string) {
       checked += 1;
       report(
         `${where} event ${index + 1} (${event.event})`,
-        validateReplyEvent(event),
+        validateStreamEvent(event),
       );
     });
-    for (const problem of replyOrderProblems(
-      events.map((e) => e.event ?? ''),
-    )) {
+    const parsed = events.map(
+      (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
+    );
+    for (const problem of streamOrderProblems(parsed)) {
       fail(where, problem);
     }
   };

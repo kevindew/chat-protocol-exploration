@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ApiVersion, ReplyEvent } from '../lib/api-types.ts';
+import type { ApiVersion, StreamEvent } from '../lib/api-types.ts';
 import { parseEventStream } from '../lib/event-stream.ts';
-import { replyOrderProblems } from '../lib/exchange.ts';
+import { streamOrderProblems } from '../lib/exchange.ts';
 import { loadSpec } from '../lib/spec.ts';
 import { createSpecValidator, describeErrors } from '../lib/spec-validator.ts';
 import { lookup, specForVersion } from '../lib/versions.ts';
@@ -21,7 +21,7 @@ const escape = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 function client(version?: ApiVersion, options = {}) {
   const handle = createMockApi(spec, { delayMs: 0, ...options });
   const versioned = specForVersion(spec, version ?? '2026-12-01');
-  const { validate, validateReplyEvent } = createSpecValidator(versioned);
+  const { validate, validateStreamEvent } = createSpecValidator(versioned);
 
   const checkResponse = async (
     template: string,
@@ -51,17 +51,15 @@ function client(version?: ApiVersion, options = {}) {
       const events = parseEventStream(text);
       for (const event of events) {
         expect(
-          validateReplyEvent(event),
-          describeErrors(validateReplyEvent(event)),
+          validateStreamEvent(event),
+          describeErrors(validateStreamEvent(event)),
         ).toEqual([]);
       }
-      expect(replyOrderProblems(events.map((e) => e.event ?? ''))).toEqual([]);
-      return {
-        text,
-        events: events.map(
-          (e) => ({ event: e.event, data: JSON.parse(e.data) }) as ReplyEvent,
-        ),
-      };
+      const parsed = events.map(
+        (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
+      );
+      expect(streamOrderProblems(parsed)).toEqual([]);
+      return { text, events: parsed };
     }
     const body = JSON.parse(text);
     const pointer =
@@ -125,9 +123,9 @@ async function startConversation(
   const { events } = await call('POST', CONVERSATIONS, CONVERSATIONS, {
     message: text(content),
   });
-  const created = events?.find((e) => e.event === 'conversation.created');
-  return created?.event === 'conversation.created'
-    ? created.data.conversationId
+  const metadata = events?.find((e) => e.event === 'metadata');
+  return metadata?.event === 'metadata'
+    ? metadata.data.data.conversationId
     : '';
 }
 
@@ -142,11 +140,9 @@ type Listed = {
   responses?: { componentId: string; data: unknown }[];
 };
 
-const lastAssistantId = (events: ReplyEvent[] = []) => {
-  const started = events.find((e) => e.event === 'assistantMessage.started');
-  return started?.event === 'assistantMessage.started'
-    ? started.data.messageId
-    : '';
+const lastAssistantId = (events: StreamEvent[] = []) => {
+  const started = events.find((e) => e.event === 'invokeStarted');
+  return started?.event === 'invokeStarted' ? started.data.messageId : '';
 };
 
 const componentNamed = (message: Listed, name: string) =>
@@ -171,7 +167,7 @@ describe('the mock API', () => {
 
       const { body: page } = await call('GET', `${path}/messages`, MESSAGES);
       const question: Listed = page.messages[1];
-      const reply =
+      const message =
         version === '2027-03-01'
           ? answer(componentNamed(question, 'singleSelect')!.id)
           : text('Employed');
@@ -179,7 +175,7 @@ describe('the mock API', () => {
         'POST',
         `${path}/messages`,
         MESSAGES,
-        reply,
+        message,
       );
       await call(
         'POST',
@@ -302,7 +298,7 @@ describe('the mock API', () => {
     expect(response.status).toBe(409);
   });
 
-  it('refuses a message while a reply is streaming', async () => {
+  it('refuses a message while the agent is working on one', async () => {
     const call = client('2026-12-01', { delayMs: 5 });
     const id = await startConversation(call, 'hello');
     const path = `${CONVERSATIONS}/${id}/messages`;
@@ -314,9 +310,9 @@ describe('the mock API', () => {
     expect(response.status).toBe(409);
   });
 
-  it('stores nothing from a reply that fails', async () => {
+  it('stores nothing from an invocation that fails', async () => {
     const call = client('2026-12-01');
-    const id = await startConversation(call, 'Show me a failed reply');
+    const id = await startConversation(call, 'Show me a failure');
 
     const { body } = await call(
       'GET',

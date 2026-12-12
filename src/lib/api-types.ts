@@ -143,41 +143,71 @@ export type TextMessageInput = { content: PlainText[] };
 export type ResponseMessageInput = { response: ComponentResponse };
 export type NewUserMessage = TextMessageInput | ResponseMessageInput;
 
-/** A reply stream event, with its `data` parsed. */
-export type ReplyEvent =
-  | {
-      event: 'conversation.created';
-      data: { conversationId: string; createdAt: string };
-    }
-  | {
-      event: 'userMessage.received';
-      data: {
-        messageId: string;
-        createdAt: string;
-        components: TextComponent[];
-        response?: ComponentResponse;
-      };
-    }
-  | {
-      event: 'assistantMessage.started';
-      data: { messageId: string; createdAt: string };
-    }
-  | {
-      event: 'assistantMessage.textDelta';
-      data: { messageId: string; componentId: string; delta: string };
-    }
-  | {
-      event: 'assistantMessage.component';
-      data: {
-        messageId: string;
-        component: StructuredComponent | UnsupportedComponent;
-      };
-    }
-  | {
-      event: 'assistantMessage.completed';
-      data: { messageId: string; feedbackUrl: string };
-    }
-  | { event: 'error'; data: { error: string } };
+/** An operation of a JSON Patch (RFC 6902). */
+export type JsonPatchOperation =
+  | { op: 'add' | 'replace' | 'test'; path: string; value: unknown }
+  | { op: 'remove'; path: string }
+  | { op: 'move' | 'copy'; from: string; path: string };
+
+/** What the agent is doing, such as searching. */
+export type StatusActivity = { type: 'status'; data: { text: string } | null };
+export type Activity = StatusActivity;
+
+export type ConversationMetadata = {
+  type: 'conversation';
+  data: { conversationId: string; createdAt: string };
+};
+export type Metadata = ConversationMetadata;
+
+type Event<Name extends string, Data> = { event: Name; data: Data };
+
+/** A stream event, with its `data` parsed. */
+export type StreamEvent =
+  | Event<'invokeStarted', { messageId: string; createdAt: string }>
+  | Event<'invokeSucceeded', { messageId: string; feedbackUrl: string }>
+  | Event<'invokeFailed', { error: string }>
+  | Event<
+      'textComponentStarted',
+      { componentId: string; contentType: TextContent['type'] }
+    >
+  | Event<
+      'textComponentDelta',
+      { componentId: string; delta: string; contentType?: TextContent['type'] }
+    >
+  | Event<'textComponentEnded', { componentId: string }>
+  | Event<'textComponent', { component: TextComponent }>
+  | Event<
+      'structuredComponentStarted',
+      {
+        componentId: string;
+        component: string;
+        data?: Record<string, unknown>;
+        fallback?: TextContent[];
+      }
+    >
+  | Event<
+      'structuredComponentDelta',
+      { componentId: string; patch?: JsonPatchOperation[]; fallback?: string }
+    >
+  | Event<
+      'structuredComponentSnapshot',
+      { componentId: string; data: Record<string, unknown> }
+    >
+  | Event<'structuredComponentEnded', { componentId: string }>
+  | Event<'structuredComponent', { component: StructuredComponent }>
+  | Event<
+      'unsupportedComponentStarted',
+      { componentId: string; component: string; fallback?: TextContent[] }
+    >
+  | Event<
+      'unsupportedComponentDelta',
+      { componentId: string; fallback: string }
+    >
+  | Event<'unsupportedComponentEnded', { componentId: string }>
+  | Event<'unsupportedComponent', { component: UnsupportedComponent }>
+  | Event<'activitySnapshot', { activityId: string } & Activity>
+  | Event<'activityDelta', { activityId: string; patch: JsonPatchOperation[] }>
+  | Event<'metadata', Metadata>;
 
 export type ApiError = { error: string };
 export type ValidationError = ApiError & {

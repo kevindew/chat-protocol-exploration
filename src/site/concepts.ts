@@ -12,8 +12,8 @@ export const concepts = [
   },
   {
     href: '/concepts/streaming/',
-    title: 'Streamed replies',
-    text: 'How a reply arrives in pieces, and how those pieces become messages.',
+    title: 'Streaming',
+    text: 'How the assistant’s message arrives as events, a component at a time.',
   },
   {
     href: '/concepts/versions/',

@@ -1,8 +1,12 @@
 ---
 // Replays stream examples from the document in the browser: the events as
-// they arrive, the messages a client builds from them, and the messages the
-// API stores once the reply completes. It needs no server.
-import { exampleSummary, exampleText } from '../site/spec-data.ts';
+// they arrive, the assistant message a client builds from them, and the
+// messages the API stores once the invocation succeeds. It needs no server.
+import {
+  exampleSummary,
+  exampleText,
+  userMessageFor,
+} from '../site/spec-data.ts';
 
 type Props = {
   /** Names of stream examples in `components.examples`. */
@@ -15,13 +19,14 @@ const streams = examples.map((name) => ({
   name,
   summary: exampleSummary(name),
   text: exampleText(name),
+  userMessage: userMessageFor(name),
 }));
 ---
 
 <stream-replay data-streams={JSON.stringify(streams)}>
   <div>
     <label class="label" for={`${id}-example`} hidden={streams.length < 2}>
-      Reply
+      Stream
     </label>
     <select
       class="select"
@@ -58,28 +63,42 @@ const streams = examples.map((name) => ({
 </stream-replay>
 
 <script>
-  import type { ReplyEvent } from '../lib/api-types.ts';
+  import type { StreamEvent, UserMessage } from '../lib/api-types.ts';
   import {
     parseEventStream,
     formatServerSentEvent,
   } from '../lib/event-stream.ts';
   import {
-    applyReplyEvent,
+    applyStreamEvent,
     emptyExchange,
     type Exchange,
   } from '../lib/exchange.ts';
-  import { escapeHtml, renderMessage } from '../site/render.ts';
+  import {
+    escapeHtml,
+    renderActivities,
+    renderMessage,
+  } from '../site/render.ts';
 
-  type Stream = { name: string; summary: string; text: string };
+  type Stream = {
+    name: string;
+    summary: string;
+    text: string;
+    userMessage: UserMessage;
+  };
 
-  const PAUSES: Partial<Record<ReplyEvent['event'], number>> = {
-    'assistantMessage.started': 900,
-    'assistantMessage.textDelta': 250,
+  const PAUSES: Partial<Record<StreamEvent['event'], number>> = {
+    invokeStarted: 900,
+    activitySnapshot: 900,
+    activityDelta: 900,
+    textComponentDelta: 250,
+    structuredComponentDelta: 400,
+    unsupportedComponentDelta: 400,
   };
 
   class StreamReplay extends HTMLElement {
     #streams: Stream[] = [];
-    #events: ReplyEvent[] = [];
+    #events: StreamEvent[] = [];
+    #userMessage?: UserMessage;
     #raw: string[] = [];
     #next = 0;
     #exchange: Exchange = emptyExchange;
@@ -105,9 +124,10 @@ const streams = examples.map((name) => ({
       const name = this.#part<HTMLSelectElement>('select').value;
       const stream = this.#streams.find((s) => s.name === name);
       const parsed = parseEventStream(stream?.text ?? '');
+      this.#userMessage = stream?.userMessage;
       this.#raw = parsed.map(formatServerSentEvent);
       this.#events = parsed.map(
-        (e) => ({ event: e.event, data: JSON.parse(e.data) }) as ReplyEvent,
+        (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
       );
       this.#next = 0;
       this.#exchange = emptyExchange;
@@ -138,7 +158,7 @@ const streams = examples.map((name) => ({
       const raw = this.#raw[this.#next];
       if (!event || raw === undefined) return false;
       this.#next += 1;
-      this.#exchange = applyReplyEvent(this.#exchange, event);
+      this.#exchange = applyStreamEvent(this.#exchange, event);
 
       const rawPanel = this.#part('raw');
       rawPanel.querySelector('.stream__new')?.classList.remove('stream__new');
@@ -156,27 +176,31 @@ const streams = examples.map((name) => ({
     }
 
     #render() {
-      const { userMessage, assistantMessage, status, error } = this.#exchange;
-      const finished = this.#next >= this.#events.length && this.#next > 0;
-      const chat = [
-        userMessage ? renderMessage(userMessage) : '',
-        assistantMessage
-          ? renderMessage(assistantMessage, {
-              streaming: status === 'streaming',
-              error,
-            })
-          : '',
-      ].join('');
-      this.#part('chat').innerHTML =
-        chat || '<p class="secondary">Play the stream to see the reply.</p>';
+      const { assistantMessage, activities, status, error } = this.#exchange;
+      const userMessage = this.#userMessage;
+      const started = this.#next > 0;
+      const finished = this.#next >= this.#events.length && started;
+      const streaming = status === 'streaming';
+      this.#part('chat').innerHTML = started
+        ? [
+            userMessage ? renderMessage(userMessage) : '',
+            assistantMessage
+              ? renderMessage(assistantMessage, {
+                  streaming,
+                  error,
+                  activities: streaming ? renderActivities(activities) : '',
+                })
+              : '',
+          ].join('')
+        : '<p class="secondary">Play the stream to see the assistant’s message arrive.</p>';
 
       const stored = this.#part('stored');
       stored.hidden = !finished;
       if (!finished) return;
       const failed = status === 'failed';
       this.#part('stored-intro').textContent = failed
-        ? 'Nothing. The reply failed, so neither message is kept, and the client can offer to send the message again.'
-        : 'The two messages, put together from the events. Listing the conversation’s messages returns these.';
+        ? 'Nothing. The invocation failed, so neither message is kept, and the client can offer to send the message again.'
+        : 'The user message the client sent, and the assistant message put together from the events. Listing the conversation’s messages returns these.';
       this.#part('stored-json').textContent = failed
         ? '[]'
         : JSON.stringify([userMessage, assistantMessage], null, 2);

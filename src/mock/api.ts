@@ -24,7 +24,7 @@ import {
   versionHeaders,
   type FieldErrors,
 } from './http.ts';
-import { streamReply, type ReplyTiming } from './replies.ts';
+import { streamInvocation, type StreamTiming } from './invocations.ts';
 import {
   conversationPath,
   createStore,
@@ -33,7 +33,7 @@ import {
 } from './store.ts';
 import { turnFor } from './turns.ts';
 
-export type MockApiOptions = ReplyTiming & {
+export type MockApiOptions = StreamTiming & {
   /** Messages per page when listing a conversation's messages. */
   pageSize?: number;
 };
@@ -125,7 +125,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
     return conversation ?? error(404, 'Conversation not found', version);
   };
 
-  const startReply = (
+  const invoke = (
     ctx: Context,
     conversation: StoredConversation,
     input: NewUserMessage,
@@ -133,7 +133,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
   ) => {
     const result = turnFor(conversation, input, ctx.version);
     if ('response' in result) return result.response;
-    return streamReply({
+    return streamInvocation({
       conversation,
       turn: result.turn,
       version: ctx.version,
@@ -155,7 +155,7 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
 
       const conversation = store.create(ctx.endUserId);
       const { message } = body as { message?: NewUserMessage };
-      if (message) return startReply(ctx, conversation, message, true);
+      if (message) return invoke(ctx, conversation, message, true);
       return json(201, toConversation(conversation), {
         ...versionHeaders(ctx.version),
         Location: conversationPath(conversation.id),
@@ -233,11 +233,11 @@ export function createMockApi(spec: OpenApiDocument, options: MockApiOptions) {
       if (conversation.replyInProgress) {
         return error(
           409,
-          'The conversation is already replying to a message',
+          'The agent is still working on an earlier message',
           ctx.version,
         );
       }
-      return startReply(ctx, conversation, read.body as NewUserMessage);
+      return invoke(ctx, conversation, read.body as NewUserMessage);
     },
 
     async giveFeedback(ctx) {

@@ -1,46 +1,60 @@
-// Builds the messages of an exchange from its reply stream.
+// Builds an assistant message from the events of its stream.
 //
-// The stream carries pieces of the exchange as they happen. Folding them in
-// order gives the user message and the assistant message, the same entities
-// the API stores and lists once the reply completes.
+// The stream carries the message's components as they're written. Folding
+// the events in order gives the assistant message the API stores and lists
+// once the invocation succeeds, and the agent's activities along the way.
 import type {
+  Activity,
   AssistantMessage,
   Component,
-  ReplyEvent,
-  UserMessage,
+  StreamEvent,
+  TextContent,
 } from './api-types.ts';
+import { applyPatch } from './json-patch.ts';
 
 export type Exchange = {
-  status: 'streaming' | 'completed' | 'failed';
+  status: 'streaming' | 'succeeded' | 'failed';
   conversationId?: string;
-  userMessage?: UserMessage;
   assistantMessage?: AssistantMessage;
+  /** What the agent is doing now, by activity id. */
+  activities: Record<string, Activity>;
   error?: string;
 };
 
-export const emptyExchange: Exchange = { status: 'streaming' };
+export const emptyExchange: Exchange = { status: 'streaming', activities: {} };
 
-export function applyReplyEvent(
+/** Appends text to the end of the last text content, creating it if needed. */
+function appendText(
+  content: TextContent[],
+  text: string,
+  type: TextContent['type'] = content.at(-1)?.type ?? 'markdown',
+): TextContent[] {
+  const last = content.at(-1);
+  if (!last || last.type !== type) return [...content, { type, text }];
+  return [...content.slice(0, -1), { ...last, text: last.text + text }];
+}
+
+export function applyStreamEvent(
   exchange: Exchange,
-  { event, data }: ReplyEvent,
+  { event, data }: StreamEvent,
 ): Exchange {
   const assistant = exchange.assistantMessage;
-  const withComponents = (components: Component[]): Exchange =>
+  const components = assistant?.components ?? [];
+  const withComponents = (next: Component[]): Exchange =>
     assistant
-      ? { ...exchange, assistantMessage: { ...assistant, components } }
+      ? { ...exchange, assistantMessage: { ...assistant, components: next } }
       : exchange;
+  const add = (component: Component) =>
+    withComponents([...components, component]);
+  const update = (id: string, change: (c: Component) => Component) =>
+    withComponents(components.map((c) => (c.id === id ? change(c) : c)));
 
   switch (event) {
-    case 'conversation.created':
-      return { ...exchange, conversationId: data.conversationId };
-    case 'userMessage.received': {
-      const { messageId, ...rest } = data;
-      return {
-        ...exchange,
-        userMessage: { id: messageId, role: 'user', ...rest },
-      };
-    }
-    case 'assistantMessage.started':
+    case 'metadata':
+      return data.type === 'conversation'
+        ? { ...exchange, conversationId: data.data.conversationId }
+        : exchange;
+    case 'invokeStarted':
       return {
         ...exchange,
         assistantMessage: {
@@ -52,76 +66,148 @@ export function applyReplyEvent(
           feedbackUrl: null,
         },
       };
-    case 'assistantMessage.textDelta': {
-      const components = assistant?.components ?? [];
-      return withComponents(
-        appendText(components, data.componentId, data.delta),
-      );
-    }
-    case 'assistantMessage.component':
-      return withComponents([...(assistant?.components ?? []), data.component]);
-    case 'assistantMessage.completed':
+    case 'invokeSucceeded':
       return assistant
         ? {
             ...exchange,
-            status: 'completed',
+            status: 'succeeded',
             assistantMessage: { ...assistant, feedbackUrl: data.feedbackUrl },
           }
         : exchange;
-    case 'error':
+    case 'invokeFailed':
       return { ...exchange, status: 'failed', error: data.error };
+
+    case 'textComponentStarted':
+      return add({ id: data.componentId, type: 'textComponent', content: [] });
+    case 'textComponentDelta':
+      return update(data.componentId, (c) =>
+        c.type === 'textComponent'
+          ? {
+              ...c,
+              content: appendText(c.content, data.delta, data.contentType),
+            }
+          : c,
+      );
+    case 'textComponent':
+    case 'structuredComponent':
+    case 'unsupportedComponent':
+      return add(data.component);
+
+    case 'structuredComponentStarted':
+      return add({
+        id: data.componentId,
+        type: 'structuredComponent',
+        component: data.component,
+        data: data.data ?? {},
+        fallback: data.fallback ?? [],
+      } as Component);
+    case 'structuredComponentDelta':
+      return update(data.componentId, (c) =>
+        c.type === 'structuredComponent'
+          ? ({
+              ...c,
+              data: data.patch ? applyPatch(c.data, data.patch) : c.data,
+              fallback: data.fallback
+                ? appendText(c.fallback, data.fallback)
+                : c.fallback,
+            } as Component)
+          : c,
+      );
+    case 'structuredComponentSnapshot':
+      return update(data.componentId, (c) =>
+        c.type === 'structuredComponent'
+          ? ({ ...c, data: structuredClone(data.data) } as Component)
+          : c,
+      );
+
+    case 'unsupportedComponentStarted':
+      return add({
+        id: data.componentId,
+        type: 'unsupportedComponent',
+        component: data.component,
+        fallback: data.fallback ?? [],
+      });
+    case 'unsupportedComponentDelta':
+      return update(data.componentId, (c) =>
+        c.type === 'unsupportedComponent'
+          ? { ...c, fallback: appendText(c.fallback, data.fallback) }
+          : c,
+      );
+
+    case 'textComponentEnded':
+    case 'structuredComponentEnded':
+    case 'unsupportedComponentEnded':
+      return exchange;
+
+    case 'activitySnapshot': {
+      const { activityId, ...activity } = data;
+      const { [activityId]: _, ...others } = exchange.activities;
+      return {
+        ...exchange,
+        activities:
+          activity.data === null
+            ? others
+            : { ...others, [activityId]: activity },
+      };
+    }
+    case 'activityDelta': {
+      const current = exchange.activities[data.activityId];
+      if (!current) return exchange;
+      return {
+        ...exchange,
+        activities: {
+          ...exchange.activities,
+          [data.activityId]: {
+            ...current,
+            data: applyPatch(current.data, data.patch),
+          } as Activity,
+        },
+      };
+    }
   }
 }
 
-/**
- * Adds a delta to the end of its text component, starting the component if
- * this is its first delta.
- */
-function appendText(
-  components: Component[],
-  componentId: string,
-  delta: string,
-): Component[] {
-  const last = components.at(-1);
-  if (last?.type !== 'textComponent' || last.id !== componentId) {
-    return [
-      ...components,
-      {
-        id: componentId,
-        type: 'textComponent',
-        content: [{ type: 'markdown', text: delta }],
-      },
-    ];
+export const buildExchange = (events: StreamEvent[]) =>
+  events.reduce(applyStreamEvent, emptyExchange);
+
+const ENDS = ['invokeSucceeded', 'invokeFailed'];
+
+/** What's wrong with the order of a stream's events, if anything. */
+export function streamOrderProblems(events: StreamEvent[]): string[] {
+  const problems: string[] = [];
+  const body = events.slice(events.findIndex((e) => e.event !== 'metadata'));
+  if (body[0]?.event !== 'invokeStarted') {
+    problems.push('should start with invokeStarted, after any metadata');
   }
-  const content = [...last.content];
-  const end = content.at(-1);
-  content[content.length - 1] = { ...end!, text: end!.text + delta };
-  return [...components.slice(0, -1), { ...last, content }];
-}
-
-export const buildExchange = (events: ReplyEvent[]) =>
-  events.reduce(applyReplyEvent, emptyExchange);
-
-const START = 'userMessage.received,assistantMessage.started';
-const MIDDLE = new Set([
-  'assistantMessage.textDelta',
-  'assistantMessage.component',
-]);
-const ENDS = ['assistantMessage.completed', 'error'];
-
-/** What's wrong with the order of a reply stream's events, if anything. */
-export function replyOrderProblems(eventNames: string[]): string[] {
-  const problems = [];
-  const body =
-    eventNames[0] === 'conversation.created' ? eventNames.slice(1) : eventNames;
-  if (body.slice(0, 2).join() !== START) {
-    problems.push(`should start with ${START}`);
-  }
-  if (!ENDS.includes(eventNames.at(-1) ?? '')) {
+  const end = body.at(-1)?.event ?? '';
+  if (!ENDS.includes(end)) {
     problems.push(`should end with one of ${ENDS.join(', ')}`);
   }
-  if (!body.slice(2, -1).every((name) => MIDDLE.has(name))) {
-    problems.push('only text deltas and components belong in the middle');
+
+  const open = new Set<string>();
+  const seen = new Set<string>();
+  for (const { event, data } of body.slice(1, -1)) {
+    if (ENDS.includes(event) || event === 'invokeStarted') {
+      problems.push(`${event} only belongs at the start or end`);
+      continue;
+    }
+    if (!('componentId' in data) && !('component' in data)) continue;
+    const id =
+      'componentId' in data
+        ? data.componentId
+        : (data.component as Component).id;
+    if (event.endsWith('Started') || !('componentId' in data)) {
+      if (seen.has(id)) problems.push(`component ${id} is sent twice`);
+      seen.add(id);
+      if (event.endsWith('Started')) open.add(id);
+    } else if (!open.has(id)) {
+      problems.push(`${event} for component ${id}, which isn't open`);
+    } else if (event.endsWith('Ended')) {
+      open.delete(id);
+    }
+  }
+  if (end === 'invokeSucceeded' && open.size > 0) {
+    problems.push(`components never ended: ${[...open].join(', ')}`);
   }
   return problems;
 }

@@ -3,6 +3,7 @@ import {
   messagesExample,
   streamExample,
 } from '../test-support/spec-examples.ts';
+import type { StructuredComponent } from './api-types.ts';
 import { buildExchange } from './exchange.ts';
 import { presentEvents, presentMessage } from './versioned.ts';
 
@@ -29,12 +30,12 @@ describe('presentMessage', () => {
 });
 
 describe('presentEvents', () => {
-  const events = streamExample('QuestionReplyStream');
+  const events = streamExample('QuestionStream');
 
   it("sends components the version doesn't have as unsupported", () => {
     const presented = presentEvents(events, '2026-12-01');
 
-    expect(presented).toEqual(streamExample('UnsupportedQuestionReplyStream'));
+    expect(presented).toEqual(streamExample('UnsupportedQuestionStream'));
     expect(buildExchange(presented).assistantMessage?.components[1]).toEqual(
       expect.objectContaining({
         type: 'unsupportedComponent',
@@ -44,18 +45,41 @@ describe('presentEvents', () => {
   });
 
   it('keeps component events for components to read', () => {
-    const withSources = streamExample('NewConversationReplyStream');
+    const withSources = streamExample('NewConversationStream');
 
     expect(presentEvents(withSources, '2026-12-01')).toEqual(withSources);
   });
 
-  it('drops the response from a received message', () => {
-    const [received] = presentEvents(
-      streamExample('ResponseReplyStream'),
-      '2026-12-01',
-    );
+  it('streams only the fallback of an unsupported component', () => {
+    const presented = presentEvents(events, '2026-12-01');
 
-    expect(received?.data).not.toHaveProperty('response');
+    expect(presented.map((e) => e.event)).not.toContain(
+      'structuredComponentDelta',
+    );
+    expect(
+      presented
+        .filter((e) => e.event === 'unsupportedComponentDelta')
+        .map((e) => e.data.fallback),
+    ).toEqual(['- Employed', '\n- Self-employed', '\n- Not working']);
+  });
+
+  it('sends a whole component the version does not have as unsupported', () => {
+    const [, question] = messagesExample('MessagesPageWithQuestion');
+    const component = question!.components[1] as StructuredComponent;
+
+    expect(
+      presentEvents(
+        [{ event: 'structuredComponent', data: { component } }],
+        '2026-12-01',
+      ),
+    ).toEqual([
+      {
+        event: 'unsupportedComponent',
+        data: {
+          component: expect.objectContaining({ component: 'singleSelect' }),
+        },
+      },
+    ]);
   });
 
   it('leaves events as they are for a version with every component', () => {

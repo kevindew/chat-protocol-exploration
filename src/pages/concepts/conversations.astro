@@ -20,7 +20,7 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   <h1>Conversations and messages</h1>
   <p class="lede">
     A conversation is an exchange between an end user and the chat agent. It
-    holds their messages and the assistant’s replies, in order.
+    holds their messages and the assistant’s messages, in order.
   </p>
 
   <h2>Clients and end users</h2>
@@ -76,9 +76,9 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   </p>
   <ul class="measure">
     <li>
-      With a message, the response is the assistant’s reply, streamed. Its first
-      event, <code>conversation.created</code>, gives the new conversation’s id
-      before the reply begins.
+      With a message, the response streams the assistant’s message. Its first
+      event, <code>metadata</code> of type <code>conversation</code>, gives the
+      new conversation’s id before the agent starts.
     </li>
     <li>
       Without one, the response is the new, empty conversation. This suits an
@@ -115,8 +115,8 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   </div>
   <p class="measure">
     Messages are the record of a conversation. They are put together from the
-    events of each streamed reply, as
-    <a href="/concepts/streaming/">streamed replies</a> explains.
+    events of each stream, as
+    <a href="/concepts/streaming/">streaming</a> explains.
   </p>
 
   <h2>Returning to the latest conversation</h2>
@@ -128,11 +128,12 @@ const page = exampleValue('MessagesPage') as MessagesPage;
     <code>404</code>, and the app can start one.
   </p>
 
-  <h2>One reply at a time</h2>
+  <h2>One message at a time</h2>
   <p class="measure">
-    A conversation replies to one message at a time. While a reply is streaming,
-    the conversation’s <code>replyInProgress</code> is <code>true</code> and
-    adding another message returns <code>409 Conflict</code>.
+    The agent works on one message in a conversation at a time. While it’s
+    streaming the assistant’s message, the conversation’s{' '}
+    <code>replyInProgress</code> is <code>true</code> and adding another message
+    returns <code>409 Conflict</code>.
   </p>
 
   <h2>Feedback</h2>

@@ -3,60 +3,135 @@ import {
   messagesExample,
   streamExample,
 } from '../test-support/spec-examples.ts';
-import type { ReplyEvent } from './api-types.ts';
-import { buildExchange, replyOrderProblems } from './exchange.ts';
+import type { StreamEvent } from './api-types.ts';
+import { buildExchange, streamOrderProblems } from './exchange.ts';
+
+const started: StreamEvent = {
+  event: 'invokeStarted',
+  data: { messageId: 'm', createdAt: '' },
+};
+const succeeded: StreamEvent = {
+  event: 'invokeSucceeded',
+  data: { messageId: 'm', feedbackUrl: '' },
+};
 
 describe('buildExchange', () => {
-  it("builds the messages the API lists from a reply's events", () => {
-    const exchange = buildExchange(streamExample('NewConversationReplyStream'));
+  it('builds the assistant message the API lists from its events', () => {
+    const exchange = buildExchange(streamExample('NewConversationStream'));
 
-    expect(exchange.status).toBe('completed');
-    expect([exchange.userMessage, exchange.assistantMessage]).toEqual(
-      messagesExample('MessagesPage'),
+    expect(exchange.status).toBe('succeeded');
+    expect(exchange.conversationId).toBeDefined();
+    expect(exchange.assistantMessage).toEqual(
+      messagesExample('MessagesPage')[1],
     );
   });
 
-  it('keeps components in the order they start', () => {
-    const exchange = buildExchange(streamExample('QuestionReplyStream'));
+  it('builds a streamed structured component from patches and fallback deltas', () => {
+    const exchange = buildExchange(streamExample('QuestionStream'));
 
-    expect(
-      exchange.assistantMessage?.components.map((c) =>
-        c.type === 'structuredComponent' ? c.component : c.type,
-      ),
-    ).toEqual(['textComponent', 'singleSelect']);
+    const [, listed] = messagesExample('MessagesPageWithQuestion');
+
+    expect(exchange.assistantMessage?.components).toEqual(listed?.components);
   });
 
-  it('starts a new text component for a delta with a new component id', () => {
-    const delta = (componentId: string, text: string): ReplyEvent => ({
-      event: 'assistantMessage.textDelta',
-      data: { messageId: 'm', componentId, delta: text },
-    });
+  it('takes a whole component in one event', () => {
+    const exchange = buildExchange(streamExample('ResponseStream'));
+
+    expect(exchange.assistantMessage).toEqual(
+      messagesExample('MessagesPageWithQuestion')[3],
+    );
+  });
+
+  it('keeps components in the order they start, even when they overlap', () => {
     const exchange = buildExchange([
+      started,
       {
-        event: 'assistantMessage.started',
-        data: { messageId: 'm', createdAt: '' },
+        event: 'textComponentStarted',
+        data: { componentId: 'a', contentType: 'markdown' },
       },
-      delta('a', 'One, '),
-      delta('a', 'two.'),
-      delta('b', 'Three.'),
+      {
+        event: 'structuredComponentStarted',
+        data: { componentId: 'b', component: 'sources', data: { sources: [] } },
+      },
+      {
+        event: 'textComponentDelta',
+        data: { componentId: 'a', delta: 'One.' },
+      },
+      {
+        event: 'structuredComponentSnapshot',
+        data: {
+          componentId: 'b',
+          data: { sources: [{ title: 'T', url: 'u' }] },
+        },
+      },
+      {
+        event: 'structuredComponentDelta',
+        data: { componentId: 'b', fallback: 'Sources' },
+      },
+      { event: 'textComponentEnded', data: { componentId: 'a' } },
+      { event: 'structuredComponentEnded', data: { componentId: 'b' } },
+      succeeded,
     ]);
 
     expect(exchange.assistantMessage?.components).toEqual([
       {
         id: 'a',
         type: 'textComponent',
-        content: [{ type: 'markdown', text: 'One, two.' }],
+        content: [{ type: 'markdown', text: 'One.' }],
       },
       {
         id: 'b',
-        type: 'textComponent',
-        content: [{ type: 'markdown', text: 'Three.' }],
+        type: 'structuredComponent',
+        component: 'sources',
+        data: { sources: [{ title: 'T', url: 'u' }] },
+        fallback: [{ type: 'markdown', text: 'Sources' }],
       },
     ]);
   });
 
-  it('marks the exchange failed on an error, keeping the partial reply', () => {
-    const exchange = buildExchange(streamExample('FailedReplyStream'));
+  it('starts a new text content when a delta changes the content type', () => {
+    const exchange = buildExchange([
+      started,
+      {
+        event: 'textComponentStarted',
+        data: { componentId: 'a', contentType: 'markdown' },
+      },
+      {
+        event: 'textComponentDelta',
+        data: { componentId: 'a', delta: 'One, ' },
+      },
+      {
+        event: 'textComponentDelta',
+        data: { componentId: 'a', delta: 'two.' },
+      },
+      {
+        event: 'textComponentDelta',
+        data: { componentId: 'a', delta: 'Three.', contentType: 'plain' },
+      },
+    ]);
+
+    expect(exchange.assistantMessage?.components[0]).toEqual({
+      id: 'a',
+      type: 'textComponent',
+      content: [
+        { type: 'markdown', text: 'One, two.' },
+        { type: 'plain', text: 'Three.' },
+      ],
+    });
+  });
+
+  it('tracks activities, and clears one set to null', () => {
+    const events = streamExample('NewConversationStream');
+    const searching = events.findIndex((e) => e.event === 'activityDelta');
+
+    expect(
+      Object.values(buildExchange(events.slice(0, searching + 1)).activities),
+    ).toEqual([{ type: 'status', data: { text: 'Reading 2 pages' } }]);
+    expect(buildExchange(events).activities).toEqual({});
+  });
+
+  it('marks the exchange failed, keeping the partial message to show', () => {
+    const exchange = buildExchange(streamExample('FailedStream'));
 
     expect(exchange.status).toBe('failed');
     expect(exchange.assistantMessage?.components).toEqual([
@@ -69,22 +144,35 @@ describe('buildExchange', () => {
   });
 });
 
-describe('replyOrderProblems', () => {
-  it('allows text and components in any order between start and end', () => {
-    expect(
-      replyOrderProblems([
-        'userMessage.received',
-        'assistantMessage.started',
-        'assistantMessage.component',
-        'assistantMessage.textDelta',
-        'assistantMessage.completed',
-      ]),
-    ).toEqual([]);
+describe('streamOrderProblems', () => {
+  it('finds nothing wrong with the examples', () => {
+    for (const name of [
+      'NewConversationStream',
+      'QuestionStream',
+      'FailedStream',
+    ]) {
+      expect(streamOrderProblems(streamExample(name))).toEqual([]);
+    }
   });
 
-  it('needs a stream to end with completed or error', () => {
+  it('needs a stream to end with invokeSucceeded or invokeFailed', () => {
+    expect(streamOrderProblems([started])).toHaveLength(1);
+  });
+
+  it('needs a component to be open for its deltas, and ended before success', () => {
     expect(
-      replyOrderProblems(['userMessage.received', 'assistantMessage.started']),
-    ).toHaveLength(1);
+      streamOrderProblems([
+        started,
+        { event: 'textComponentDelta', data: { componentId: 'a', delta: 'x' } },
+        {
+          event: 'textComponentStarted',
+          data: { componentId: 'b', contentType: 'markdown' },
+        },
+        succeeded,
+      ]),
+    ).toEqual([
+      "textComponentDelta for component a, which isn't open",
+      'components never ended: b',
+    ]);
   });
 });

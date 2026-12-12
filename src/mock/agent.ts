@@ -1,4 +1,4 @@
-// The mock's agent: scripted replies, chosen by matching the end user's
+// The mock's agent: scripted output, chosen by matching the end user's
 // message. There's no model behind it, so every run is the same.
 import type {
   ComponentResponse,
@@ -13,10 +13,12 @@ type Spec<T> = T extends StructuredComponent
 /** A structured component as the agent writes it: no id or fallback yet. */
 export type ComponentSpec = Spec<StructuredComponent>;
 
-export type Reply = {
+export type AgentOutput = {
   text: string;
+  /** Send the text whole, rather than streaming it. */
+  whole?: boolean;
   components?: ComponentSpec[];
-  /** Fail the reply after streaming this much of its text. */
+  /** Fail the invocation after streaming this much of its text. */
   failAfter?: number;
 };
 
@@ -26,25 +28,55 @@ export type Turn = {
   responding?: { component: InteractiveComponent; response: ComponentResponse };
 };
 
-const list = (items: string[]) => items.map((item) => `- ${item}`).join('\n');
+/**
+ * How a component made of a list streams: an item at a time, each with its
+ * line of the fallback. Other components are sent whole.
+ */
+export type ListStream = {
+  list: 'sources' | 'options';
+  /** The fallback before the list. */
+  head: string;
+  items: { value: unknown; line: string }[];
+};
+
+export function listStream(spec: ComponentSpec): ListStream | undefined {
+  switch (spec.component) {
+    case 'sources':
+      return {
+        list: 'sources',
+        head: 'Sources:\n\n',
+        items: spec.data.sources.map((s) => ({
+          value: s,
+          line: `- [${s.title}](${s.url})`,
+        })),
+      };
+    case 'singleSelect':
+    case 'multipleSelect':
+      return {
+        list: 'options',
+        head: `${spec.data.prompt}\n\n`,
+        items: spec.data.options.map((o) => ({
+          value: o,
+          line: `- ${o.label}`,
+        })),
+      };
+    default:
+      return undefined;
+  }
+}
 
 /** The component as Markdown, for clients that can't show it. */
 export function fallbackFor(spec: ComponentSpec): TextContent[] {
-  const text = (() => {
-    switch (spec.component) {
-      case 'sources':
-        return `Sources:\n\n${list(spec.data.sources.map((s) => `[${s.title}](${s.url})`))}`;
-      case 'callout':
-        return spec.data.title
-          ? `**${spec.data.title}.** ${spec.data.content}`
-          : spec.data.content;
-      case 'singleSelect':
-      case 'multipleSelect':
-        return `${spec.data.prompt}\n\n${list(spec.data.options.map((o) => o.label))}`;
-      case 'confirmation':
-        return `${spec.data.prompt}\n\nReply "${spec.data.confirmLabel}" or "${spec.data.declineLabel}".`;
-    }
-  })();
+  const stream = listStream(spec);
+  const text = stream
+    ? stream.head + stream.items.map((item) => item.line).join('\n')
+    : spec.component === 'callout'
+      ? spec.data.title
+        ? `**${spec.data.title}.** ${spec.data.content}`
+        : spec.data.content
+      : spec.component === 'confirmation'
+        ? `${spec.data.prompt}\n\nSay "${spec.data.confirmLabel}" or "${spec.data.declineLabel}".`
+        : '';
   return [{ type: 'markdown', text }];
 }
 
@@ -123,7 +155,7 @@ const sendSummary: ComponentSpec = {
 const SICK_PAY =
   "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick.";
 
-const EMPLOYMENT_REPLIES: Record<string, string> = {
+const EMPLOYMENT_TEXT: Record<string, string> = {
   employed:
     "As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.",
   selfEmployed:
@@ -132,33 +164,33 @@ const EMPLOYMENT_REPLIES: Record<string, string> = {
     "You can't get Statutory Sick Pay if you're not working. You may be able to get Universal Credit or Employment and Support Allowance.",
 };
 
-const SITUATION_REPLIES: Record<string, string> = {
+const SITUATION_TEXT: Record<string, string> = {
   children: '- Child Benefit, if you have children under 16',
   health: '- Personal Independence Payment, for extra costs of a condition',
   carer: "- Carer's Allowance, if you care for someone 35 hours a week",
 };
 
-/** Messages the mock has a reply for, to suggest to people trying it. */
+/** Messages the mock has scripted output for, to suggest to people trying it. */
 export const SUGGESTED_PROMPTS = [
   'Tell me about Statutory Sick Pay',
   'Can I get Statutory Sick Pay?',
   'How do I claim sick pay?',
   'What help can I get?',
   'Email me a summary',
-  'Show me a failed reply',
+  'Show me a failure',
 ];
 
-const HELP_MESSAGE = `This is a mock of the Chat API, so it only knows a few replies. Try one of these:\n\n${SUGGESTED_PROMPTS.map((p) => `- ${p}`).join('\n')}`;
+const HELP_MESSAGE = `This is a mock of the Chat API, so it only knows a few things to say. Try one of these:\n\n${SUGGESTED_PROMPTS.map((p) => `- ${p}`).join('\n')}`;
 
-function replyToResponse(response: ComponentResponse): Reply {
+function outputForResponse(response: ComponentResponse): AgentOutput {
   switch (response.component) {
     case 'singleSelect':
       return {
-        text: EMPLOYMENT_REPLIES[response.data.optionId] ?? HELP_MESSAGE,
+        text: EMPLOYMENT_TEXT[response.data.optionId] ?? HELP_MESSAGE,
       };
     case 'multipleSelect': {
       const help = response.data.optionIds
-        .map((id) => SITUATION_REPLIES[id])
+        .map((id) => SITUATION_TEXT[id])
         .filter(Boolean);
       return {
         text:
@@ -176,7 +208,7 @@ function replyToResponse(response: ComponentResponse): Reply {
   }
 }
 
-const SCRIPT: [RegExp, Reply][] = [
+const SCRIPT: [RegExp, AgentOutput][] = [
   [
     /fail|error/i,
     {
@@ -212,8 +244,11 @@ const SCRIPT: [RegExp, Reply][] = [
   ],
 ];
 
-export function reply(turn: Turn): Reply {
-  if (turn.responding) return replyToResponse(turn.responding.response);
+export function agentOutput(turn: Turn): AgentOutput {
+  if (turn.responding) {
+    // Scripted for the option chosen, so there's nothing to stream.
+    return { ...outputForResponse(turn.responding.response), whole: true };
+  }
   return (
     SCRIPT.find(([pattern]) => pattern.test(turn.content))?.[1] ?? {
       text: HELP_MESSAGE,

@@ -40,7 +40,7 @@ async function send(response: Response, res: ServerResponse) {
     ...CORS_HEADERS,
   });
   if (!response.body) return res.end();
-  // Flush each chunk as it comes, so streamed replies arrive as they happen.
+  // Flush each chunk as it comes, so streamed messages arrive as they happen.
   for await (const chunk of response.body) res.write(chunk);
   res.end();
 }
