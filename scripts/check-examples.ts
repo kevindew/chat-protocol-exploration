@@ -9,7 +9,7 @@
 //
 // Checking each version's document as well catches an example that uses
 // something its version doesn't have, such as a component in an example a
-// 2026-12-12 client would be sent.
+// 2026-12-01 client would be sent.
 import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
 import { replyOrderProblems } from '../src/lib/exchange.ts';
