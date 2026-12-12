@@ -5,8 +5,9 @@ with the AG-UI protocol taken out, described as an OpenAPI 3.2 document,
 with a site to present it.
 
 - [`openapi/chat-api.yaml`](openapi/chat-api.yaml): the OpenAPI 3.2 document.
-- `src/`: the site, built with Astro. The API reference is rendered with
-  [Scalar](https://github.com/scalar/scalar).
+- `src/`: the site, built with Astro as static files. The API reference is
+  rendered with [Scalar](https://github.com/scalar/scalar).
+- `src/mock/`: a mock of the API, run on its own. The site doesn't need it.
 
 ## Running it
 
@@ -16,6 +17,21 @@ pnpm start
 ```
 
 Then open <http://localhost:4321>.
+
+## The mock API
+
+```bash
+pnpm mock
+```
+
+This runs a mock of the API at <http://localhost:4010>, with conversations
+kept in memory and a scripted agent in place of a model. It accepts any
+bearer token, streams replies as the real API would, and honours
+`chat-api-version`. It allows requests from any origin, so the reference's
+"Test" button can send requests to it.
+
+Its tests check every response and stream event it sends against the
+document.
 
 ## Versions
 

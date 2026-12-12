@@ -14,7 +14,8 @@
     "lint:spec": "redocly lint openapi/chat-api.yaml",
     "check:examples": "node scripts/check-examples.ts",
     "test": "vitest run",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm lint:spec && pnpm check:examples && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm lint:spec && pnpm check:examples && pnpm test",
+    "mock": "node src/mock/server.ts"
   },
   "repository": {
     "type": "git",
