@@ -12,6 +12,7 @@ import type {
   TextContent,
   UserMessage,
 } from '../lib/api-types.ts';
+import { monthlyRepayment } from './mortgage.ts';
 
 export const escapeHtml = (text: string) =>
   text
@@ -102,22 +103,12 @@ const formatMoney = (amount: number, currency: string) =>
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   }).format(amount);
 
+// en-GB puts "at" between a date and a time: "Tuesday 15 December, 10:00"
+// reads better in a card.
 const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...options })
     .format(new Date(date))
     .replace(' at ', ', ');
-
-/** The monthly repayment on a repayment mortgage. */
-export function monthlyRepayment(
-  borrowing: number,
-  ratePercent: number,
-  years: number,
-) {
-  const rate = ratePercent / 100 / 12;
-  const months = years * 12;
-  if (rate === 0) return borrowing / months;
-  return (borrowing * rate) / (1 - (1 + rate) ** -months);
-}
 
 const link = (l: { label: string; url: string }, secondary: boolean) =>
   `<a class="button${secondary ? ' button--secondary' : ''}" href="${escapeHtml(l.url)}">${escapeHtml(l.label)}</a>`;

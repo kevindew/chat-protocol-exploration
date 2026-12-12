@@ -45,9 +45,9 @@ schemas, and a media type without a version is the same in every version.
 
 - `2026-12-01`, the default: text messages, and assistant messages made of
   text and components to read, such as sources and callouts.
-- `2027-03-01`, proposed: components the end user responds to or acts on,
-  such as questions with options, confirmations, guiding questions and
-  guardrail notices, and responses to questions and confirmations.
+- `2027-03-01`, proposed: more components for the conversation, such as
+  questions with options, confirmations, guardrail notices and guiding
+  questions, and messages that respond to questions and confirmations.
 - `2027-06-01`, proposed: components for particular tasks, such as a
   weather forecast, a booking or a chart.
 

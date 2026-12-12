@@ -169,7 +169,7 @@ export type Component =
 
 const RESPONDABLE = new Set(['singleSelect', 'multipleSelect', 'confirmation']);
 
-/** Whether the end user responds to the component, rather than reads it. */
+/** Whether the component takes responses: a question or a confirmation. */
 export const takesResponses = (
   component: Component,
 ): component is RespondableComponent =>

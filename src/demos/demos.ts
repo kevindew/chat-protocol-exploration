@@ -8,7 +8,7 @@ import type {
   StructuredComponent,
 } from '../lib/api-types.ts';
 import { COMPONENT_SINCE } from '../lib/versioned.ts';
-import { monthlyRepayment } from '../site/render.ts';
+import { monthlyRepayment } from '../site/mortgage.ts';
 import {
   Script,
   status,
@@ -252,7 +252,7 @@ export const demos: Demo[] = [
       'Before it answers, the agent asks why the end user wants to know, with options to choose one from.',
     prototype:
       'A frontend tool, `choose_one`, that the app declared in `RunAgentInput.tools`. The question streamed in through the tool call’s arguments, and the run ended with the call pending. Continue sent the choice back as the tool’s result, in a new run.',
-    here: 'A `singleSelect` component, its options streamed a patch at a time. Choosing one sends a message with a `response`, which starts the next invocation. The API records the response on the assistant message, and the user message’s text is the option’s label, which is what the agent reads.',
+    here: 'A `singleSelect` component, its options streamed a patch at a time. Choosing one sends a message with a `response`, which starts the next invocation. The API records the response on the assistant message, and gives the user message the option’s label as its text, so any client can show it.',
     earlier:
       'The question shows the option chosen. The client reads that from the assistant message’s `responses`, so it’s the same after a reload.',
     group: 'conversation',
@@ -489,7 +489,7 @@ export const demos: Demo[] = [
   }),
   demo({
     slug: 'weather',
-    title: 'A component that fills in',
+    title: 'A forecast that fills in',
     summary:
       'The agent looks up the weather. A forecast starts with the place, and fills in when the agent has the forecast.',
     prototype:
@@ -636,7 +636,7 @@ export const demos: Demo[] = [
       'The agent proposes a refund and asks the end user to confirm it before it issues it.',
     prototype:
       'The agent ended the run with an `interrupt` outcome holding a JSON Schema, and the app built an approval form from it, with an amount and a note. Submitting the form started a new run with `RunAgentInput.resume`.',
-    here: 'A run can’t pause. The agent proposes the refund with a `refund` component and asks with a `confirmation`, and the response starts the next invocation, which shows the refund as issued. The prototype’s amount and note are left out: the end user confirms the refund the agent proposes, or doesn’t.',
+    here: 'An invocation can’t pause. The agent proposes the refund with a `refund` component and asks with a `confirmation`, and the response starts the next invocation, which shows the refund as issued. The prototype’s amount and note are left out: the end user confirms the refund the agent proposes, or doesn’t.',
     earlier:
       'The confirmation shows the answer, from the assistant message’s `responses`. The proposed refund stays as it was, and the next message has the refund as issued.',
     group: 'patterns',
@@ -816,7 +816,7 @@ export const demos: Demo[] = [
   }),
   demo({
     slug: 'booking-form',
-    title: 'A form, without a form',
+    title: 'Booking a table',
     summary:
       'The end user asks for a table at a restaurant. The agent asks what time, then requests the booking.',
     prototype:

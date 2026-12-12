@@ -411,7 +411,7 @@ const examples = {
   MessagesPageWithQuestion: {
     summary: 'A question, answered with a tap',
     description:
-      'The same messages as a `2027-03-01` client sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.',
+      'The same messages as a client on `2027-03-01` or later sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.',
     dataValue: page(questionMessages),
   },
   MessagesPageWithUnsupportedQuestion: {
@@ -436,7 +436,7 @@ const examples = {
   QuestionStream: {
     summary: 'A question',
     description:
-      'Asking which option applies, as a `2027-03-01` client is sent it. The options stream a patch at a time, with the fallback text for each.',
+      'Asking which option applies, as a client on `2027-03-01` or later is sent it. The options stream a patch at a time, with the fallback text for each.',
     serializedValue: serialize(question),
   },
   UnsupportedQuestionStream: {

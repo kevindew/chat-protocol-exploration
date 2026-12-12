@@ -40,7 +40,7 @@ info:
     | Version | Status | What it adds |
     | --- | --- | --- |
     | `2026-12-01` | Current, default | Text messages, and assistant messages made of text and components to read, such as the sources a message drew on. |
-    | `2027-03-01` | Proposed | Components the end user responds to or acts on, such as a question with options or a guiding question, guardrail notices, and messages that respond to questions. |
+    | `2027-03-01` | Proposed | More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations. |
     | `2027-06-01` | Proposed | Components for particular tasks, such as a weather forecast, a booking or a chart. |
 
     Where a shape differs between versions, the operation has a media type for
@@ -60,7 +60,7 @@ x-api-versions:
   - version: '2027-03-01'
     status: proposed
     default: false
-    summary: Components the end user responds to or acts on, such as questions with options and guiding questions, guardrail notices, and responses to questions.
+    summary: 'More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations.'
   - version: '2027-06-01'
     status: proposed
     default: false
@@ -745,10 +745,7 @@ components:
             - string
             - 'null'
           description: The relative path to the page after this one, or `null` at the latest message.
-      required:
-        - messages
-        - earlierMessagesUrl
-        - laterMessagesUrl
+      required: [messages, earlierMessagesUrl, laterMessagesUrl]
       additionalProperties: false
     DisplayMessage:
       description: A message in a conversation, from the end user or the assistant.
@@ -943,13 +940,7 @@ components:
             - string
             - 'null'
           description: The relative path to give feedback on this message, or `null` once it has feedback.
-      required:
-        - id
-        - role
-        - createdAt
-        - components
-        - feedback
-        - feedbackUrl
+      required: [id, role, createdAt, components, feedback, feedbackUrl]
       additionalProperties: false
     ComponentId:
       type: string
@@ -1478,18 +1469,11 @@ components:
             content:
               type: string
               description: Plain text.
-          required:
-            - guardrail
-            - content
+          required: [guardrail, content]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     AssumptionsComponent:
       type: object
@@ -1534,18 +1518,11 @@ components:
               minItems: 1
               items:
                 type: string
-          required:
-            - prompt
-            - assumptions
+          required: [prompt, assumptions]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     AccordionComponent:
       type: object
@@ -1596,21 +1573,13 @@ components:
                   content:
                     type: string
                     description: Plain text.
-                required:
-                  - heading
-                  - content
+                required: [heading, content]
                 additionalProperties: false
-          required:
-            - sections
+          required: [sections]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     GuidingQuestionComponent:
       type: object
@@ -1658,22 +1627,13 @@ components:
                   message:
                     type: string
                     description: The text sent for the end user when they choose the option.
-                required:
-                  - label
-                  - message
+                required: [label, message]
                 additionalProperties: false
-          required:
-            - prompt
-            - options
+          required: [prompt, options]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     ActionsComponent:
       type: object
@@ -1716,17 +1676,11 @@ components:
               minItems: 1
               items:
                 $ref: '#/components/schemas/Link'
-          required:
-            - primary
+          required: [primary]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     Link:
       type: object
@@ -1736,9 +1690,7 @@ components:
         url:
           type: string
           format: uri
-      required:
-        - label
-        - url
+      required: [label, url]
       additionalProperties: false
     WeatherComponent:
       type: object
@@ -1803,27 +1755,13 @@ components:
                     type: number
                   conditions:
                     type: string
-                required:
-                  - date
-                  - highC
-                  - lowC
-                  - conditions
+                required: [date, highC, lowC, conditions]
                 additionalProperties: false
-          required:
-            - location
-            - temperatureC
-            - conditions
-            - windKph
-            - forecast
+          required: [location, temperatureC, conditions, windKph, forecast]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     BookingComponent:
       type: object
@@ -1864,24 +1802,14 @@ components:
               format: date-time
             status:
               type: string
-              enum:
-                - requested
-                - confirmed
+              enum: [requested, confirmed]
             reference:
               type: string
-          required:
-            - title
-            - start
-            - status
+          required: [title, start, status]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     RefundComponent:
       type: object
@@ -1924,25 +1852,12 @@ components:
               description: An ISO 4217 code, such as `GBP`.
             status:
               type: string
-              enum:
-                - proposed
-                - issued
-                - cancelled
-          required:
-            - orderId
-            - item
-            - amount
-            - currency
-            - status
+              enum: [proposed, issued, cancelled]
+          required: [orderId, item, amount, currency, status]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     ItineraryComponent:
       type: object
@@ -2000,26 +1915,15 @@ components:
                           pattern: ^[0-2][0-9]:[0-5][0-9]$
                         title:
                           type: string
-                      required:
-                        - time
-                        - title
+                      required: [time, title]
                       additionalProperties: false
-                required:
-                  - title
-                  - items
+                required: [title, items]
                 additionalProperties: false
-          required:
-            - title
-            - days
+          required: [title, days]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     TableComponent:
       type: object
@@ -2071,19 +1975,11 @@ components:
                 items:
                   type: string
               description: Each row has a cell for each column.
-          required:
-            - caption
-            - columns
-            - rows
+          required: [caption, columns, rows]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     BarChartComponent:
       type: object
@@ -2131,22 +2027,13 @@ components:
                     type: string
                   value:
                     type: number
-                required:
-                  - label
-                  - value
+                required: [label, value]
                 additionalProperties: false
-          required:
-            - title
-            - bars
+          required: [title, bars]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     MortgageCalculatorComponent:
       type: object
@@ -2194,21 +2081,11 @@ components:
             currency:
               type: string
               description: An ISO 4217 code, such as `GBP`.
-          required:
-            - price
-            - deposit
-            - ratePercent
-            - years
-            - currency
+          required: [price, deposit, ratePercent, years, currency]
           additionalProperties: false
         fallback:
           $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
+      required: [id, type, component, data, fallback]
       additionalProperties: false
     Option:
       type: object
@@ -2222,7 +2099,7 @@ components:
           type: string
         exclusive:
           type: boolean
-          description: In a multiple select, choosing this option clears the others, as with "None of these".
+          description: In a multiple select, choosing this option clears the others, as with "None of these". A response can't choose it with other options.
       required: [id, label]
       additionalProperties: false
     ComponentResponse:
@@ -2536,9 +2413,7 @@ components:
         Clients should ignore events with an `event` they don't recognise,
         so new kinds can be added without breaking them.
       type: object
-      required:
-        - event
-        - data
+      required: [event, data]
       properties:
         event:
           type: string
@@ -2783,9 +2658,7 @@ components:
         are built up by `structuredComponentDelta` and
         `structuredComponentSnapshot` events until it ends.
       type: object
-      required:
-        - event
-        - data
+      required: [event, data]
       properties:
         event:
           const: structuredComponentStarted
@@ -2821,9 +2694,7 @@ components:
                 type: object
               fallback:
                 $ref: '#/components/schemas/Fallback'
-            required:
-              - componentId
-              - component
+            required: [componentId, component]
             additionalProperties: false
     StructuredComponentDeltaEvent:
       description: |
@@ -2926,9 +2797,7 @@ components:
         A whole structured component, sent at once rather than streamed, after
         the components started before it.
       type: object
-      required:
-        - event
-        - data
+      required: [event, data]
       properties:
         event:
           const: structuredComponent
@@ -2939,8 +2808,7 @@ components:
             properties:
               component:
                 $ref: '#/components/schemas/ExtendedStructuredComponent'
-            required:
-              - component
+            required: [component]
             additionalProperties: false
     UnsupportedComponentStartedEvent:
       description: |
@@ -3518,7 +3386,7 @@ components:
         laterMessagesUrl: null
     MessagesPageWithQuestion:
       summary: A question, answered with a tap
-      description: The same messages as a `2027-03-01` client sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.
+      description: The same messages as a client on `2027-03-01` or later sees them. The question is a structured component, and the response to it is recorded in the assistant message’s `responses`.
       dataValue:
         messages:
           - id: 2d7a9c14-8b3e-4f61-a5d2-9e0c7b4f1a38
@@ -3731,7 +3599,7 @@ components:
 
     QuestionStream:
       summary: A question
-      description: Asking which option applies, as a `2027-03-01` client is sent it. The options stream a patch at a time, with the fallback text for each.
+      description: Asking which option applies, as a client on `2027-03-01` or later is sent it. The options stream a patch at a time, with the fallback text for each.
       serializedValue: |+
         event: invokeStarted
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","createdAt":"2026-12-12T11:02:11.480Z"}
