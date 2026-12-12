@@ -14,17 +14,17 @@ type RawExample = {
   serializedValue?: string;
 };
 type RawOperation = {
-  operationId: string;
   summary: string;
   tags?: string[];
 };
 
 export type Operation = {
-  id: string;
   method: string;
   path: string;
   summary: string;
   tags: string[];
+  /** Where the reference describes the operation. */
+  referenceHref: string;
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'query'];
@@ -38,6 +38,15 @@ const resolve = <T>(node: T | Ref): T =>
     ? resolve(lookup(spec, (node as Ref).$ref) as T | Ref)
     : (node as T);
 
+/** The document's name in the reference, which Scalar makes its anchors from. */
+export const REFERENCE_TITLE = 'Chat API';
+
+// As Scalar makes them: lower case, with hyphens for spaces.
+const slug = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
+
+const referenceHref = (method: string, path: string, tag?: string) =>
+  `/reference/#${slug(REFERENCE_TITLE)}/${tag ? `tag/${slug(tag)}/` : ''}${method}${path}`;
+
 export const markdown = (text = '') => marked.parse(text, { async: false });
 
 export function operations(): Operation[] {
@@ -45,12 +54,13 @@ export function operations(): Operation[] {
   return Object.entries(paths).flatMap(([path, pathItem]) =>
     METHODS.filter((method) => pathItem[method]).map((method) => {
       const operation = pathItem[method]!;
+      const tags = operation.tags ?? [];
       return {
-        id: operation.operationId,
         method: method.toUpperCase(),
         path,
         summary: operation.summary,
-        tags: operation.tags ?? [],
+        tags,
+        referenceHref: referenceHref(method.toUpperCase(), path, tags[0]),
       };
     }),
   );

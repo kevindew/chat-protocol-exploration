@@ -58,7 +58,7 @@ import { operations, versions } from '../site/spec-data.ts';
             <code>{op.path}</code>
           </td>
           <td>
-            <a href={`/examples/#${op.id}`}>{op.summary}</a>
+            <a href={op.referenceHref}>{op.summary}</a>
             {op.tags.includes('Streaming') && (
               <>
                 {' '}
@@ -117,16 +117,8 @@ import { operations, versions } from '../site/spec-data.ts';
       prototypes, done with this API.
     </li>
     <li>
-      <a href="/examples/">Examples</a>: every request and response the API
-      describes.
-    </li>
-    <li>
       <a href="/reference/">Reference</a>: the full description, with each
       version’s media types.
-    </li>
-    <li>
-      <a href="/mock/">Mock API</a>: run a mock of the API on your computer and
-      send it requests.
     </li>
     <li>
       <a href="/openapi.yaml" download>

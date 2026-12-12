@@ -4,8 +4,7 @@ import '../styles/site.css';
 type Props = {
   title: string;
   /** The section of the site the page is in, for the navigation. */
-  section?:
-    'overview' | 'concepts' | 'components' | 'examples' | 'reference' | 'mock';
+  section?: 'overview' | 'concepts' | 'components' | 'reference';
   wide?: boolean;
 };
 
@@ -15,9 +14,7 @@ const navigation = [
   { key: 'overview', href: '/', text: 'Overview' },
   { key: 'concepts', href: '/concepts/', text: 'Concepts' },
   { key: 'components', href: '/components/', text: 'Components' },
-  { key: 'examples', href: '/examples/', text: 'Examples' },
   { key: 'reference', href: '/reference/', text: 'Reference' },
-  { key: 'mock', href: '/mock/', text: 'Mock API' },
 ];
 ---
 
