@@ -7,7 +7,7 @@ info:
   description: |
     An exploration of the Chat API with the AG-UI protocol taken out.
 
-    A client (such as the GOV.UK app) calls the API on behalf of its end
+    A client (such as a mobile app) calls the API on behalf of its end
     users. Each end user has **conversations**, and each conversation is an
     ordered list of **messages**: a user message, then the assistant's
     message, and so on.
