@@ -3,3 +3,5 @@ extends:
 rules:
   # getLatestConversation only ever redirects: 303 is its success response.
   operation-2xx-response: off
+  # The first server is the mock API, which runs locally on purpose.
+  no-server-example.com: off
