@@ -73,8 +73,9 @@ The API is versioned by date, in the media type
 because clients live in an app that end users don't always update.
 
 - A client gets its version's shape for as long as the version is
-  supported. Never change what an existing version accepts or returns:
-  add a new version instead.
+  supported. Never change what a released version accepts or returns: add
+  a new version instead. A `proposed` version isn't released, so it can
+  still change.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.
 - Declare each version in `x-api-versions`. Where a body differs between
@@ -82,14 +83,21 @@ because clients live in an app that end users don't always update.
   type without a version for a body that's the same in every version.
 - Name schemas that differ by what they hold, never by date: `Display` for
   versions with components to read only, `Interactive` for versions with
-  components the end user responds to. Share schemas that don't differ.
+  components the end user responds to, `Extended` for versions with
+  components for particular tasks too. Share schemas that don't differ.
+- A new structured component goes in the schemas, the component enum of
+  its version's `structuredComponentStarted` event, `COMPONENT_SINCE` in
+  `src/lib/versioned.ts`, the types and the site's renderer.
+- Only components that show the answer take responses. A component that
+  suggests what to say has the client send it as ordinary text.
 - Design for extension. New kinds of input, events and components are
   added as new `type`s, and clients ignore event types they don't know.
 
 ## The site
 
 - Generate what the site shows about the API from the document (examples,
-  endpoints, versions) so it can't drift from it.
+  endpoints, versions) so it can't drift from it. The component demos are
+  scripted in `src/demos` and checked against the document by a test.
 - The look borrows from GOV.UK: Helvetica Neue and the GOV.UK colour
   palette. Don't name GOV.UK on the site or use its crown, logo or
   typeface (GDS Transport), as this isn't a GOV.UK service.

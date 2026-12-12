@@ -4,6 +4,7 @@ import Json from '../../components/Json.astro';
 import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
 import type { MessagesPage } from '../../lib/api-types.ts';
+import { RESPONSES_SINCE } from '../../lib/versioned.ts';
 import {
   exampleValue,
   schema,
@@ -17,6 +18,7 @@ const asText = exampleValue(
 ) as MessagesPage;
 const withComponent = exampleValue('MessagesPageWithQuestion') as MessagesPage;
 const latest = versions.at(-1)!.version;
+const supported = versions.map((v) => v.version).join(', ');
 
 // The request body of adding a message, a media type for each version,
 // without its examples.
@@ -31,16 +33,24 @@ const addMessageBodies = Object.fromEntries(
   Object.entries(addMessage).map(([type, { schema }]) => [type, { schema }]),
 );
 
-// Schemas that differ between versions come in pairs.
-const pairs = Object.keys(
-  (spec.components as { schemas: Record<string, unknown> }).schemas,
-)
-  .filter((name) => name.startsWith('Display'))
-  .map((display) => ({
-    display,
-    interactive: display.replace(/^Display/, 'Interactive'),
-  }))
-  .filter(({ interactive }) => schema(interactive) !== undefined);
+// The schemas that differ between versions, and which each version uses.
+// A version without a schema of its own uses the one before it.
+const PREFIXES = ['Display', 'Interactive', 'Extended'];
+const differing = [
+  ...new Set(
+    Object.keys(
+      (spec.components as { schemas: Record<string, unknown> }).schemas,
+    )
+      .filter((name) => name.startsWith('Display'))
+      .map((name) => name.slice('Display'.length)),
+  ),
+].filter((base) => schema(`Interactive${base}`) !== undefined);
+const rows = differing.map((base) =>
+  PREFIXES.reduce<string[]>((used, prefix) => {
+    const own = `${prefix}${base}`;
+    return [...used, schema(own) !== undefined ? own : used.at(-1)!];
+  }, []),
+);
 ---
 
 <Page title="Versions" section="concepts">
@@ -106,7 +116,7 @@ authorization: Bearer eyJraWQiOi…
     </tbody>
   </table>
 
-  <h2>One conversation, two versions</h2>
+  <h2>One conversation in two versions</h2>
   <p class="measure">
     Messages are stored once, and given in the shape of the version asked for,
     whichever version they were sent with. Here is the same conversation, with a
@@ -114,7 +124,8 @@ authorization: Bearer eyJraWQiOi…
   </p>
   <p class="measure">
     Both versions show components to read, such as the pages a message drew on.
-    Only <code>{latest}</code> has components the end user responds to.
+    Only versions from <code>{RESPONSES_SINCE}</code> have components the end
+    user responds to.
   </p>
   <div class="columns">
     <div>
@@ -128,7 +139,7 @@ authorization: Bearer eyJraWQiOi…
     </div>
     <div>
       <ChatPreview
-        label={`In version ${latest}`}
+        label={`In version ${RESPONSES_SINCE}`}
         messages={withComponent.messages}
       />
       <p>The question is a component the end user can answer with one tap.</p>
@@ -180,8 +191,7 @@ authorization: Bearer eyJraWQiOi…
   </p>
   <Json
     value={{
-      error:
-        "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01",
+      error: `Version 2025-01-01 isn't supported. Supported versions: ${supported}`,
     }}
   />
 
@@ -209,7 +219,7 @@ authorization: Bearer eyJraWQiOi…
     One OpenAPI document describes every version. Where a body differs between
     versions, the operation has a media type for each version, with its own
     schema. Adding a message takes only text in <code>{theDefaultVersion}</code>
-    , and text or a response in <code>{latest}</code>:
+    , and text or a response from <code>{RESPONSES_SINCE}</code>:
   </p>
   <Yaml
     caption="paths./v1/conversations/{conversationId}/messages.post.requestBody.content"
@@ -221,27 +231,36 @@ authorization: Bearer eyJraWQiOi…
   </p>
   <p class="measure">
     Schemas that differ are named for what they hold, not for a date:
-    <code>Display</code> for versions with components to read only, and
+    <code>Display</code> for versions with components to read only,
     <code>Interactive</code> for versions with components the end user responds
-    to. Schemas that are the same in every version, such as
+    to, and <code>Extended</code> for versions with components for particular
+    tasks too. A version uses the schema before it where nothing changed, and
+    schemas that are the same in every version, such as
     <code>TextComponent</code>, are shared.
   </p>
-  <table class="table">
+  <table class="table table--schemas">
     <thead>
       <tr>
-        <th scope="col">Components to read only</th>
-        <th scope="col">Interactive components</th>
+        {versions.map((v) => (
+          <th scope="col">{v.version}</th>
+        ))}
       </tr>
     </thead>
     <tbody>
-      {pairs.map((p) => (
+      {rows.map((row) => (
         <tr>
-          <td>
-            <code>{p.display}</code>
-          </td>
-          <td>
-            <code>{p.interactive}</code>
-          </td>
+          {row.map((name) => (
+            <td>
+              <code>
+                {name.split(/(?=[A-Z])/).map((word, i) => (
+                  <>
+                    {i > 0 && <wbr />}
+                    {word}
+                  </>
+                ))}
+              </code>
+            </td>
+          ))}
         </tr>
       ))}
     </tbody>

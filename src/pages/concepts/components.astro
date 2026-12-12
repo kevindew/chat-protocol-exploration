@@ -4,6 +4,7 @@ import Page from '../../layouts/Page.astro';
 import type { Component } from '../../lib/api-types.ts';
 import { renderComponent } from '../../site/render.ts';
 import { markdown, schema } from '../../site/spec-data.ts';
+import { demos, type Demo } from '../../demos/demos.ts';
 
 type ComponentSchema = { description: string; examples: Component[] };
 
@@ -11,14 +12,51 @@ const exampleOf = (name: string) => schema(name) as ComponentSchema;
 const kindsOf = (names: string[]) =>
   names.map((name) => {
     const { description, examples } = exampleOf(name);
-    return { description, component: examples[0]! };
+    const component = examples[0]!;
+    const kind = 'component' in component ? component.component : '';
+    const demo = demos.find((d) =>
+      d.components.includes(kind as Demo['components'][number]),
+    );
+    return { description, component, kind, demo };
   });
-const toRead = kindsOf(['SourcesComponent', 'CalloutComponent']);
-const toRespondTo = kindsOf([
-  'SingleSelectComponent',
-  'MultipleSelectComponent',
-  'ConfirmationComponent',
-]);
+const groups = [
+  {
+    heading: 'To read, in every version',
+    kinds: kindsOf(['SourcesComponent', 'CalloutComponent']),
+  },
+  {
+    heading: 'To respond to, from 2027-03-01',
+    text: 'The end user responds to these by sending a response as their next message. See <a href="/concepts/user-input/">messages from the end user</a>.',
+    kinds: kindsOf([
+      'SingleSelectComponent',
+      'MultipleSelectComponent',
+      'ConfirmationComponent',
+    ]),
+  },
+  {
+    heading: 'More for the conversation, from 2027-03-01',
+    text: 'Notices, sections to open, suggestions and actions. None takes a response: choosing an assumption or a guiding question’s option sends ordinary text.',
+    kinds: kindsOf([
+      'GuardrailTriggeredComponent',
+      'AssumptionsComponent',
+      'AccordionComponent',
+      'GuidingQuestionComponent',
+      'ActionsComponent',
+    ]),
+  },
+  {
+    heading: 'For particular tasks, from 2027-06-01',
+    kinds: kindsOf([
+      'WeatherComponent',
+      'BookingComponent',
+      'RefundComponent',
+      'ItineraryComponent',
+      'TableComponent',
+      'BarChartComponent',
+      'MortgageCalculatorComponent',
+    ]),
+  },
+];
 const text = exampleOf('TextComponent').examples[0]!;
 const question = exampleOf('SingleSelectComponent').examples[0]!;
 const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
@@ -89,47 +127,42 @@ const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
     A structured component’s <code>component</code> says what it is, and the
     shape of its <code>data</code> depends on that.
   </p>
-  <Json caption="A structured component" value={toRead[0]!.component} />
-
-  <h3>To read, in every version</h3>
-  <div class="card-grid">
-    {toRead.map(({ description, component }) => (
-      <div class="card">
-        <h4>
-          <code>{'component' in component && component.component}</code>
-        </h4>
-        <Fragment set:html={markdown(description)} />
-        <div class="chat">
-          <div
-            class="component-preview"
-            set:html={renderComponent(component)}
-          />
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <h3>To respond to, from 2027-03-01</h3>
+  <Json
+    caption="A structured component"
+    value={groups[0]!.kinds[0]!.component}
+  />
   <p class="measure">
-    The end user responds to these by sending a response as their next message.
-    See <a href="/concepts/user-input/">messages from the end user</a>.
+    The <a href="/components/">component demos</a> show each of them in a
+    conversation.
   </p>
-  <div class="card-grid">
-    {toRespondTo.map(({ description, component }) => (
-      <div class="card">
-        <h4>
-          <code>{'component' in component && component.component}</code>
-        </h4>
-        <Fragment set:html={markdown(description)} />
-        <div class="chat">
-          <div
-            class="component-preview"
-            set:html={renderComponent(component)}
-          />
-        </div>
+
+  {groups.map((group) => (
+    <>
+      <h3>{group.heading}</h3>
+      {group.text && <p class="measure" set:html={group.text} />}
+      <div class="card-grid">
+        {group.kinds.map(({ description, component, kind, demo }) => (
+          <div class="card">
+            <h4>
+              <code>{kind}</code>
+            </h4>
+            <Fragment set:html={markdown(description)} />
+            <div class="chat">
+              <div
+                class="component-preview"
+                set:html={renderComponent(component)}
+              />
+            </div>
+            {demo && (
+              <p>
+                <a href={`/components/${demo.slug}/`}>{demo.title}</a>
+              </p>
+            )}
+          </div>
+        ))}
       </div>
-    ))}
-  </div>
+    </>
+  ))}
 
   <h2>Fallbacks, and components a version doesn’t have</h2>
   <p class="measure">

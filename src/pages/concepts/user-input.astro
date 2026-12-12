@@ -36,9 +36,9 @@ const [, question, answer] = withQuestion.messages;
 
   <h2>Responding to a component</h2>
   <p class="measure">
-    From <code>2027-03-01</code>, a message can instead be a response to an
-    interactive component, such as the option the end user chose. A message is
-    text or a response, never both.
+    From <code>2027-03-01</code>, a message can instead be a response to a
+    question or a confirmation, such as the option the end user chose. A message
+    is text or a response, never both.
   </p>
   <Json
     caption="POST /v1/conversations/{conversationId}/messages"
@@ -58,6 +58,21 @@ const [, question, answer] = withQuestion.messages;
     can show it.
   </p>
   <StreamReplay id="response-replay" examples={['ResponseStream']} />
+
+  <h2>Suggestions are sent as text</h2>
+  <p class="measure">
+    Some components only suggest what the end user might say: the options of a
+    <code>guidingQuestion</code>, or the things an <code>assumptions</code>
+    component lists. Choosing one sends ordinary text, as if the end user had
+    typed it. Nothing about the component changes with the choice, so there’s no
+    response to record: the choice is the next user message.
+  </p>
+  <p class="measure">
+    Only components that show the answer take responses: questions with options
+    and confirmations. See the
+    <a href="/components/guiding-question/">guiding question</a> and
+    <a href="/components/single-select/">question</a> demos side by side.
+  </p>
 
   <h2>Where responses are recorded</h2>
   <p class="measure">
@@ -92,8 +107,8 @@ const [, question, answer] = withQuestion.messages;
       <code>409 Conflict</code>, and the app should stop offering them.
     </li>
     <li>
-      Components that are only for reading, such as sources, can’t be responded
-      to.
+      Other components, such as sources or a guiding question, can’t be
+      responded to.
     </li>
   </ul>
   <Json caption="The user message that responded" value={answer} />
@@ -102,12 +117,13 @@ const [, question, answer] = withQuestion.messages;
   <p class="measure">
     A <code>confirmation</code> lets the agent ask before it does something for
     the end user, such as sending them an email. It waits for their answer, and
-    only goes ahead if they confirm.
+    only goes ahead if they confirm. The
+    <a href="/components/refund/">refund demo</a> shows one.
   </p>
 
   <h2>Clients on older versions</h2>
   <p class="measure">
-    A client using <code>2026-12-01</code> gets an interactive component as an
+    A client using <code>2026-12-01</code> gets a question as an
     <code>unsupportedComponent</code>, whose fallback is the question as text.
     Its end user answers by typing, and the agent understands. See
     <a href="/concepts/versions/">versions</a> for the two side by side.

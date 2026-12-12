@@ -36,18 +36,31 @@ document.
 ## Versions
 
 The API is versioned by date, in the media type:
-`application/vnd.chat+json; version=2027-03-01` for JSON and
-`text/event-stream; version=2027-03-01` for streams, in `Accept` and
+`application/vnd.chat+json; version=2027-06-01` for JSON and
+`text/event-stream; version=2027-06-01` for streams, in `Accept` and
 `Content-Type`. Plain `application/json` is the default version. One
 document describes every version: where a body differs, the operation has a
-media type for each version, with `Display` and `Interactive` schemas, and a
-media type without a version is the same in every version.
+media type for each version, with `Display`, `Interactive` and `Extended`
+schemas, and a media type without a version is the same in every version.
 
 - `2026-12-01`, the default: text messages, and assistant messages made of
   text and components to read, such as sources and callouts.
-- `2027-03-01`, proposed: interactive components, such as questions with
-  options and confirmations, and responses to them. Older versions get
-  these as unsupported components, with their fallback text.
+- `2027-03-01`, proposed: components the end user responds to or acts on,
+  such as questions with options, confirmations, guiding questions and
+  guardrail notices, and responses to questions and confirmations.
+- `2027-06-01`, proposed: components for particular tasks, such as a
+  weather forecast, a booking or a chart.
+
+An app on an older version gets a newer component as an unsupported
+component, with its fallback text.
+
+## Component demos
+
+The site's Components section replays each of the AG-UI prototypes' 18
+scenarios with this API. The demos are scripted conversations in
+`src/demos/demos.ts`, and `src/demos/demos.test.ts` checks every event and
+stored message against the document, in the demo's version and the
+versions before it.
 
 ## Checking the document
 

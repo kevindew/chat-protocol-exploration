@@ -308,6 +308,10 @@ main {
 .table code {
   white-space: nowrap;
 }
+/* Long schema names break between words. */
+.table--schemas code {
+  white-space: normal;
+}
 
 .inset {
   border-left: 10px solid var(--border);
