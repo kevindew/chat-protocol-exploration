@@ -6,7 +6,8 @@ for how to run it and how it works.
 - `main.py`: the entrypoint
 - `conversation.py`: a conversation's agent, and how a user message becomes its prompt
 - `tools.py`: the tools that make components, and the confirmation hook
-- `components.py`: the API's structured components, with their fallbacks
+- `models.py`: the API's messages and events as Pydantic models
+- `components.py`: the structured components the agent makes, with their fallbacks
 - `stream.py`: turns the agent's stream into the API's events
 - `guardrail.py`: a stand-in guardrail
 - `model/`: the scripted model and its scenarios

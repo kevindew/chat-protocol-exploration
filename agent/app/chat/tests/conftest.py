@@ -12,8 +12,8 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-from components import VERSIONS
 from main import respond
+from models import VERSIONS, InvocationPayload
 
 SPEC = yaml.safe_load((Path(__file__).parents[4] / "openapi" / "chat-api.yaml").read_text())
 SCHEMAS = SPEC["components"]["schemas"]
@@ -67,9 +67,11 @@ def response_to(component: dict[str, Any], data: dict[str, Any]) -> dict[str, An
     }
 
 
-def payload(text: str, response: dict[str, Any] | None = None, version: str = LATEST) -> dict[str, Any]:
-    """What the API invokes the agent with."""
-    return {"version": version, "endUserId": "end-user", "userMessage": user_message(text, response)}
+def payload(text: str, response: dict[str, Any] | None = None, version: str = LATEST) -> InvocationPayload:
+    """What the API invokes the agent with, parsed from its JSON as the entrypoint does."""
+    return InvocationPayload.model_validate(
+        {"version": version, "endUserId": "end-user", "userMessage": user_message(text, response)}
+    )
 
 
 class Chat:
@@ -80,7 +82,7 @@ class Chat:
 
     def send(self, text: str, response: dict[str, Any] | None = None, version: str = LATEST) -> list[dict[str, Any]]:
         async def collect() -> list[dict[str, Any]]:
-            return [event async for event in respond(self.session_id, payload(text, response, version))]
+            return [event.to_json() async for event in respond(self.session_id, payload(text, response, version))]
 
         events = asyncio.run(collect())
         for event in events:

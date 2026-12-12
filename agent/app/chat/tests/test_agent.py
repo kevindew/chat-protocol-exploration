@@ -8,10 +8,12 @@ import asyncio
 
 import pytest
 from conftest import SCHEMAS, STREAM_EVENT, Chat, components_sent, payload, response_to, text_sent
+from pydantic import ValidationError
 
-from components import SINCE, VERSIONS
+from components import SINCE
 from main import respond
 from model.scenarios import EMPLOYMENT_TEXT, SITUATION_TEXT
+from models import VERSIONS
 from tools import MAKES
 
 
@@ -127,7 +129,7 @@ def test_a_failure_ends_the_stream_with_an_error(chat: Chat) -> None:
 
     async def invoke() -> None:
         async for event in respond(chat.session_id, payload("fail")):
-            sent.append(event)
+            sent.append(event.to_json())
 
     with pytest.raises(RuntimeError):
         asyncio.run(invoke())
@@ -161,7 +163,7 @@ class TestVersions:
         assert [e["event"] for e in events] == ["textComponent"]
 
     def test_an_unknown_version_is_refused(self, chat: Chat) -> None:
-        with pytest.raises(ValueError, match="Unknown version"):
+        with pytest.raises(ValidationError, match="version"):
             chat.send("Hello", version="2025-01-01")
 
 

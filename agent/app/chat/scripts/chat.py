@@ -16,23 +16,39 @@ import sys
 import urllib.request
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
-from api_stream import Event, invocation, server_sent_event
-from components import VERSIONS
+from api_stream import invocation, server_sent_event
+from models import (
+    VERSIONS,
+    ComponentResponse,
+    ConfirmationComponent,
+    ConfirmationResponse,
+    ConfirmationResponseData,
+    InvocationPayload,
+    MultipleSelectComponent,
+    MultipleSelectResponse,
+    MultipleSelectResponseData,
+    SingleSelectComponent,
+    SingleSelectResponse,
+    SingleSelectResponseData,
+    StructuredComponentEvent,
+    UserMessage,
+)
 
 URL = "http://localhost:8080/invocations"
 
+Question = SingleSelectComponent | MultipleSelectComponent | ConfirmationComponent
 
-def agent_events(session_id: str, version: str, user_message: dict[str, Any]) -> Iterator[Event]:
+
+def agent_stream(session_id: str, payload: InvocationPayload) -> Iterator[dict[str, Any]]:
     """The agent's events, read from AgentCore's Server-Sent Events."""
     request = urllib.request.Request(
         URL,
-        data=json.dumps({"version": version, "endUserId": "end-user", "userMessage": user_message}).encode(),
+        data=json.dumps(payload.to_json()).encode(),
         headers={"Content-Type": "application/json", "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": session_id},
     )
     with urllib.request.urlopen(request) as response:
@@ -41,52 +57,42 @@ def agent_events(session_id: str, version: str, user_message: dict[str, Any]) ->
                 yield json.loads(line[len(b"data: ") :])
 
 
-def user_message(text: str, response: dict[str, Any] | None) -> dict[str, Any]:
-    return {
-        "id": str(uuid.uuid4()),
-        "role": "user",
-        "createdAt": datetime.now(UTC).isoformat(),
-        "components": [
-            {"id": str(uuid.uuid4()), "type": "textComponent", "content": [{"type": "plain", "text": text}]}
-        ],
-        **({"response": response} if response else {}),
-    }
+def labels(question: Question) -> list[str]:
+    if isinstance(question, ConfirmationComponent):
+        return [question.data.confirm_label, question.data.decline_label]
+    return [o.label for o in question.data.options]
 
 
-def labels(component: dict[str, Any]) -> list[str]:
-    """The labels of a component's answers, if it takes responses."""
-    data = component["data"]
-    match component["component"]:
-        case "confirmation":
-            return [data["confirmLabel"], data["declineLabel"]]
-        case "singleSelect" | "multipleSelect":
-            return [o["label"] for o in data["options"]]
-    return []
-
-
-def response_for(question: dict[str, Any], text: str) -> tuple[str, dict[str, Any]] | None:
+def response_for(question: Question, text: str) -> tuple[str, ComponentResponse] | None:
     """The text and response for an answer typed as option numbers, if it is one."""
     numbers = [int(n) for n in text.replace(" ", "").split(",") if n.isdigit()]
     options = labels(question)
     if not numbers or len(numbers) != text.count(",") + 1 or not all(0 < n <= len(options) for n in numbers):
         return None
-    if question["component"] != "multipleSelect" and len(numbers) > 1:
+    if not isinstance(question, MultipleSelectComponent) and len(numbers) > 1:
         return None
-    match question["component"]:
-        case "confirmation":
-            data = {"confirmed": numbers[0] == 1}
-        case "singleSelect":
-            data = {"optionId": question["data"]["options"][numbers[0] - 1]["id"]}
-        case _:
-            data = {"optionIds": [question["data"]["options"][n - 1]["id"] for n in numbers]}
-    response = {"type": "componentResponse", "component": question["component"], "componentId": question["id"]}
-    return ", ".join(options[n - 1] for n in numbers), {**response, "data": data}
+    match question:
+        case ConfirmationComponent():
+            response = ConfirmationResponse(
+                component_id=question.id, data=ConfirmationResponseData(confirmed=numbers[0] == 1)
+            )
+        case SingleSelectComponent():
+            option_id = question.data.options[numbers[0] - 1].id
+            response = SingleSelectResponse(
+                component_id=question.id, data=SingleSelectResponseData(option_id=option_id)
+            )
+        case MultipleSelectComponent():
+            option_ids = [question.data.options[n - 1].id for n in numbers]
+            response = MultipleSelectResponse(
+                component_id=question.id, data=MultipleSelectResponseData(option_ids=option_ids)
+            )
+    return ", ".join(options[n - 1] for n in numbers), response
 
 
 def main() -> None:
     version = sys.argv[1] if len(sys.argv) > 1 else VERSIONS[-1]
     conversation_id = str(uuid.uuid4())
-    question: dict[str, Any] | None = None
+    question: Question | None = None
     print(__doc__)
     while True:
         try:
@@ -101,11 +107,14 @@ def main() -> None:
         if answered:
             text, response = answered
 
+        payload = InvocationPayload(
+            version=version, end_user_id="end-user", user_message=UserMessage.new(text, response)
+        )
         question = None
-        for event in invocation(conversation_id, agent_events(conversation_id, version, user_message(text, response))):
+        for event in invocation(conversation_id, agent_stream(conversation_id, payload)):
             print(server_sent_event(event), end="")
-            if event["event"] == "structuredComponent" and labels(event["data"]["component"]):
-                question = event["data"]["component"]
+            if isinstance(event, StructuredComponentEvent) and isinstance(event.data.component, Question):
+                question = event.data.component
 
         for number, label in enumerate(labels(question) if question else [], start=1):
             print(f"  {number}. {label}")

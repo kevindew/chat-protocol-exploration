@@ -18,24 +18,22 @@ from typing import Any
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 
 import guardrail
-from components import VERSIONS
-from conversation import conversation, offer_tools, prompt_for, remember_questions, text_of
-from stream import ApiStream, Event
+from conversation import conversation, offer_tools, prompt_for, remember_questions
+from models import AgentEvent, InvocationPayload
+from stream import ApiStream
 
 app = BedrockAgentCoreApp()
 
 
-async def respond(session_id: str, payload: dict[str, Any]) -> AsyncIterator[Event]:
-    version, user_message = payload["version"], payload["userMessage"]
-    if version not in VERSIONS:
-        raise ValueError(f"Unknown version {version}")
-    caught = guardrail.check(text_of(user_message), version)
+async def respond(session_id: str, payload: InvocationPayload) -> AsyncIterator[AgentEvent]:
+    version, user_message = payload.version, payload.user_message
+    caught = guardrail.check(user_message.text, version)
     if caught:
         for event in caught:
             yield event
         return
 
-    chat = conversation(session_id, payload["endUserId"])
+    chat = conversation(session_id, payload.end_user_id)
     offer_tools(chat.agent, version)
     stream = ApiStream()
     async for event in stream.convert(chat.agent.stream_async(prompt_for(chat.agent, user_message))):
@@ -44,9 +42,9 @@ async def respond(session_id: str, payload: dict[str, Any]) -> AsyncIterator[Eve
 
 
 @app.entrypoint
-async def invoke(payload: dict[str, Any], context) -> AsyncIterator[Event]:
-    async for event in respond(context.session_id, payload):
-        yield event
+async def invoke(payload: dict[str, Any], context) -> AsyncIterator[dict[str, Any]]:
+    async for event in respond(context.session_id, InvocationPayload.model_validate(payload)):
+        yield event.to_json()
 
 
 if __name__ == "__main__":

@@ -74,6 +74,11 @@ document by the tests. The API adds what it owns: `invokeStarted`, then
 `invokeSucceeded`, or `invokeFailed` when AgentCore ends the stream with an
 error. `api_stream.py` does that part here.
 
+The payload and every event are Pydantic models in `app/chat/models.py`,
+named after the document's schemas. The entrypoint validates the payload
+into one, and the tests check the JSON the models make against the
+document.
+
 ## Human in the loop
 
 The model makes components by calling tools (`tools.py`):

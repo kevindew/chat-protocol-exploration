@@ -1,18 +1,34 @@
-"""Structured components as the API sends them, each with its fallback.
+"""Structured components as the agent makes them, each with its fallback.
 
-The agent writes a component's data. This module gives it an id and a
-fallback: the Markdown a client shows when it can't show the component.
+The agent writes a component's data. This module adds the fallback: the
+Markdown a client shows when it can't show the component.
 """
 
-import uuid
-from typing import Any
+from uuid import UUID
 
-Component = dict[str, Any]
+from models import (
+    CalloutComponent,
+    CalloutData,
+    ConfirmationComponent,
+    ConfirmationData,
+    GuardrailTriggeredComponent,
+    GuardrailTriggeredData,
+    GuidingQuestionComponent,
+    GuidingQuestionData,
+    GuidingQuestionOption,
+    MarkdownText,
+    MultipleSelectComponent,
+    Option,
+    SelectData,
+    SingleSelectComponent,
+    Source,
+    SourcesComponent,
+    SourcesData,
+    StructuredComponent,
+    Version,
+)
 
-VERSIONS = ("2026-12-01", "2027-03-01", "2027-06-01")
-"""The API's versions, oldest first."""
-
-SINCE = {
+SINCE: dict[str, Version] = {
     "sources": "2026-12-01",
     "callout": "2026-12-01",
     "singleSelect": "2027-03-01",
@@ -24,18 +40,12 @@ SINCE = {
 """The version each component the agent makes arrived in."""
 
 
-def has(version: str, name: str) -> bool:
+def has(version: Version, name: str) -> bool:
     return version >= SINCE[name]
 
 
-def structured(name: str, data: dict[str, Any], fallback: str, component_id: str | None = None) -> Component:
-    return {
-        "id": component_id or str(uuid.uuid4()),
-        "type": "structuredComponent",
-        "component": name,
-        "data": data,
-        "fallback": [{"type": "markdown", "text": fallback}],
-    }
+def _markdown(text: str) -> list[MarkdownText]:
+    return [MarkdownText(text=text)]
 
 
 def _with_title(title: str | None, content: str) -> str:
@@ -46,53 +56,46 @@ def _list(head: str, lines: list[str]) -> str:
     return head + "\n\n" + "\n".join(f"- {line}" for line in lines)
 
 
-def sources(items: list[dict[str, str]]) -> Component:
-    return structured(
-        "sources",
-        {"sources": items},
-        _list("Sources:", [f"[{s['title']}]({s['url']})" for s in items]),
+def sources(items: list[Source]) -> StructuredComponent:
+    return SourcesComponent(
+        data=SourcesData(sources=items),
+        fallback=_markdown(_list("Sources:", [f"[{s.title}]({s.url})" for s in items])),
     )
 
 
-def callout(variant: str, content: str, title: str | None = None) -> Component:
-    data = {"variant": variant, **({"title": title} if title else {}), "content": content}
-    return structured("callout", data, _with_title(title, content))
+def callout(data: CalloutData) -> StructuredComponent:
+    return CalloutComponent(data=data, fallback=_markdown(_with_title(data.title, data.content)))
 
 
-def single_select(prompt: str, options: list[dict[str, Any]], component_id: str) -> Component:
-    return structured(
-        "singleSelect",
-        {"prompt": prompt, "options": options},
-        _list(prompt, [o["label"] for o in options]),
-        component_id,
+def single_select(prompt: str, options: list[Option], component_id: UUID) -> StructuredComponent:
+    return SingleSelectComponent(
+        id=component_id,
+        data=SelectData(prompt=prompt, options=options),
+        fallback=_markdown(_list(prompt, [o.label for o in options])),
     )
 
 
-def multiple_select(prompt: str, options: list[dict[str, Any]], component_id: str) -> Component:
-    return structured(
-        "multipleSelect",
-        {"prompt": prompt, "options": options},
-        _list(prompt, [o["label"] for o in options]),
-        component_id,
+def multiple_select(prompt: str, options: list[Option], component_id: UUID) -> StructuredComponent:
+    return MultipleSelectComponent(
+        id=component_id,
+        data=SelectData(prompt=prompt, options=options),
+        fallback=_markdown(_list(prompt, [o.label for o in options])),
     )
 
 
-def confirmation(prompt: str, confirm_label: str, decline_label: str, component_id: str) -> Component:
-    return structured(
-        "confirmation",
-        {"prompt": prompt, "confirmLabel": confirm_label, "declineLabel": decline_label},
-        f'{prompt}\n\nSay "{confirm_label}" or "{decline_label}".',
-        component_id,
+def confirmation(data: ConfirmationData, component_id: UUID) -> StructuredComponent:
+    return ConfirmationComponent(
+        id=component_id,
+        data=data,
+        fallback=_markdown(f'{data.prompt}\n\nSay "{data.confirm_label}" or "{data.decline_label}".'),
     )
 
 
-def guiding_question(prompt: str, options: list[dict[str, str]]) -> Component:
-    return structured("guidingQuestion", {"prompt": prompt, "options": options}, prompt)
-
-
-def guardrail_triggered(guardrail: str, title: str, content: str) -> Component:
-    return structured(
-        "guardrailTriggered",
-        {"guardrail": guardrail, "title": title, "content": content},
-        _with_title(title, content),
+def guiding_question(prompt: str, options: list[GuidingQuestionOption]) -> StructuredComponent:
+    return GuidingQuestionComponent(
+        data=GuidingQuestionData(prompt=prompt, options=options), fallback=_markdown(prompt)
     )
+
+
+def guardrail_triggered(data: GuardrailTriggeredData) -> StructuredComponent:
+    return GuardrailTriggeredComponent(data=data, fallback=_markdown(_with_title(data.title, data.content)))

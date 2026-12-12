@@ -17,7 +17,8 @@ from strands import Agent
 from strands.interrupt import Interrupt
 
 from model.load import load_model
-from tools import TOOLS, Confirmations, tools_for
+from models import UserMessage, Version
+from tools import TOOLS, Confirmations, TypedAnswer, tools_for
 
 PENDING = "pendingComponents"
 """Agent state: the id of each component waiting for an answer, mapped to its interrupt's id."""
@@ -61,7 +62,7 @@ def conversation(session_id: str, end_user_id: str) -> Conversation:
     return Conversation(agent, sessions)
 
 
-def offer_tools(agent: Agent, version: str) -> None:
+def offer_tools(agent: Agent, version: Version) -> None:
     """Offers the model only the tools for components the client's version has.
 
     A conversation can move between versions when the end user updates their
@@ -80,23 +81,18 @@ def offer_tools(agent: Agent, version: str) -> None:
             registry.register_tool(tool)
 
 
-def text_of(user_message: dict[str, Any]) -> str:
-    return "".join(content["text"] for component in user_message["components"] for content in component["content"])
-
-
-def prompt_for(agent: Agent, user_message: dict[str, Any]) -> str | list[dict[str, Any]]:
-    text = text_of(user_message)
+def prompt_for(agent: Agent, user_message: UserMessage) -> str | list[dict[str, Any]]:
     pending: dict[str, str] = agent.state.get(PENDING) or {}
     if not pending:
-        return text
-    response = user_message.get("response")
+        return user_message.text
+    response = user_message.response
     return [
         {
             "interruptResponse": {
                 "interruptId": interrupt_id,
-                "response": response["data"]
-                if response and response["componentId"] == component_id
-                else {"text": text},
+                "response": response.data.to_json()
+                if response and str(response.component_id) == component_id
+                else TypedAnswer(text=user_message.text).to_json(),
             }
         }
         for component_id, interrupt_id in pending.items()

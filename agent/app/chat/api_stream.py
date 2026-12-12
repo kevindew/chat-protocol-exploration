@@ -7,34 +7,41 @@ The real API also stores the exchange and presents the events in the
 client's version. This leaves those out.
 
 AgentCore sends each of the agent's events as a Server-Sent Event of JSON
-`data` alone. The API names each event, as its clients expect.
+`data` alone, and an error as JSON with an `error` field. The API names
+each event, as its clients expect.
 """
 
 import json
-import uuid
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
 
-Event = dict[str, Any]
+from models import (
+    AGENT_EVENT,
+    Error,
+    InvokeFailedEvent,
+    InvokeStartedData,
+    InvokeStartedEvent,
+    InvokeSucceededData,
+    InvokeSucceededEvent,
+    StreamEvent,
+)
 
 
-def invocation(conversation_id: str, agent_events: Iterable[Event]) -> Iterator[Event]:
-    message_id = str(uuid.uuid4())
-    yield {"event": "invokeStarted", "data": {"messageId": message_id, "createdAt": datetime.now(UTC).isoformat()}}
-    for event in agent_events:
-        if "error" in event:
-            yield {"event": "invokeFailed", "data": {"error": "The agent could not finish the message"}}
+def invocation(conversation_id: str, agent_stream: Iterable[dict[str, Any]]) -> Iterator[StreamEvent]:
+    """The API's stream for the agent's, as AgentCore sends it."""
+    message_id = uuid4()
+    yield InvokeStartedEvent(data=InvokeStartedData(message_id=message_id, created_at=datetime.now(UTC)))
+    for data in agent_stream:
+        if "error" in data:
+            yield InvokeFailedEvent(data=Error(error="The agent could not finish the message"))
             return
-        yield event
-    yield {
-        "event": "invokeSucceeded",
-        "data": {
-            "messageId": message_id,
-            "feedbackUrl": f"/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
-        },
-    }
+        yield AGENT_EVENT.validate_python(data)
+    feedback_url = f"/v1/conversations/{conversation_id}/messages/{message_id}/feedback"
+    yield InvokeSucceededEvent(data=InvokeSucceededData(message_id=message_id, feedback_url=feedback_url))
 
 
-def server_sent_event(event: Event) -> str:
-    return f"event: {event['event']}\ndata: {json.dumps(event['data'], ensure_ascii=False)}\n\n"
+def server_sent_event(event: StreamEvent) -> str:
+    serialized = event.to_json()
+    return f"event: {serialized['event']}\ndata: {json.dumps(serialized['data'], ensure_ascii=False)}\n\n"
