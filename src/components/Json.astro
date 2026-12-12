@@ -1,0 +1,8 @@
+---
+type Props = { value: unknown; caption?: string };
+
+const { value, caption } = Astro.props;
+---
+
+{caption && <span class="caption">{caption}</span>}
+<pre><code>{JSON.stringify(value, null, 2)}</code></pre>

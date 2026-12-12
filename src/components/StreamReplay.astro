@@ -1,0 +1,182 @@
+---
+// Replays stream examples from the document in the browser: the events as
+// they arrive, the messages a client builds from them, and the messages the
+// API stores once the reply completes. It needs no server.
+import { exampleSummary, exampleText } from '../site/spec-data.ts';
+
+type Props = {
+  /** Names of stream examples in `components.examples`. */
+  examples: string[];
+  id: string;
+};
+
+const { examples, id } = Astro.props;
+const streams = examples.map((name) => ({
+  name,
+  summary: exampleSummary(name),
+  text: exampleText(name),
+}));
+---
+
+<stream-replay data-streams={JSON.stringify(streams)}>
+  <div>
+    <label class="label" for={`${id}-example`}>
+      Reply
+    </label>
+    <select class="select" id={`${id}-example`} data-select>
+      {streams.map((s) => (
+        <option value={s.name}>{s.summary}</option>
+      ))}
+    </select>
+    <button class="button" type="button" data-play>
+      Play the stream
+    </button>
+    <button class="button button--secondary" type="button" data-step>
+      Next event
+    </button>
+  </div>
+  <div class="columns">
+    <div>
+      <h3 class="panel-heading">What the client receives</h3>
+      <pre class="stream" data-raw aria-live="off"></pre>
+    </div>
+    <div>
+      <h3 class="panel-heading">What the client shows</h3>
+      <div class="chat" data-chat aria-live="polite"></div>
+    </div>
+  </div>
+  <div data-stored hidden>
+    <h3 class="panel-heading">What the API stores, and lists afterwards</h3>
+    <p class="secondary" data-stored-intro></p>
+    <pre data-stored-json></pre>
+  </div>
+</stream-replay>
+
+<script>
+  import type { ReplyEvent } from '../lib/api-types.ts';
+  import {
+    parseEventStream,
+    formatServerSentEvent,
+  } from '../lib/event-stream.ts';
+  import {
+    applyReplyEvent,
+    emptyExchange,
+    type Exchange,
+  } from '../lib/exchange.ts';
+  import { escapeHtml, renderMessage } from '../site/render.ts';
+
+  type Stream = { name: string; summary: string; text: string };
+
+  const PAUSES: Partial<Record<ReplyEvent['event'], number>> = {
+    'assistant_message.started': 900,
+    'assistant_message.delta': 250,
+  };
+
+  class StreamReplay extends HTMLElement {
+    #streams: Stream[] = [];
+    #events: ReplyEvent[] = [];
+    #raw: string[] = [];
+    #next = 0;
+    #exchange: Exchange = emptyExchange;
+    #timer?: ReturnType<typeof setTimeout>;
+
+    connectedCallback() {
+      this.#streams = JSON.parse(this.dataset.streams ?? '[]');
+      this.#part('select').addEventListener('change', () => this.#reset());
+      this.#part('play').addEventListener('click', () => this.#play());
+      this.#part('step').addEventListener('click', () => {
+        this.#stop();
+        this.#advance();
+      });
+      this.#reset();
+    }
+
+    #part<T extends HTMLElement>(name: string) {
+      return this.querySelector(`[data-${name}]`) as T;
+    }
+
+    #reset() {
+      this.#stop();
+      const name = this.#part<HTMLSelectElement>('select').value;
+      const stream = this.#streams.find((s) => s.name === name);
+      const parsed = parseEventStream(stream?.text ?? '');
+      this.#raw = parsed.map(formatServerSentEvent);
+      this.#events = parsed.map(
+        (e) => ({ event: e.event, data: JSON.parse(e.data) }) as ReplyEvent,
+      );
+      this.#next = 0;
+      this.#exchange = emptyExchange;
+      this.#part('raw').innerHTML = '';
+      this.#render();
+    }
+
+    #play() {
+      if (this.#next >= this.#events.length) this.#reset();
+      const tick = () => {
+        if (!this.#advance()) return;
+        const upcoming = this.#events[this.#next];
+        this.#timer = setTimeout(
+          tick,
+          upcoming ? (PAUSES[upcoming.event] ?? 500) : 0,
+        );
+      };
+      tick();
+    }
+
+    #stop() {
+      clearTimeout(this.#timer);
+    }
+
+    /** Shows the next event. Returns false once there are none left. */
+    #advance() {
+      const event = this.#events[this.#next];
+      const raw = this.#raw[this.#next];
+      if (!event || raw === undefined) return false;
+      this.#next += 1;
+      this.#exchange = applyReplyEvent(this.#exchange, event);
+
+      const rawPanel = this.#part('raw');
+      rawPanel.querySelector('.stream__new')?.classList.remove('stream__new');
+      const highlighted = escapeHtml(raw.trimEnd()).replace(
+        /^event: (.*)$/m,
+        'event: <span class="stream__name">$1</span>',
+      );
+      rawPanel.insertAdjacentHTML(
+        'beforeend',
+        `<span class="stream__event stream__new">${highlighted}</span>`,
+      );
+      rawPanel.scrollTop = rawPanel.scrollHeight;
+      this.#render();
+      return this.#next < this.#events.length;
+    }
+
+    #render() {
+      const { userMessage, assistantMessage, status, error } = this.#exchange;
+      const finished = this.#next >= this.#events.length && this.#next > 0;
+      const chat = [
+        userMessage ? renderMessage(userMessage) : '',
+        assistantMessage
+          ? renderMessage(assistantMessage, {
+              streaming: status === 'streaming',
+              error,
+            })
+          : '',
+      ].join('');
+      this.#part('chat').innerHTML =
+        chat || '<p class="secondary">Play the stream to see the reply.</p>';
+
+      const stored = this.#part('stored');
+      stored.hidden = !finished;
+      if (!finished) return;
+      const failed = status === 'failed';
+      this.#part('stored-intro').textContent = failed
+        ? 'Nothing. The reply failed, so neither message is kept, and the client can offer to send the message again.'
+        : 'The two messages, put together from the events. Listing the conversation’s messages returns these.';
+      this.#part('stored-json').textContent = failed
+        ? '[]'
+        : JSON.stringify([userMessage, assistantMessage], null, 2);
+    }
+  }
+
+  customElements.define('stream-replay', StreamReplay);
+</script>

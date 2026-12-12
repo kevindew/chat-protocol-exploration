@@ -1,20 +1,146 @@
 ---
+import Page from '../layouts/Page.astro';
+import { operations, versions } from '../site/spec-data.ts';
+
+const concepts = [
+  {
+    href: '/concepts/conversations/',
+    title: 'Conversations and messages',
+    text: 'What the API holds for each end user, and how a client reads it.',
+  },
+  {
+    href: '/concepts/streaming/',
+    title: 'Streamed replies',
+    text: 'How a reply arrives in pieces, and how those pieces become messages.',
+  },
+  {
+    href: '/concepts/versions/',
+    title: 'Versions',
+    text: 'How clients that lag behind the API keep working.',
+  },
+  {
+    href: '/concepts/user-input/',
+    title: 'Messages from the end user',
+    text: 'Text today, and responses to components such as questions next.',
+  },
+];
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Chat API</title>
-  </head>
-  <body>
-    <h1>Chat API</h1>
-    <ul>
-      <li>
-        <a href="/reference">API reference</a>
-      </li>
-      <li>
-        <a href="/openapi.yaml">OpenAPI document</a>
-      </li>
-    </ul>
-  </body>
-</html>
+<Page title="Chat API" section="overview">
+  <h1>Chat API</h1>
+  <p class="lede">
+    A design for the API that lets an app hold conversations between its users
+    and the chat agent. It does the same job as today’s Chat API, without the
+    AG-UI protocol.
+  </p>
+
+  <p class="measure">
+    An app calls the API on behalf of the person using it, the end user. The end
+    user starts a conversation, sends messages and watches the assistant’s
+    replies stream back. They can return to a conversation later, and say
+    whether a reply was useful.
+  </p>
+
+  <h2>Key ideas</h2>
+  <div class="card-grid">
+    {concepts.map((concept) => (
+      <div class="card">
+        <h3>
+          <a href={concept.href}>{concept.title}</a>
+        </h3>
+        <p>{concept.text}</p>
+      </div>
+    ))}
+  </div>
+
+  <h2>What the API does</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Request</th>
+        <th scope="col">What it does</th>
+      </tr>
+    </thead>
+    <tbody>
+      {operations().map((op) => (
+        <tr>
+          <td>
+            <span class={`method method--${op.method.toLowerCase()}`}>
+              {op.method}
+            </span>
+            <code>{op.path}</code>
+          </td>
+          <td>
+            <a href={`/examples/#${op.id}`}>{op.summary}</a>
+            {op.tags.includes('Streaming') && (
+              <>
+                {' '}
+                <strong class="tag tag--purple">Streams</strong>
+              </>
+            )}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Versions</h2>
+  <p class="measure">
+    The API is versioned by date. A client says which version it was built for,
+    and keeps getting that version for as long as it’s supported.
+  </p>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Version</th>
+        <th scope="col">Status</th>
+        <th scope="col">What it adds</th>
+      </tr>
+    </thead>
+    <tbody>
+      {versions.map((v) => (
+        <tr>
+          <td>
+            <code>{v.version}</code>
+          </td>
+          <td>
+            <strong
+              class={`tag ${v.status === 'current' ? 'tag--green' : 'tag--orange'}`}
+            >
+              {v.status}
+            </strong>
+            {v.default && (
+              <>
+                {' '}
+                <strong class="tag tag--grey">default</strong>
+              </>
+            )}
+          </td>
+          <td>{v.summary}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Explore the API</h2>
+  <ul class="measure">
+    <li>
+      <a href="/examples/">Examples</a>: every request and response the API
+      describes.
+    </li>
+    <li>
+      <a href="/reference/">Reference</a>: the full description, version by
+      version.
+    </li>
+    <li>
+      <a href="/mock/">Mock API</a>: run a mock of the API on your computer and
+      send it requests.
+    </li>
+    <li>
+      <a href="/openapi.yaml" download>
+        The OpenAPI document
+      </a>{' '}
+      is where everything on this site comes from.
+    </li>
+  </ul>
+</Page>

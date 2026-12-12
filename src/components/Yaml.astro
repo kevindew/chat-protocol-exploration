@@ -1,0 +1,11 @@
+---
+// Shows part of the OpenAPI document, as written.
+import { stringify } from 'yaml';
+
+type Props = { value: unknown; caption?: string };
+
+const { value, caption } = Astro.props;
+---
+
+{caption && <span class="caption">{caption}</span>}
+<pre><code>{stringify(value, { lineWidth: 0 }).trimEnd()}</code></pre>

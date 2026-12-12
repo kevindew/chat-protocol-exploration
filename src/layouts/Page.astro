@@ -1,0 +1,78 @@
+---
+import '../styles/site.css';
+
+type Props = {
+  title: string;
+  /** The section of the site the page is in, for the navigation. */
+  section?: 'overview' | 'concepts' | 'examples' | 'reference' | 'mock';
+  wide?: boolean;
+};
+
+const { title, section, wide = false } = Astro.props;
+
+const navigation = [
+  { key: 'overview', href: '/', text: 'Overview' },
+  { key: 'concepts', href: '/concepts/', text: 'Concepts' },
+  { key: 'examples', href: '/examples/', text: 'Examples' },
+  { key: 'reference', href: '/reference/', text: 'Reference' },
+  { key: 'mock', href: '/mock/', text: 'Mock API' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === 'Chat API' ? title : `${title} – Chat API`}</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b0c0c'/><rect y='27' width='32' height='5' fill='%231d70b8'/><text x='16' y='21' font-family='Helvetica Neue,Arial' font-weight='700' font-size='16' fill='white' text-anchor='middle'>API</text></svg>"
+    />
+  </head>
+  <body class={wide ? 'page--wide' : undefined}>
+    <a class="skip-link" href="#main">
+      Skip to main content
+    </a>
+    <header class="header">
+      <div class="width-container header__inner">
+        <a class="header__name" href="/">
+          Chat API
+        </a>
+        <nav class="header__nav" aria-label="Site">
+          <ul>
+            {navigation.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={item.key === section ? 'page' : undefined}
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+    {!wide && (
+      <div class="width-container">
+        <p class="phase-banner">
+          <strong class="tag">Exploration</strong> This is a design for
+          discussion, not a live service.
+        </p>
+      </div>
+    )}
+    <main id="main" class={wide ? undefined : 'width-container'}>
+      <slot />
+    </main>
+    {!wide && (
+      <footer class="footer">
+        <div class="width-container">
+          An exploration of the Chat API without AG-UI, described in{' '}
+          <a href="/openapi.yaml">OpenAPI 3.2</a>.
+        </div>
+      </footer>
+    )}
+  </body>
+</html>
