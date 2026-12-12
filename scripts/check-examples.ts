@@ -103,6 +103,20 @@ function checkSpec(spec: OpenApiDocument, label: string) {
     }
   };
 
+  // Examples given on schemas themselves, with JSON Schema's `examples`.
+  const schemas = (spec.components as { schemas: Record<string, object> })
+    .schemas;
+  for (const [name, schema] of Object.entries(schemas)) {
+    const examples = (schema as { examples?: unknown[] }).examples ?? [];
+    examples.forEach((example, index) => {
+      checked += 1;
+      report(
+        `schema ${name} example ${index + 1}`,
+        validate(`/components/schemas/${escape(name)}`, example),
+      );
+    });
+  }
+
   const paths = spec.paths as Record<string, Record<string, Operation>>;
   for (const [path, pathItem] of Object.entries(paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {

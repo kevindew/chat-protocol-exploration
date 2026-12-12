@@ -760,6 +760,18 @@ components:
       x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing one option.
+      examples:
+        - id: employment-status
+          type: single_select
+          prompt: Which of these describes you?
+          options:
+            - id: employed
+              label: Employed
+            - id: self-employed
+              label: Self-employed
+            - id: not-working
+              label: Not working
+          response: null
       properties:
         id:
           type: string
@@ -785,6 +797,21 @@ components:
       x-since-version: '2027-03-01'
       type: object
       description: A question the end user answers by choosing any of the options.
+      examples:
+        - id: situations
+          type: multiple_select
+          prompt: Which of these apply to you?
+          options:
+            - id: children
+              label: I have children
+            - id: health
+              label: I have a disability or health condition
+            - id: carer
+              label: I care for someone
+            - id: none
+              label: None of these
+              exclusive: true
+          response: null
       properties:
         id:
           type: string
@@ -812,6 +839,13 @@ components:
       description: |
         Asks the end user to confirm before the agent goes on, such as before
         it acts for them: the human in the loop.
+      examples:
+        - id: send-summary
+          type: confirmation
+          prompt: Send a summary of this conversation to your email address?
+          confirmLabel: Send it
+          declineLabel: Don't send it
+          response: null
       properties:
         id:
           type: string
