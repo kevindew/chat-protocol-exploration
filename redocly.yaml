@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # getLatestConversation only ever redirects: 303 is its success response.
+  operation-2xx-response: off

@@ -1,0 +1,969 @@
+openapi: 3.2.0
+$self: https://chat-protocol-exploration.example/openapi.yaml
+info:
+  title: Chat API
+  version: 0.1.0
+  summary: Converse with the chat agent on behalf of an end user, without AG-UI.
+  description: |
+    An exploration of the Chat API with the AG-UI protocol taken out.
+
+    A client (such as the GOV.UK app) calls the API on behalf of its end
+    users. Each end user has **conversations**, and each conversation is an
+    ordered list of **messages**: a user message, then the assistant's reply,
+    and so on.
+
+    - Start a conversation, optionally with the user's first message.
+    - Add a message to a conversation and receive the assistant's reply as a
+      stream of Server-Sent Events.
+    - Read a conversation and page through its messages.
+    - React to an assistant message with feedback.
+    - Jump to an end user's most recent conversation.
+
+    The server assigns every id. The end user is identified by the
+    `end-user-id` header on every request, and the client by its OAuth 2.0
+    access token.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - name: mock
+    url: /
+    description: The mock API served by this site, with in-memory data.
+  - name: aws
+    url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
+    description: An API Gateway stage of the real service.
+    variables:
+      restApiId:
+        default: example
+      region:
+        default: eu-west-1
+      stage:
+        default: dev
+tags:
+  - name: Conversations
+    summary: Conversations
+    description: An end user's conversations with the chat agent.
+    kind: nav
+  - name: Messages
+    summary: Messages
+    description: The messages in a conversation, and the assistant's streamed replies.
+    kind: nav
+  - name: Feedback
+    summary: Feedback
+    description: An end user's reaction to an assistant message.
+    parent: Messages
+    kind: nav
+  - name: Streaming
+    summary: Streams a reply
+    description: The operation responds with a `text/event-stream` of the assistant's reply.
+    kind: badge
+security:
+  - cognito:
+      - chat-api/invoke
+paths:
+  /v1/conversations:
+    post:
+      operationId: createConversation
+      tags: [Conversations, Streaming]
+      summary: Start a conversation
+      description: |
+        Starts a new conversation for the end user.
+
+        With a `message`, the conversation starts with that user message and
+        the response is the assistant's reply, streamed as Server-Sent Events.
+        The stream opens with a `conversation.created` event so the client
+        learns the new conversation's id straight away.
+
+        Without a `message`, the response is the new, empty conversation as
+        JSON.
+      parameters:
+        - $ref: "#/components/parameters/EndUserId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConversation"
+            examples:
+              withMessage:
+                summary: Start with a message
+                dataValue:
+                  message:
+                    content: Tell me about Statutory Sick Pay
+              empty:
+                summary: Start an empty conversation
+                dataValue: {}
+      responses:
+        "201":
+          summary: Conversation started
+          description: |
+            The conversation was created. With a `message` in the request the
+            body is the reply stream; without one it is the conversation.
+          headers:
+            Location:
+              $ref: "#/components/headers/ConversationLocation"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+              examples:
+                empty:
+                  $ref: "#/components/examples/EmptyConversation"
+            text/event-stream:
+              $ref: "#/components/mediaTypes/ReplyStreamWithConversation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/conversations/latest:
+    get:
+      operationId: getLatestConversation
+      tags: [Conversations]
+      summary: Go to the end user's latest conversation
+      description: |
+        Redirects to the conversation the end user most recently added a
+        message to (or started, if it has no messages yet).
+
+        This is a fixed path, so it takes precedence over
+        `/v1/conversations/{conversationId}`.
+      parameters:
+        - $ref: "#/components/parameters/EndUserId"
+      responses:
+        "303":
+          summary: See the latest conversation
+          description: The end user's latest conversation is at `Location`.
+          headers:
+            Location:
+              $ref: "#/components/headers/ConversationLocation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          summary: No conversations
+          description: The end user has no conversations, or they have all expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                noConversations:
+                  dataValue:
+                    error: No conversations found
+        "422":
+          $ref: "#/components/responses/InvalidParameters"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/conversations/{conversationId}:
+    parameters:
+      - $ref: "#/components/parameters/EndUserId"
+      - $ref: "#/components/parameters/ConversationId"
+    get:
+      operationId: getConversation
+      tags: [Conversations]
+      summary: Get a conversation
+      responses:
+        "200":
+          summary: The conversation
+          description: The conversation, without its messages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+              examples:
+                withMessages:
+                  $ref: "#/components/examples/Conversation"
+                replying:
+                  summary: While a reply is streaming
+                  dataValue:
+                    id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+                    createdAt: "2026-12-12T10:15:02.114Z"
+                    updatedAt: "2026-12-12T10:15:02.114Z"
+                    expiresAt: "2027-12-12T10:15:02.114Z"
+                    replyInProgress: true
+                    messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ConversationNotFound"
+        "422":
+          $ref: "#/components/responses/InvalidParameters"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/conversations/{conversationId}/messages:
+    parameters:
+      - $ref: "#/components/parameters/EndUserId"
+      - $ref: "#/components/parameters/ConversationId"
+    get:
+      operationId: listMessages
+      tags: [Messages]
+      summary: List a conversation's messages
+      description: |
+        Returns up to 100 of the conversation's messages, oldest first.
+
+        With no `cursor` the page holds the **latest** messages, which is what
+        a client shows when it reopens a conversation. Follow
+        `earlierMessagesUrl` to load older ones as the user scrolls up, and
+        `laterMessagesUrl` to come back down.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          summary: A page of messages
+          description: A page of messages, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagesPage"
+              examples:
+                firstExchange:
+                  $ref: "#/components/examples/MessagesPage"
+                withFeedback:
+                  summary: After the user gave feedback
+                  dataValue:
+                    messages:
+                      - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
+                        role: user
+                        content: Tell me about Statutory Sick Pay
+                        createdAt: "2026-12-12T10:15:02.114Z"
+                      - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
+                        role: assistant
+                        content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+                        createdAt: "2026-12-12T10:15:03.902Z"
+                        feedback:
+                          reaction: positive
+                          createdAt: "2026-12-12T10:16:40.531Z"
+                        feedbackUrl: null
+                    earlierMessagesUrl: null
+                    laterMessagesUrl: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ConversationNotFound"
+        "422":
+          $ref: "#/components/responses/InvalidParameters"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: addMessage
+      tags: [Messages, Streaming]
+      summary: Add a message and stream the reply
+      description: |
+        Adds the end user's message to the conversation and streams the
+        assistant's reply as Server-Sent Events.
+
+        A conversation replies to one message at a time. Adding a message
+        while a reply is still streaming returns `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUserMessage"
+            examples:
+              followUp:
+                summary: A follow-up question
+                dataValue:
+                  content: How do I claim it?
+      responses:
+        "200":
+          summary: The reply stream
+          description: The assistant's reply, as a stream of events.
+          content:
+            text/event-stream:
+              $ref: "#/components/mediaTypes/ReplyStream"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/ConversationNotFound"
+        "409":
+          summary: Reply in progress
+          description: The conversation is still replying to an earlier message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                replyInProgress:
+                  dataValue:
+                    error: The conversation is already replying to a message
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/conversations/{conversationId}/messages/{messageId}/feedback:
+    parameters:
+      - $ref: "#/components/parameters/EndUserId"
+      - $ref: "#/components/parameters/ConversationId"
+      - $ref: "#/components/parameters/MessageId"
+    post:
+      operationId: giveFeedback
+      tags: [Feedback]
+      summary: React to an assistant message
+      description: |
+        Records the end user's reaction to an assistant message. A message
+        can be reacted to once, and the reaction can't be changed.
+
+        The path is the message's `feedbackUrl`, which is `null` once the
+        message has feedback.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewFeedback"
+            examples:
+              positive:
+                summary: Useful
+                dataValue:
+                  reaction: positive
+              negative:
+                summary: Not useful
+                dataValue:
+                  reaction: negative
+      responses:
+        "201":
+          summary: Feedback recorded
+          description: The reaction was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feedback"
+              examples:
+                recorded:
+                  dataValue:
+                    reaction: positive
+                    createdAt: "2026-12-12T10:16:40.531Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          summary: Message not found
+          description: |
+            The conversation isn't the end user's, or the message isn't in it,
+            has expired, or is a user message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                messageNotFound:
+                  dataValue:
+                    error: Message not found
+        "409":
+          summary: Already reacted
+          description: The message already has a reaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                alreadyReacted:
+                  dataValue:
+                    error: The message already has feedback
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    EndUserId:
+      in: header
+      name: end-user-id
+      required: true
+      description: |
+        The end user the request is made for, as the client identifies them.
+        Conversations belong to an end user: one user can't see another's.
+      schema:
+        type: string
+        format: uuid
+      example: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
+    ConversationId:
+      in: path
+      name: conversationId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+    MessageId:
+      in: path
+      name: messageId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
+    Cursor:
+      in: query
+      name: cursor
+      required: false
+      description: |
+        An opaque position in the conversation, taken from a page's
+        `earlierMessagesUrl` or `laterMessagesUrl`. Don't construct one.
+      schema:
+        type: string
+        contentEncoding: base64url
+  headers:
+    ConversationLocation:
+      description: The path of the conversation.
+      required: true
+      schema:
+        type: string
+      example: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+  mediaTypes:
+    ReplyStream:
+      itemSchema:
+        $ref: "#/components/schemas/ReplyEvent"
+      examples:
+        reply:
+          $ref: "#/components/examples/ReplyStream"
+        failed:
+          $ref: "#/components/examples/FailedReplyStream"
+    ReplyStreamWithConversation:
+      itemSchema:
+        $ref: "#/components/schemas/ReplyEvent"
+      examples:
+        reply:
+          $ref: "#/components/examples/NewConversationReplyStream"
+  schemas:
+    CreateConversation:
+      type: object
+      description: The conversation to start.
+      properties:
+        message:
+          $ref: "#/components/schemas/NewUserMessage"
+      additionalProperties: false
+    NewUserMessage:
+      type: object
+      description: A message from the end user.
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: What the end user said, as plain text.
+      required: [content]
+      additionalProperties: false
+    Conversation:
+      type: object
+      description: An end user's conversation with the chat agent.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When a message was last added, or when the conversation started.
+        expiresAt:
+          type: string
+          format: date-time
+          description: A year after `updatedAt`. After this the conversation and its messages are gone.
+        replyInProgress:
+          type: boolean
+          description: Whether the assistant is replying to a message right now.
+        messagesUrl:
+          type: string
+          description: The relative path to the conversation's latest messages.
+      required: [id, createdAt, updatedAt, expiresAt, replyInProgress, messagesUrl]
+      additionalProperties: false
+    MessagesPage:
+      type: object
+      description: Up to 100 of a conversation's messages, oldest first.
+      properties:
+        messages:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Message"
+        earlierMessagesUrl:
+          type: [string, "null"]
+          description: The relative path to the page before this one, or `null` at the start of the conversation.
+        laterMessagesUrl:
+          type: [string, "null"]
+          description: The relative path to the page after this one, or `null` at the latest message.
+      required: [messages, earlierMessagesUrl, laterMessagesUrl]
+      additionalProperties: false
+    Message:
+      description: A message in a conversation, from the end user or the assistant.
+      oneOf:
+        - $ref: "#/components/schemas/UserMessage"
+        - $ref: "#/components/schemas/AssistantMessage"
+      discriminator:
+        propertyName: role
+        mapping:
+          user: "#/components/schemas/UserMessage"
+          assistant: "#/components/schemas/AssistantMessage"
+    UserMessage:
+      type: object
+      description: A message from the end user.
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          const: user
+        content:
+          type: string
+          description: What the end user said, as plain text.
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, role, content, createdAt]
+      additionalProperties: false
+    AssistantMessage:
+      type: object
+      description: A complete reply from the assistant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          const: assistant
+        content:
+          type: string
+          contentMediaType: text/markdown
+          description: The reply, as Markdown.
+        createdAt:
+          type: string
+          format: date-time
+        feedback:
+          description: The end user's reaction, or `null` if they haven't reacted.
+          oneOf:
+            - $ref: "#/components/schemas/Feedback"
+            - type: "null"
+        feedbackUrl:
+          type: [string, "null"]
+          description: The relative path to give feedback on this message, or `null` once it has feedback.
+      required: [id, role, content, createdAt, feedback, feedbackUrl]
+      additionalProperties: false
+    StartedAssistantMessage:
+      type: object
+      description: An assistant message that has started but has no content yet.
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          const: assistant
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, role, createdAt]
+      additionalProperties: false
+    NewFeedback:
+      type: object
+      properties:
+        reaction:
+          $ref: "#/components/schemas/Reaction"
+      required: [reaction]
+      additionalProperties: false
+    Feedback:
+      type: object
+      description: The end user's reaction to an assistant message.
+      properties:
+        reaction:
+          $ref: "#/components/schemas/Reaction"
+        createdAt:
+          type: string
+          format: date-time
+      required: [reaction, createdAt]
+      additionalProperties: false
+    Reaction:
+      type: string
+      enum: [positive, negative]
+    ReplyEvent:
+      description: |
+        One Server-Sent Event of a reply stream. `event` names the kind of
+        event and `data` holds a JSON document for it.
+
+        A stream opens with `conversation.created` (only when starting a
+        conversation), then `user_message.received` and
+        `assistant_message.started`. It carries the reply's Markdown in
+        `assistant_message.delta` events and ends with exactly one of
+        `assistant_message.completed` or `error`.
+
+        Clients should ignore events with an `event` they don't recognise, so
+        new kinds can be added without breaking them.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+        data:
+          type: string
+          contentMediaType: application/json
+      oneOf:
+        - $ref: "#/components/schemas/ConversationCreatedEvent"
+        - $ref: "#/components/schemas/UserMessageReceivedEvent"
+        - $ref: "#/components/schemas/AssistantMessageStartedEvent"
+        - $ref: "#/components/schemas/AssistantMessageDeltaEvent"
+        - $ref: "#/components/schemas/AssistantMessageCompletedEvent"
+        - $ref: "#/components/schemas/ErrorEvent"
+    ConversationCreatedEvent:
+      description: The conversation was created. Only sent when starting a conversation.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: conversation.created
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              conversation:
+                $ref: "#/components/schemas/Conversation"
+            required: [conversation]
+            additionalProperties: false
+    UserMessageReceivedEvent:
+      description: The end user's message was received and given an id.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: user_message.received
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              message:
+                $ref: "#/components/schemas/UserMessage"
+            required: [message]
+            additionalProperties: false
+    AssistantMessageStartedEvent:
+      description: The assistant has started its reply.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: assistant_message.started
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              message:
+                $ref: "#/components/schemas/StartedAssistantMessage"
+            required: [message]
+            additionalProperties: false
+    AssistantMessageDeltaEvent:
+      description: The next piece of the reply's Markdown. Append `delta` to what came before.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: assistant_message.delta
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              messageId:
+                type: string
+                format: uuid
+              delta:
+                type: string
+                minLength: 1
+            required: [messageId, delta]
+            additionalProperties: false
+    AssistantMessageCompletedEvent:
+      description: |
+        The reply is complete, and both messages are stored. The message
+        here is the same as it will appear in the conversation's messages.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: assistant_message.completed
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              message:
+                $ref: "#/components/schemas/AssistantMessage"
+            required: [message]
+            additionalProperties: false
+    ErrorEvent:
+      description: |
+        The reply failed. Neither the user message nor the partial reply is
+        stored, so the client can offer to send the message again.
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          const: error
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            $ref: "#/components/schemas/Error"
+    Error:
+      type: object
+      description: A request the API could not fulfil.
+      properties:
+        error:
+          type: string
+      required: [error]
+      additionalProperties: false
+    ValidationError:
+      type: object
+      description: A header, parameter or body that failed validation.
+      properties:
+        error:
+          type: string
+        details:
+          type: object
+          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required: [formErrors, fieldErrors]
+          additionalProperties: false
+      required: [error, details]
+      additionalProperties: false
+    GatewayMessage:
+      type: object
+      description: API Gateway's default error body.
+      properties:
+        message:
+          type: string
+      required: [message]
+      additionalProperties: false
+  responses:
+    Unauthorized:
+      summary: Unauthorized
+      description: |
+        The access token is missing, invalid, expired or lacks the
+        `chat-api/invoke` scope. Returned by API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/GatewayMessage"
+          examples:
+            unauthorized:
+              dataValue:
+                message: Unauthorized
+    UnsupportedMediaType:
+      summary: Unsupported media type
+      description: The request body is not `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            unsupported:
+              dataValue:
+                error: Content-Type must be application/json
+    InvalidBody:
+      summary: Invalid request
+      description: |
+        A header or the body failed validation. A body that isn't valid JSON
+        gets an error without `details`.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: "#/components/schemas/ValidationError"
+              - $ref: "#/components/schemas/Error"
+          examples:
+            emptyContent:
+              summary: An empty message
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    content:
+                      - content must not be empty
+            notJson:
+              summary: A body that isn't JSON
+              dataValue:
+                error: Request body must be valid JSON
+    InvalidParameters:
+      summary: Invalid parameters
+      description: A header or parameter failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
+          examples:
+            badEndUserId:
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    end-user-id:
+                      - end-user-id must be a valid UUID
+    ConversationNotFound:
+      summary: Conversation not found
+      description: The conversation doesn't exist for this end user, or has expired.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            notFound:
+              dataValue:
+                error: Conversation not found
+    TooManyRequests:
+      summary: Too many requests
+      description: A rate limit was exceeded. Returned by WAF or API Gateway.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            tooMany:
+              dataValue:
+                error: Too many requests
+    InternalError:
+      summary: Internal error
+      description: An unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            internal:
+              dataValue:
+                error: Internal server error
+  examples:
+    EmptyConversation:
+      summary: A conversation with no messages yet
+      dataValue:
+        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+        createdAt: "2026-12-12T10:15:02.114Z"
+        updatedAt: "2026-12-12T10:15:02.114Z"
+        expiresAt: "2027-12-12T10:15:02.114Z"
+        replyInProgress: false
+        messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+    Conversation:
+      summary: A conversation with messages
+      dataValue:
+        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+        createdAt: "2026-12-12T10:15:02.114Z"
+        updatedAt: "2026-12-12T10:15:03.902Z"
+        expiresAt: "2027-12-12T10:15:03.902Z"
+        replyInProgress: false
+        messagesUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+    MessagesPage:
+      summary: A conversation's first exchange
+      dataValue:
+        messages:
+          - id: 8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67
+            role: user
+            content: Tell me about Statutory Sick Pay
+            createdAt: "2026-12-12T10:15:02.114Z"
+          - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
+            role: assistant
+            content: "You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick."
+            createdAt: "2026-12-12T10:15:03.902Z"
+            feedback: null
+            feedbackUrl: /v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
+        earlierMessagesUrl: null
+        laterMessagesUrl: null
+    NewConversationReplyStream:
+      summary: Starting a conversation with a message
+      serializedValue: |+
+        event: conversation.created
+        data: {"conversation":{"id":"3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14","createdAt":"2026-12-12T10:15:02.114Z","updatedAt":"2026-12-12T10:15:02.114Z","expiresAt":"2027-12-12T10:15:02.114Z","replyInProgress":true,"messagesUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages"}}
+
+        event: user_message.received
+        data: {"message":{"id":"8a2e4f10-6c3b-4d9e-a7f2-1b5c9e0d3a67","role":"user","content":"Tell me about Statutory Sick Pay","createdAt":"2026-12-12T10:15:02.114Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","role":"assistant","createdAt":"2026-12-12T10:15:03.902Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You could get Statutory Sick Pay (SSP) "}
+
+        event: assistant_message.delta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\n"}
+
+        event: assistant_message.delta
+        data: {"messageId":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","delta":"You'll get £118.75 a week, from the first day you're off sick."}
+
+        event: assistant_message.completed
+        data: {"message":{"id":"c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03","role":"assistant","content":"You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.\n\nYou'll get £118.75 a week, from the first day you're off sick.","createdAt":"2026-12-12T10:15:03.902Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback"}}
+
+    ReplyStream:
+      summary: Replying to a follow-up
+      serializedValue: |+
+        event: user_message.received
+        data: {"message":{"id":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","role":"user","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","createdAt":"2026-12-12T10:17:22.340Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
+
+        event: assistant_message.delta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"by their deadline, or within 7 days if they don't have one."}
+
+        event: assistant_message.completed
+        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","content":"Tell your employer you're sick by their deadline, or within 7 days if they don't have one.","createdAt":"2026-12-12T10:17:22.340Z","feedback":null,"feedbackUrl":"/v1/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback"}}
+
+    FailedReplyStream:
+      summary: A reply that fails part way
+      serializedValue: |+
+        event: user_message.received
+        data: {"message":{"id":"e19b7c42-5d8a-4b3f-9e60-7c2d1a4f8e95","role":"user","content":"How do I claim it?","createdAt":"2026-12-12T10:17:21.006Z"}}
+
+        event: assistant_message.started
+        data: {"message":{"id":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","role":"assistant","createdAt":"2026-12-12T10:17:22.340Z"}}
+
+        event: assistant_message.delta
+        data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","delta":"Tell your employer you're sick "}
+
+        event: error
+        data: {"error":"The assistant could not finish its reply"}
+
+  securitySchemes:
+    cognito:
+      type: oauth2
+      description: |
+        Cognito client credentials. The client gets a token for itself, not
+        for the end user: the end user is identified by the `end-user-id`
+        header.
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.auth.eu-west-1.amazoncognito.com/oauth2/token
+          scopes:
+            chat-api/invoke: Invoke the Chat API

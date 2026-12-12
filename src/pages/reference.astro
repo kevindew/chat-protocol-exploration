@@ -1,0 +1,13 @@
+---
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Reference</title></head>
+  <body>
+    <div id="reference"></div>
+    <script>
+      import { createApiReference } from '@scalar/api-reference';
+      import '@scalar/api-reference/style.css';
+      createApiReference('#reference', { url: '/openapi.scalar.yaml', withDefaultFonts: false, telemetry: false });
+    </script>
+  </body>
+</html>

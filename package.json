@@ -1,0 +1,41 @@
+{
+  "name": "chat-protocol-exploration",
+  "version": "1.0.0",
+  "description": "Exploring an OpenAPI 3.2 description of the Chat API without AG-UI, with a site to present it",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "lint:spec": "redocly lint openapi/chat-api.yaml",
+    "check:examples": "node scripts/check-examples.mjs",
+    "test": "npm run lint:spec && npm run check:examples"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kevindew/chat-protocol-exploration.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/kevindew/chat-protocol-exploration/issues"
+  },
+  "homepage": "https://github.com/kevindew/chat-protocol-exploration#readme",
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@scalar/api-reference": "^1.88.0",
+    "astro": "^7.5.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.91.0",
+    "@redocly/openapi-core": "^2.91.0",
+    "@scalar/openapi-parser": "^0.29.35",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "private": true
+}
