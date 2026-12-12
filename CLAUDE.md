@@ -124,7 +124,9 @@ dependencies, `ruff` to lint and format, and `pytest`. Its runtime's code is
 in `agent/app/chat`; run `uv run pytest`, `uv run ruff check` and
 `uv run ruff format --check` there before committing a change to it. The
 root's tools ignore it. Its events must stay valid against the document,
-which its tests check, so change the agent with the document.
+in each version, which its tests check, so change the agent with the
+document. The version each component arrived in is in its
+`components.py`.
 
 ### Code
 

@@ -196,3 +196,20 @@ TOOLS = [
     ask_multiple_select,
     send_summary,
 ]
+
+MAKES = {
+    "search_guidance": [],
+    "show_sources": ["sources"],
+    "show_callout": ["callout"],
+    "suggest_next": ["guidingQuestion"],
+    "ask_single_select": ["singleSelect"],
+    "ask_multiple_select": ["multipleSelect"],
+    "send_summary": ["confirmation"],
+}
+"""The components each tool makes. send_summary needs a confirmation, so
+it's only offered where the end user can confirm."""
+
+
+def tools_for(version: str) -> list:
+    """The tools that make only components the version has."""
+    return [t for t in TOOLS if all(components.has(version, name) for name in MAKES[t.tool_name])]

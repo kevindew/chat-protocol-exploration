@@ -9,6 +9,24 @@ from typing import Any
 
 Component = dict[str, Any]
 
+VERSIONS = ("2026-12-01", "2027-03-01", "2027-06-01")
+"""The API's versions, oldest first."""
+
+SINCE = {
+    "sources": "2026-12-01",
+    "callout": "2026-12-01",
+    "singleSelect": "2027-03-01",
+    "multipleSelect": "2027-03-01",
+    "confirmation": "2027-03-01",
+    "guidingQuestion": "2027-03-01",
+    "guardrailTriggered": "2027-03-01",
+}
+"""The version each component the agent makes arrived in."""
+
+
+def has(version: str, name: str) -> bool:
+    return version >= SINCE[name]
+
 
 def structured(name: str, data: dict[str, Any], fallback: str, component_id: str | None = None) -> Component:
     return {

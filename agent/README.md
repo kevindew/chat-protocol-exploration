@@ -33,13 +33,15 @@ uv run python scripts/chat.py
 
 The script plays the API's part. It prints the stream as the API would
 send it, and lets you respond to a question by typing an option's number.
+It asks for the latest version unless you give one, as in
+`uv run python scripts/chat.py 2026-12-01`.
 
 Or invoke it with the CLI. The session id is the conversation's id, and
 must be at least 33 characters, so use a UUID:
 
 ```sh
 agentcore invoke --runtime chat --local --session-id 3f6c1a2e-8b4d-4e5f-9a7b-1c2d3e4f5a6b \
-  --payload '{"endUserId": "end-user", "userMessage": {"id": "0b7c2f3e-5a41-4d8e-9c6f-2e1a7b3d4c5f", "role": "user", "createdAt": "2026-12-12T10:00:00Z", "components": [{"id": "6c1e9a2b-3d4f-4e5a-8b7c-9d0e1f2a3b4c", "type": "textComponent", "content": [{"type": "plain", "text": "Email me a summary"}]}]}}'
+  --payload '{"version": "2027-06-01", "endUserId": "end-user", "userMessage": {"id": "0b7c2f3e-5a41-4d8e-9c6f-2e1a7b3d4c5f", "role": "user", "createdAt": "2026-12-12T10:00:00Z", "components": [{"id": "6c1e9a2b-3d4f-4e5a-8b7c-9d0e1f2a3b4c", "type": "textComponent", "content": [{"type": "plain", "text": "Email me a summary"}]}]}}'
 ```
 
 To try the tools with a real model, put `CHAT_MODEL=bedrock` in
@@ -49,12 +51,21 @@ that keeps each conversation's agent between invocations.
 
 ## What the API sends and gets back
 
-The API invokes the agent with the user message as it stores it, response
-and all:
+The API invokes the agent with the version the client asked for, and the
+user message as the API stores it, response and all:
 
 ```text
-{ "endUserId": "…", "userMessage": { "id": "…", "role": "user", "components": […], "response": {…} } }
+{ "version": "2027-06-01", "endUserId": "…", "userMessage": { "id": "…", "role": "user", "components": […], "response": {…} } }
 ```
+
+The agent only makes components the version has. It offers the model only
+the tools for those components (`tools_for` in `tools.py`), so on
+`2026-12-01` the model asks questions in its text, and doesn't offer to
+send a summary, as there's no confirmation to ask with. The guardrail's
+notice is sent as text. The version is set for each invocation, because a
+conversation can move between versions when the end user updates their
+app. A question already waiting can still be answered in text from any
+version.
 
 The agent streams the events that build the assistant message, and its
 activity: `textComponentStarted`, `structuredComponent`, `activitySnapshot`
@@ -129,5 +140,3 @@ uv run ruff format --check
 - After a tool that shows a component, the model is called again, and
   usually says nothing more. Ending the turn there would save that call.
 - The guardrail is a stand-in for one such as Amazon Bedrock Guardrails.
-- The agent always writes the latest version's components. The API
-  presents them in the client's version, as the mock does.

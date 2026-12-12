@@ -1,6 +1,9 @@
 """Chat with the agent that `agentcore dev` runs, and see the API's stream.
 
-    uv run python scripts/chat.py
+    uv run python scripts/chat.py [version]
+
+The version is the API version the client asks for: the latest, unless
+you give one, such as 2026-12-01.
 
 Type a message and press Enter. When the agent asks a question with
 options, type an option's number to respond to it, as a client that shows
@@ -20,15 +23,16 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from api_stream import Event, invocation, server_sent_event
+from components import VERSIONS
 
 URL = "http://localhost:8080/invocations"
 
 
-def agent_events(session_id: str, user_message: dict[str, Any]) -> Iterator[Event]:
+def agent_events(session_id: str, version: str, user_message: dict[str, Any]) -> Iterator[Event]:
     """The agent's events, read from AgentCore's Server-Sent Events."""
     request = urllib.request.Request(
         URL,
-        data=json.dumps({"endUserId": "end-user", "userMessage": user_message}).encode(),
+        data=json.dumps({"version": version, "endUserId": "end-user", "userMessage": user_message}).encode(),
         headers={"Content-Type": "application/json", "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": session_id},
     )
     with urllib.request.urlopen(request) as response:
@@ -80,6 +84,7 @@ def response_for(question: dict[str, Any], text: str) -> tuple[str, dict[str, An
 
 
 def main() -> None:
+    version = sys.argv[1] if len(sys.argv) > 1 else VERSIONS[-1]
     conversation_id = str(uuid.uuid4())
     question: dict[str, Any] | None = None
     print(__doc__)
@@ -97,7 +102,7 @@ def main() -> None:
             text, response = answered
 
         question = None
-        for event in invocation(conversation_id, agent_events(conversation_id, user_message(text, response))):
+        for event in invocation(conversation_id, agent_events(conversation_id, version, user_message(text, response))):
             print(server_sent_event(event), end="")
             if event["event"] == "structuredComponent" and labels(event["data"]["component"]):
                 question = event["data"]["component"]

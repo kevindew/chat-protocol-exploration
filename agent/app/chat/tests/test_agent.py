@@ -7,10 +7,12 @@ Chat.send.
 import asyncio
 
 import pytest
-from conftest import Chat, components_sent, response_to, text_sent, user_message
+from conftest import SCHEMAS, STREAM_EVENT, Chat, components_sent, payload, response_to, text_sent
 
+from components import SINCE, VERSIONS
 from main import respond
 from model.scenarios import EMPLOYMENT_TEXT, SITUATION_TEXT
+from tools import MAKES
 
 
 def test_streams_text_then_ends_it(chat: Chat) -> None:
@@ -124,9 +126,49 @@ def test_a_failure_ends_the_stream_with_an_error(chat: Chat) -> None:
     sent = []
 
     async def invoke() -> None:
-        async for event in respond(chat.session_id, {"endUserId": "end-user", "userMessage": user_message("fail")}):
+        async for event in respond(chat.session_id, payload("fail")):
             sent.append(event)
 
     with pytest.raises(RuntimeError):
         asyncio.run(invoke())
     assert text_sent(sent) == "Tell your employer you're sick by "
+
+
+class TestVersions:
+    # Chat.send checks every event against the version's stream, so these
+    # fail if the agent sends a component the version doesn't have.
+
+    def test_without_a_component_the_agent_asks_in_text(self, chat: Chat) -> None:
+        events = chat.send("Can I get sick pay?", version="2026-12-01")
+        assert components_sent(events) == []
+        assert text_sent(chat.send("Employed", version="2026-12-01")) == EMPLOYMENT_TEXT["employed"]
+
+    def test_without_confirmations_the_agent_doesnt_act(self, chat: Chat) -> None:
+        events = chat.send("Email me a summary", version="2026-12-01")
+        assert components_sent(events) == []
+        assert "can't" in text_sent(events)
+
+    def test_components_the_version_has_are_still_sent(self, chat: Chat) -> None:
+        events = chat.send("Tell me about sick pay", version="2026-12-01")
+        assert [c["component"] for c in components_sent(events)] == ["sources"]
+
+    def test_a_question_asked_in_a_later_version_can_be_answered_from_an_earlier_one(self, chat: Chat) -> None:
+        chat.send("Can I get sick pay?", version="2027-03-01")
+        assert text_sent(chat.send("Not working", version="2026-12-01")) == EMPLOYMENT_TEXT["notWorking"]
+
+    def test_the_guardrail_notice_is_text_before_its_version(self, chat: Chat) -> None:
+        events = chat.send("My number is QQ 12 34 56 C", version="2026-12-01")
+        assert [e["event"] for e in events] == ["textComponent"]
+
+    def test_an_unknown_version_is_refused(self, chat: Chat) -> None:
+        with pytest.raises(ValueError, match="Unknown version"):
+            chat.send("Hello", version="2025-01-01")
+
+
+@pytest.mark.parametrize("name", sorted({n for names in MAKES.values() for n in names}))
+def test_components_arrive_in_the_versions_the_document_says(name: str) -> None:
+    def has(version: str) -> bool:
+        family = STREAM_EVENT[version].removesuffix("StreamEvent")
+        return name in SCHEMAS[f"{family}StructuredComponent"]["discriminator"]["mapping"]
+
+    assert [v for v in VERSIONS if has(v)] == [v for v in VERSIONS if v >= SINCE[name]]

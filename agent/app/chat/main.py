@@ -2,9 +2,12 @@
 
 The API invokes it with a JSON payload:
 
-    {"endUserId": "...", "userMessage": {...}}
+    {"version": "2027-06-01", "endUserId": "...", "userMessage": {...}}
 
-`userMessage` is the user message as the API stores it, response and all.
+`version` is the API version the client asked for, and the agent only
+makes components that version has. `userMessage` is the user message as
+the API stores it, response and all.
+
 The AgentCore session id is the conversation's id. The agent streams the
 API's events for the assistant message (see stream.py).
 """
@@ -15,21 +18,25 @@ from typing import Any
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 
 import guardrail
-from conversation import conversation, prompt_for, remember_questions, text_of
+from components import VERSIONS
+from conversation import conversation, offer_tools, prompt_for, remember_questions, text_of
 from stream import ApiStream, Event
 
 app = BedrockAgentCoreApp()
 
 
 async def respond(session_id: str, payload: dict[str, Any]) -> AsyncIterator[Event]:
-    user_message = payload["userMessage"]
-    caught = guardrail.check(text_of(user_message))
+    version, user_message = payload["version"], payload["userMessage"]
+    if version not in VERSIONS:
+        raise ValueError(f"Unknown version {version}")
+    caught = guardrail.check(text_of(user_message), version)
     if caught:
         for event in caught:
             yield event
         return
 
     chat = conversation(session_id, payload["endUserId"])
+    offer_tools(chat.agent, version)
     stream = ApiStream()
     async for event in stream.convert(chat.agent.stream_async(prompt_for(chat.agent, user_message))):
         yield event

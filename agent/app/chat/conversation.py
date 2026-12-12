@@ -17,7 +17,7 @@ from strands import Agent
 from strands.interrupt import Interrupt
 
 from model.load import load_model
-from tools import TOOLS, Confirmations
+from tools import TOOLS, Confirmations, tools_for
 
 PENDING = "pendingComponents"
 """Agent state: the id of each component waiting for an answer, mapped to its interrupt's id."""
@@ -59,6 +59,25 @@ def conversation(session_id: str, end_user_id: str) -> Conversation:
         callback_handler=None,
     )
     return Conversation(agent, sessions)
+
+
+def offer_tools(agent: Agent, version: str) -> None:
+    """Offers the model only the tools for components the client's version has.
+
+    A conversation can move between versions when the end user updates their
+    app, so this is set for each invocation. An invocation that answers a
+    waiting question keeps the tools of the one that asked, so the tool can
+    run again to resume.
+    """
+    if agent.state.get(PENDING):
+        return
+    registry = agent.tool_registry
+    offered = tools_for(version)
+    for tool in TOOLS:
+        if tool not in offered:
+            registry.remove(tool.tool_name)
+        elif tool.tool_name not in registry.registry:
+            registry.register_tool(tool)
 
 
 def text_of(user_message: dict[str, Any]) -> str:

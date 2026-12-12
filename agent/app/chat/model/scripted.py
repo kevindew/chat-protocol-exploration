@@ -35,7 +35,7 @@ class ScriptedModel(Model):
     async def stream(
         self, messages: Messages, tool_specs=None, system_prompt=None, **kwargs: Any
     ) -> AsyncIterator[StreamEvent]:
-        reply = reply_to(messages)
+        reply = reply_to(messages, {spec["name"] for spec in tool_specs or []})
         yield {"messageStart": {"role": "assistant"}}
         async for event in self._content(reply):
             yield event

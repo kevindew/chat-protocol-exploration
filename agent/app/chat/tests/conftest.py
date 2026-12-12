@@ -12,10 +12,14 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
+from components import VERSIONS
 from main import respond
 
 SPEC = yaml.safe_load((Path(__file__).parents[4] / "openapi" / "chat-api.yaml").read_text())
 SCHEMAS = SPEC["components"]["schemas"]
+STREAM_EVENT = dict(zip(VERSIONS, ["DisplayStreamEvent", "InteractiveStreamEvent", "ExtendedStreamEvent"], strict=True))
+"""Each version's stream event schema."""
+LATEST = VERSIONS[-1]
 _REGISTRY = Registry().with_resource("urn:spec", Resource.from_contents(SPEC, default_specification=DRAFT202012))
 
 
@@ -29,15 +33,15 @@ def validate(pointer: str, value: Any) -> None:
     validator.validate(value)
 
 
-def validate_event(event: dict[str, Any]) -> None:
+def validate_event(event: dict[str, Any], version: str = LATEST) -> None:
     """Validates an event's data against the schema for its kind of event,
-    in the latest version's stream."""
-    for branch in SCHEMAS["ExtendedStreamEvent"]["oneOf"]:
+    in the version's stream."""
+    for branch in SCHEMAS[STREAM_EVENT[version]]["oneOf"]:
         name = branch["$ref"].rsplit("/", 1)[1]
         if SCHEMAS[name]["properties"]["event"]["const"] == event["event"]:
             validate(f"/components/schemas/{name}/properties/data/contentSchema", event["data"])
             return
-    raise AssertionError(f"{event['event']} isn't an event in the stream")
+    raise AssertionError(f"{event['event']} isn't an event in the {version} stream")
 
 
 def user_message(text: str, response: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -63,20 +67,24 @@ def response_to(component: dict[str, Any], data: dict[str, Any]) -> dict[str, An
     }
 
 
+def payload(text: str, response: dict[str, Any] | None = None, version: str = LATEST) -> dict[str, Any]:
+    """What the API invokes the agent with."""
+    return {"version": version, "endUserId": "end-user", "userMessage": user_message(text, response)}
+
+
 class Chat:
     """One conversation with the agent, invoked a message at a time."""
 
     def __init__(self) -> None:
         self.session_id = str(uuid.uuid4())
 
-    def send(self, text: str, response: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    def send(self, text: str, response: dict[str, Any] | None = None, version: str = LATEST) -> list[dict[str, Any]]:
         async def collect() -> list[dict[str, Any]]:
-            payload = {"endUserId": "end-user", "userMessage": user_message(text, response)}
-            return [event async for event in respond(self.session_id, payload)]
+            return [event async for event in respond(self.session_id, payload(text, response, version))]
 
         events = asyncio.run(collect())
         for event in events:
-            validate_event(event)
+            validate_event(event, version)
         return events
 
 
