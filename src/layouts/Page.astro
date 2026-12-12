@@ -6,9 +6,11 @@ type Props = {
   /** The section of the site the page is in, for the navigation. */
   section?: 'overview' | 'concepts' | 'components' | 'reference';
   wide?: boolean;
+  /** The pages above this one, from the home page down. */
+  breadcrumbs?: { text: string; href: string }[];
 };
 
-const { title, section, wide = false } = Astro.props;
+const { title, section, wide = false, breadcrumbs = [] } = Astro.props;
 
 const navigation = [
   { key: 'overview', href: '/', text: 'Overview' },
@@ -61,6 +63,17 @@ const navigation = [
           discussion, not a live service.
         </p>
       </div>
+    )}
+    {breadcrumbs.length > 0 && (
+      <nav class="width-container breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          {breadcrumbs.map((crumb) => (
+            <li>
+              <a href={crumb.href}>{crumb.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
     )}
     <main id="main" class={wide ? undefined : 'width-container'}>
       <slot />

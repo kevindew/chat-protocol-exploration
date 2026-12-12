@@ -3,6 +3,7 @@ import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
 import StreamReplay from '../../components/StreamReplay.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import type { MessagesPage } from '../../lib/api-types.ts';
 import { exampleValue } from '../../site/spec-data.ts';
 
@@ -10,8 +11,11 @@ const withQuestion = exampleValue('MessagesPageWithQuestion') as MessagesPage;
 const [, question, answer] = withQuestion.messages;
 ---
 
-<Page title="Messages from the end user" section="concepts">
-  <span class="caption">Concepts</span>
+<Page
+  title="Messages from the end user"
+  section="concepts"
+  breadcrumbs={conceptBreadcrumbs}
+>
   <h1>Messages from the end user</h1>
   <p class="lede">
     Today the end user types text. Next they’ll answer the assistant’s questions

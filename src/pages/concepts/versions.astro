@@ -3,6 +3,7 @@ import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
 import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import type { MessagesPage } from '../../lib/api-types.ts';
 import { RESPONSES_SINCE } from '../../lib/versioned.ts';
 import {
@@ -53,8 +54,7 @@ const rows = differing.map((base) =>
 );
 ---
 
-<Page title="Versions" section="concepts">
-  <span class="caption">Concepts</span>
+<Page title="Versions" section="concepts" breadcrumbs={conceptBreadcrumbs}>
   <h1>Versions</h1>
   <p class="lede">
     Clients live in an app, and end users don’t always update it. The API keeps

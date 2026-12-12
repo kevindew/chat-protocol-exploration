@@ -3,6 +3,7 @@ import ChatPreview from '../../components/ChatPreview.astro';
 import Json from '../../components/Json.astro';
 import StateNotice from '../../components/StateNotice.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import type { MessagesPage } from '../../lib/api-types.ts';
 import { exampleValue, markdown, schema } from '../../site/spec-data.ts';
 
@@ -16,8 +17,11 @@ const fields = Object.entries(
 const page = exampleValue('MessagesPage') as MessagesPage;
 ---
 
-<Page title="Conversations and messages" section="concepts">
-  <span class="caption">Concepts</span>
+<Page
+  title="Conversations and messages"
+  section="concepts"
+  breadcrumbs={conceptBreadcrumbs}
+>
   <h1>Conversations and messages</h1>
   <p class="lede">
     A conversation is an exchange between an end user and the chat agent. It

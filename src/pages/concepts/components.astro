@@ -1,6 +1,7 @@
 ---
 import Json from '../../components/Json.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import type { Component } from '../../lib/api-types.ts';
 import { renderComponent } from '../../site/render.ts';
 import { markdown, schema } from '../../site/spec-data.ts';
@@ -62,8 +63,7 @@ const question = exampleOf('SingleSelectComponent').examples[0]!;
 const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
 ---
 
-<Page title="Components" section="concepts">
-  <span class="caption">Concepts</span>
+<Page title="Components" section="concepts" breadcrumbs={conceptBreadcrumbs}>
   <h1>Components</h1>
   <p class="lede">
     A message is a list of components, shown in order: blocks of text, and

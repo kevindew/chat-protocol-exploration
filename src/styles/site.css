@@ -211,6 +211,37 @@ main {
   padding-top: 40px;
   padding-bottom: 60px;
 }
+.breadcrumbs + main {
+  padding-top: 30px;
+}
+
+.breadcrumbs {
+  padding-top: 15px;
+  font-size: 16px;
+}
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.breadcrumbs li {
+  margin: 0;
+}
+.breadcrumbs li + li::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 12px 1px 8px;
+  border: solid var(--secondary-text);
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.breadcrumbs a {
+  color: var(--text);
+}
 
 .footer {
   background: var(--light-grey);

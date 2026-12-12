@@ -1,6 +1,7 @@
 ---
 import StateNotice from '../../components/StateNotice.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
 // What each AG-UI idea became in this API.
 const mapping: { agui: string[]; here: string[]; note: string }[] = [
@@ -66,8 +67,11 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
 ];
 ---
 
-<Page title="From AG-UI to this API" section="concepts">
-  <span class="caption">Concepts</span>
+<Page
+  title="From AG-UI to this API"
+  section="concepts"
+  breadcrumbs={conceptBreadcrumbs}
+>
   <h1>From AG-UI to this API</h1>
   <p class="lede">
     Today’s Chat API streams AG-UI events. This design started from AG-UI, kept

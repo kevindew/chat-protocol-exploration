@@ -2,6 +2,7 @@
 import StreamReplay from '../../components/StreamReplay.astro';
 import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
+import { conceptBreadcrumbs } from '../../site/concepts.ts';
 import { lookup } from '../../lib/versions.ts';
 import { schema, spec } from '../../site/spec-data.ts';
 
@@ -31,8 +32,7 @@ const groups = GROUPS.map(([title, test]) => ({
 }));
 ---
 
-<Page title="Streaming" section="concepts">
-  <span class="caption">Concepts</span>
+<Page title="Streaming" section="concepts" breadcrumbs={conceptBreadcrumbs}>
   <h1>Streaming</h1>
   <p class="lede">
     A user message invokes the agent, and the assistant message it writes

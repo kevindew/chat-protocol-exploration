@@ -1,3 +1,9 @@
+/** The way back from a concept page. */
+export const conceptBreadcrumbs = [
+  { text: 'Home', href: '/' },
+  { text: 'Concepts', href: '/concepts/' },
+];
+
 // The concept pages, in the order a reader new to the API should take them.
 export const concepts = [
   {
