@@ -8,7 +8,9 @@ repository.
 An exploration of the Chat API with the AG-UI protocol taken out. It holds:
 
 - `openapi/chat-api.yaml`: an OpenAPI 3.2 description of the API, the
-  source of truth for everything else here
+  source of truth for everything else here. It's built from the schemas,
+  defined with Zod in `src/schemas`, and the rest of the document, written
+  in `openapi/document.yaml`
 - a site, built with Astro, for presenting the API to colleagues: concepts,
   examples, a reference rendered by Scalar, and a mock of the API that
   requests can be run against
@@ -44,7 +46,10 @@ precedent before inventing something new.
 
 ## The API document
 
-- Change the document first, then the site and the mock to match.
+- Change the document first, then the site and the mock to match. Change
+  a schema in `src/schemas`, and anything else in `openapi/document.yaml`,
+  then run `pnpm build:openapi`. Never edit `openapi/chat-api.yaml` by
+  hand.
 - Names are camelCase throughout: fields, `type` and `component` values,
   and event names, which are single words in the past tense
   (`invokeSucceeded`). HTTP headers are the exception, and stay kebab-case
@@ -54,9 +59,10 @@ precedent before inventing something new.
   which Redocly doesn't check.
 - Give stream examples as `serializedValue` text, the way they go over the
   wire, and JSON examples as `dataValue`.
-- The message and stream examples between the markers in
-  `components.examples` are generated: change `scripts/generate-examples.ts`
-  and run `pnpm generate:examples`, never edit them by hand.
+- The message and stream examples are generated, from
+  `scripts/examples.ts`. Other examples are written in
+  `openapi/document.yaml` or, for a schema's own examples, in its
+  definition.
 - Prefer OpenAPI 3.2 features where they fit, such as `itemSchema` for
   streams. Where a tool doesn't support one yet, work around it in the site
   (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a

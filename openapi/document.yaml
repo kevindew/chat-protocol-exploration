@@ -1,0 +1,787 @@
+# The OpenAPI document, without its schemas or generated examples.
+# scripts/build-openapi.ts adds the schemas from src/schemas and the
+# examples from scripts/examples.ts, and writes openapi/chat-api.yaml.
+# Run pnpm build:openapi after changing it.
+openapi: 3.2.0
+$self: https://chat-protocol-exploration.example/openapi.yaml
+info:
+  title: Chat API
+  version: '2027-06-01'
+  summary: Converse with the chat agent on behalf of an end user, without AG-UI.
+  description: |
+    An exploration of the Chat API with the AG-UI protocol taken out.
+
+    A client (such as a mobile app) calls the API on behalf of its end
+    users. Each end user has **conversations**, and each conversation is an
+    ordered list of **messages**: a user message, then the assistant's
+    message, and so on.
+
+    - Start a conversation, optionally with the user's first message.
+    - Add a message to a conversation and receive the assistant's message as
+      a stream of Server-Sent Events.
+    - Read a conversation and page through its messages.
+    - React to an assistant message with feedback.
+    - Jump to an end user's most recent conversation.
+
+    The server assigns every id. The end user is identified by the
+    `end-user-id` header on every request, and the client by its OAuth 2.0
+    access token.
+
+    ## Versions
+
+    The API is versioned by date, in the media type. A client asks for the
+    version it was built for in `Accept`, and sends a body in that version
+    with `Content-Type`:
+
+    - `application/vnd.chat+json; version=2027-03-01` for JSON
+    - `text/event-stream; version=2027-03-01` for a stream
+
+    It gets requests and responses in that version's shape for as long as the
+    version is supported, even after newer versions are released. A response's
+    `Content-Type` says the version it's in. Without a version, as with plain
+    `application/json`, the API uses the default version, `2026-12-01`.
+
+    | Version | Status | What it adds |
+    | --- | --- | --- |
+    | `2026-12-01` | Current, default | Text messages, and assistant messages made of text and components to read, such as the sources a message drew on. |
+    | `2027-03-01` | Proposed | More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations. |
+    | `2027-06-01` | Proposed | Components for particular tasks, such as a weather forecast, a booking or a chart. |
+
+    Where a shape differs between versions, the operation has a media type for
+    each version, and its schemas are named for what they hold: `Display`
+    schemas for versions with components to read only, `Interactive` schemas
+    for versions with components the end user responds to, and `Extended`
+    schemas for versions with components for particular tasks too. A media
+    type without a version is the same in every version.
+  license:
+    name: MIT
+    identifier: MIT
+x-api-versions:
+  - version: '2026-12-01'
+    status: current
+    default: true
+    summary: Text messages, and assistant messages made of text and components to read, such as sources.
+  - version: '2027-03-01'
+    status: proposed
+    default: false
+    summary: 'More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations.'
+  - version: '2027-06-01'
+    status: proposed
+    default: false
+    summary: Components for particular tasks, such as a weather forecast, a booking or a chart.
+servers:
+  - name: mock
+    url: http://localhost:4010
+    description: The mock API, run locally with `pnpm mock`. Its data is kept in memory.
+  - name: aws
+    url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
+    description: An API Gateway stage of the real service.
+    variables:
+      restApiId:
+        default: example
+      region:
+        default: eu-west-1
+      stage:
+        default: dev
+tags:
+  - name: Conversations
+    summary: Conversations
+    description: An end user's conversations with the chat agent.
+    kind: nav
+  - name: Messages
+    summary: Messages
+    description: The messages in a conversation, and the assistant's streamed messages.
+    kind: nav
+  - name: Feedback
+    summary: Feedback
+    description: An end user's reaction to an assistant message.
+    parent: Messages
+    kind: nav
+  - name: Streaming
+    summary: Streams a message
+    description: The operation responds with a `text/event-stream` of the assistant's message.
+    kind: badge
+security:
+  - cognito:
+      - chat-api/invoke
+paths:
+  /conversations:
+    post:
+      operationId: createConversation
+      tags: [Conversations, Streaming]
+      summary: Start a conversation
+      description: |
+        Starts a new conversation for the end user.
+
+        With a `message`, the conversation starts with that user message and
+        the response streams the assistant's message as Server-Sent Events.
+        The stream opens with a `metadata` event of type `conversation`, so
+        the client learns the new conversation's id straight away.
+
+        Without a `message`, the response is the new, empty conversation as
+        JSON.
+      parameters:
+        - $ref: '#/components/parameters/EndUserId'
+      requestBody:
+        required: false
+        content:
+          application/vnd.chat+json:
+            schema:
+              $ref: '#/components/schemas/CreateConversation'
+            examples:
+              withMessage:
+                summary: Start with a message
+                dataValue:
+                  message:
+                    content:
+                      - type: plain
+                        text: Tell me about Statutory Sick Pay
+              empty:
+                summary: Start an empty conversation
+                dataValue: {}
+      responses:
+        '201':
+          summary: Conversation started
+          description: |
+            The conversation was created. With a `message` in the request the
+            body is the stream; without one it is the conversation.
+          headers:
+            Location:
+              $ref: '#/components/headers/ConversationLocation'
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+              examples:
+                empty:
+                  $ref: '#/components/examples/EmptyConversation'
+            text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayInvokeStreamWithConversation'
+            text/event-stream; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveInvokeStreamWithConversation'
+            text/event-stream; version=2027-06-01:
+              $ref: '#/components/mediaTypes/ExtendedInvokeStreamWithConversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /conversations/latest:
+    get:
+      operationId: getLatestConversation
+      tags: [Conversations]
+      summary: Go to the end user's latest conversation
+      description: |
+        Redirects to the conversation the end user most recently added a
+        message to (or started, if it has no messages yet).
+
+        This is a fixed path, so it takes precedence over
+        `/conversations/{conversationId}`.
+
+        Clients send the same `Accept` header when they follow the redirect, as
+        with any request: the version is never part of a URL.
+      parameters:
+        - $ref: '#/components/parameters/EndUserId'
+      responses:
+        '303':
+          summary: See the latest conversation
+          description: The end user's latest conversation is at `Location`.
+          headers:
+            Location:
+              $ref: '#/components/headers/ConversationLocation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          summary: No conversations
+          description: The end user has no conversations, or they have all expired.
+          headers: {}
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noConversations:
+                  dataValue:
+                    error: No conversations found
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '422':
+          $ref: '#/components/responses/InvalidParameters'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /conversations/{conversationId}:
+    parameters:
+      - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      operationId: getConversation
+      tags: [Conversations]
+      summary: Get a conversation
+      responses:
+        '200':
+          summary: The conversation
+          description: The conversation, without its messages.
+          headers:
+            Vary:
+              $ref: '#/components/headers/VaryAccept'
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+              examples:
+                withMessages:
+                  $ref: '#/components/examples/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '422':
+          $ref: '#/components/responses/InvalidParameters'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /conversations/{conversationId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      operationId: listMessages
+      tags: [Messages]
+      summary: List a conversation's messages
+      description: |
+        Returns up to 100 of the conversation's messages, oldest first.
+
+        With no `cursor` the page holds the **latest** messages, which is what
+        a client shows when it reopens a conversation. Follow
+        `earlierMessagesUrl` to load older ones as the user scrolls up, and
+        `laterMessagesUrl` to come back down.
+
+        Messages are given in the requested version's shape, whichever
+        version the client used when they were sent.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          summary: A page of messages
+          description: A page of messages, oldest first.
+          headers:
+            Vary:
+              $ref: '#/components/headers/VaryAccept'
+          content:
+            application/vnd.chat+json; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayMessagesPage'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveMessagesPage'
+            application/vnd.chat+json; version=2027-06-01:
+              $ref: '#/components/mediaTypes/ExtendedMessagesPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '422':
+          $ref: '#/components/responses/InvalidParameters'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: addMessage
+      tags: [Messages, Streaming]
+      summary: Add a message and stream the assistant's message
+      description: |
+        Adds the end user's message to the conversation, invokes the agent
+        with it and streams the assistant's message as Server-Sent Events.
+
+        The message is text the end user typed or, from `2027-03-01`, a
+        response to a component. The response is also recorded in the
+        `responses` of the assistant message the component is on.
+
+        A conversation invokes the agent for one message at a time. Adding a
+        message while a stream is still in progress returns `409`.
+      requestBody:
+        required: true
+        content:
+          application/vnd.chat+json; version=2026-12-01:
+            schema:
+              $ref: '#/components/schemas/TextMessageInput'
+            examples:
+              followUp:
+                summary: A text message
+                dataValue:
+                  content:
+                    - type: plain
+                      text: How do I claim it?
+          application/vnd.chat+json; version=2027-03-01:
+            schema:
+              $ref: '#/components/schemas/InteractiveMessageInput'
+            examples:
+              followUp:
+                summary: A text message
+                dataValue:
+                  content:
+                    - type: plain
+                      text: How do I claim it?
+              response:
+                $ref: '#/components/examples/ResponseInput'
+          application/vnd.chat+json; version=2027-06-01:
+            schema:
+              $ref: '#/components/schemas/InteractiveMessageInput'
+            examples:
+              followUp:
+                summary: A text message
+                dataValue:
+                  content:
+                    - type: plain
+                      text: How do I claim it?
+              response:
+                $ref: '#/components/examples/ResponseInput'
+      responses:
+        '200':
+          summary: The stream
+          description: The assistant's message, as a stream of events.
+          headers: {}
+          content:
+            text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/DisplayInvokeStream'
+            text/event-stream; version=2027-03-01:
+              $ref: '#/components/mediaTypes/InteractiveInvokeStream'
+            text/event-stream; version=2027-06-01:
+              $ref: '#/components/mediaTypes/ExtendedInvokeStream'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          summary: Conflict
+          description: |
+            The agent is still working on an earlier message, or the
+            message responds to a component that doesn't accept responses
+            now. Normally only components on the latest assistant message do.
+          headers: {}
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                agentWorking:
+                  summary: The agent is still working
+                  dataValue:
+                    error: The agent is still working on an earlier message
+                componentClosed:
+                  summary: The component can't be responded to
+                  dataValue:
+                    error: The component doesn't accept responses now
+                  description: Only in versions with interactive components.
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /conversations/{conversationId}/messages/{messageId}/feedback:
+    parameters:
+      - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    post:
+      operationId: giveFeedback
+      tags: [Feedback]
+      summary: React to an assistant message
+      description: |
+        Records the end user's reaction to an assistant message. A message
+        can be reacted to once, and the reaction can't be changed.
+
+        The path is the message's `feedbackUrl`, which is `null` once the
+        message has feedback.
+      requestBody:
+        required: true
+        content:
+          application/vnd.chat+json:
+            schema:
+              $ref: '#/components/schemas/NewFeedback'
+            examples:
+              positive:
+                summary: Useful
+                dataValue:
+                  reaction: positive
+              negative:
+                summary: Not useful
+                dataValue:
+                  reaction: negative
+      responses:
+        '201':
+          summary: Feedback recorded
+          description: The reaction was recorded.
+          headers: {}
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+              examples:
+                recorded:
+                  dataValue:
+                    reaction: positive
+                    createdAt: '2026-12-12T10:16:40.531Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          summary: Message not found
+          description: |
+            The conversation isn't the end user's, or the message isn't in it,
+            has expired, or is a user message.
+          headers: {}
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                messageNotFound:
+                  dataValue:
+                    error: Message not found
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          summary: Already reacted
+          description: The message already has a reaction.
+          headers: {}
+          content:
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                alreadyReacted:
+                  dataValue:
+                    error: The message already has feedback
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/InvalidBody'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    EndUserId:
+      in: header
+      name: end-user-id
+      required: true
+      description: |
+        The end user the request is made for, as the client identifies them.
+        Conversations belong to an end user: one user can't see another's.
+      schema:
+        type: string
+        format: uuid
+      example: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
+    ConversationId:
+      in: path
+      name: conversationId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+    MessageId:
+      in: path
+      name: messageId
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
+    Cursor:
+      in: query
+      name: cursor
+      required: false
+      description: |
+        An opaque position in the conversation, taken from a page's
+        `earlierMessagesUrl` or `laterMessagesUrl`. Don't construct one.
+      schema:
+        type: string
+        contentEncoding: base64url
+  headers:
+    ConversationLocation:
+      description: The path of the conversation.
+      required: true
+      schema:
+        type: string
+      example: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+    VaryAccept:
+      description: The response depends on the version in the `Accept` header, so caches must key on it.
+      required: true
+      schema:
+        type: string
+        const: Accept
+  mediaTypes:
+    DisplayMessagesPage:
+      schema:
+        $ref: '#/components/schemas/DisplayMessagesPage'
+      examples:
+        firstExchange:
+          $ref: '#/components/examples/MessagesPage'
+        withFeedback:
+          $ref: '#/components/examples/MessagesPageWithFeedback'
+        withFollowUp:
+          $ref: '#/components/examples/MessagesPageWithFollowUp'
+        withUnsupportedQuestion:
+          $ref: '#/components/examples/MessagesPageWithUnsupportedQuestion'
+    InteractiveMessagesPage:
+      schema:
+        $ref: '#/components/schemas/InteractiveMessagesPage'
+      examples:
+        firstExchange:
+          $ref: '#/components/examples/MessagesPage'
+        withFeedback:
+          $ref: '#/components/examples/MessagesPageWithFeedback'
+        withFollowUp:
+          $ref: '#/components/examples/MessagesPageWithFollowUp'
+        withQuestion:
+          $ref: '#/components/examples/MessagesPageWithQuestion'
+    ExtendedMessagesPage:
+      schema:
+        $ref: '#/components/schemas/ExtendedMessagesPage'
+      examples:
+        firstExchange:
+          $ref: '#/components/examples/MessagesPage'
+        withFeedback:
+          $ref: '#/components/examples/MessagesPageWithFeedback'
+        withFollowUp:
+          $ref: '#/components/examples/MessagesPageWithFollowUp'
+        withQuestion:
+          $ref: '#/components/examples/MessagesPageWithQuestion'
+    DisplayInvokeStream:
+      itemSchema:
+        $ref: '#/components/schemas/DisplayStreamEvent'
+      examples:
+        followUp:
+          $ref: '#/components/examples/FollowUpStream'
+        withUnsupportedQuestion:
+          $ref: '#/components/examples/UnsupportedQuestionStream'
+        failed:
+          $ref: '#/components/examples/FailedStream'
+    InteractiveInvokeStream:
+      itemSchema:
+        $ref: '#/components/schemas/InteractiveStreamEvent'
+      examples:
+        followUp:
+          $ref: '#/components/examples/FollowUpStream'
+        withQuestion:
+          $ref: '#/components/examples/QuestionStream'
+        response:
+          $ref: '#/components/examples/ResponseStream'
+        failed:
+          $ref: '#/components/examples/FailedStream'
+    ExtendedInvokeStream:
+      itemSchema:
+        $ref: '#/components/schemas/ExtendedStreamEvent'
+      examples:
+        followUp:
+          $ref: '#/components/examples/FollowUpStream'
+        withQuestion:
+          $ref: '#/components/examples/QuestionStream'
+        response:
+          $ref: '#/components/examples/ResponseStream'
+        failed:
+          $ref: '#/components/examples/FailedStream'
+    DisplayInvokeStreamWithConversation:
+      itemSchema:
+        $ref: '#/components/schemas/DisplayStreamEvent'
+      examples:
+        newConversation:
+          $ref: '#/components/examples/NewConversationStream'
+    InteractiveInvokeStreamWithConversation:
+      itemSchema:
+        $ref: '#/components/schemas/InteractiveStreamEvent'
+      examples:
+        newConversation:
+          $ref: '#/components/examples/NewConversationStream'
+    ExtendedInvokeStreamWithConversation:
+      itemSchema:
+        $ref: '#/components/schemas/ExtendedStreamEvent'
+      examples:
+        newConversation:
+          $ref: '#/components/examples/NewConversationStream'
+  responses:
+    Unauthorized:
+      summary: Unauthorized
+      description: |
+        The access token is missing, invalid, expired or lacks the
+        `chat-api/invoke` scope. Returned by API Gateway, before the version
+        is read.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GatewayMessage'
+          examples:
+            unauthorized:
+              dataValue:
+                message: Unauthorized
+    UnsupportedMediaType:
+      summary: Unsupported media type
+      description: |
+        The request body isn't `application/json`, or
+        `application/vnd.chat+json` with a version the API supports.
+      content:
+        application/vnd.chat+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notJson:
+              summary: Not JSON
+              dataValue:
+                error: Content-Type must be application/json or application/vnd.chat+json
+            unsupportedVersion:
+              summary: A version that isn't supported
+              dataValue:
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01, 2027-06-01"
+    InvalidBody:
+      summary: Invalid request
+      description: |
+        The body failed validation, including a kind of message the version
+        doesn't have. A body that isn't valid JSON gets an error without
+        `details`.
+      content:
+        application/vnd.chat+json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/ValidationError'
+              - $ref: '#/components/schemas/Error'
+          examples:
+            emptyContent:
+              summary: An empty message
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    content/0/text:
+                      - content/0/text must not be empty
+            typeNotInVersion:
+              summary: A kind of message the version doesn't support
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    response:
+                      - response needs version 2027-03-01 or later
+            notJson:
+              summary: A body that isn't JSON
+              dataValue:
+                error: Request body must be valid JSON
+    InvalidParameters:
+      summary: Invalid parameters
+      description: A header or parameter failed validation.
+      content:
+        application/vnd.chat+json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+          examples:
+            badEndUserId:
+              summary: An end user id that isn't a UUID
+              dataValue:
+                error: Invalid request
+                details:
+                  formErrors: []
+                  fieldErrors:
+                    end-user-id:
+                      - end-user-id must be a valid UUID
+    ConversationNotFound:
+      summary: Conversation not found
+      description: The conversation doesn't exist for this end user, or has expired.
+      headers: {}
+      content:
+        application/vnd.chat+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              dataValue:
+                error: Conversation not found
+    TooManyRequests:
+      summary: Too many requests
+      description: A rate limit was exceeded. Returned by WAF or API Gateway, before the version is read.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tooMany:
+              dataValue:
+                error: Too many requests
+    InternalError:
+      summary: Internal error
+      description: An unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            internal:
+              dataValue:
+                error: Internal server error
+    NotAcceptable:
+      summary: Not acceptable
+      description: |
+        The `Accept` header asks for a version the API doesn't support, or for a
+        different version from the request body's `Content-Type`.
+      content:
+        application/vnd.chat+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unsupportedVersion:
+              summary: A version that isn't supported
+              dataValue:
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01, 2027-06-01"
+            differentVersions:
+              summary: Versions that differ
+              dataValue:
+                error: Accept and Content-Type must ask for the same version
+  examples:
+    EmptyConversation:
+      summary: A conversation with no messages yet
+      dataValue:
+        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+        type: conversation
+        createdAt: '2026-12-12T10:15:02.114Z'
+        lastActivityAt: '2026-12-12T10:15:02.114Z'
+        messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+    Conversation:
+      summary: A conversation with messages
+      dataValue:
+        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+        type: conversation
+        createdAt: '2026-12-12T10:15:02.114Z'
+        lastActivityAt: '2026-12-12T10:15:07.112Z'
+        messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+  securitySchemes:
+    cognito:
+      type: oauth2
+      description: |
+        Cognito client credentials. The client gets a token for itself, not
+        for the end user: the end user is identified by the `end-user-id`
+        header.
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.auth.eu-west-1.amazoncognito.com/oauth2/token
+          scopes:
+            chat-api/invoke: Invoke the Chat API

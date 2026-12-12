@@ -13,8 +13,8 @@
     "typecheck": "astro check",
     "lint:spec": "REDOCLY_TELEMETRY=off redocly lint openapi/chat-api.yaml",
     "check:examples": "node scripts/check-examples.ts",
-    "generate:examples": "node scripts/generate-examples.ts",
-    "check:generated": "node scripts/generate-examples.ts --check",
+    "build:openapi": "node scripts/build-openapi.ts",
+    "check:generated": "node scripts/build-openapi.ts --check",
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm lint:spec && pnpm check:generated && pnpm check:examples && pnpm test",
     "mock": "node src/mock/server.ts"
@@ -34,7 +34,8 @@
     "@scalar/api-reference": "^1.88.0",
     "astro": "^7.5.1",
     "marked": "^18.4.1",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

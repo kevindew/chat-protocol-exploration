@@ -4,7 +4,9 @@ An exploration of the [Chat API](https://github.com/govuk-once/govuk-chat-v2/tre
 with the AG-UI protocol taken out, described as an OpenAPI 3.2 document,
 with a site to present it.
 
-- [`openapi/chat-api.yaml`](openapi/chat-api.yaml): the OpenAPI 3.2 document.
+- [`openapi/chat-api.yaml`](openapi/chat-api.yaml): the OpenAPI 3.2 document,
+  built from the schemas in `src/schemas`, defined with Zod, and the rest of
+  the document in [`openapi/document.yaml`](openapi/document.yaml).
 - `src/`: the site, built with Astro as static files. The API reference is
   rendered with [Scalar](https://github.com/scalar/scalar).
 - `src/mock/`: a mock of the API, run on its own. The site doesn't need it.
@@ -88,15 +90,16 @@ schema, including the Server-Sent Event streams, which Redocly doesn't check.
 Each example is checked against its own media type's schema, so an example
 can't use something its version doesn't have.
 
-The message and stream examples are generated, so each stream and the
-messages built from it agree. Change them in `scripts/generate-examples.ts`
-and run:
+The document is built, so change its schemas in `src/schemas` and the rest
+of it in `openapi/document.yaml`, then run:
 
 ```bash
-pnpm generate:examples
+pnpm build:openapi
 ```
 
-`pnpm check` fails if the document's copy is out of date.
+The message and stream examples are generated too, from
+`scripts/examples.ts`, so each stream and the messages built from it agree.
+`pnpm check` fails if `openapi/chat-api.yaml` is out of date.
 
 ## Tooling notes
 
@@ -104,3 +107,9 @@ Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`
 examples, but doesn't yet follow `$ref`s to `components.mediaTypes`. The site
 gives Scalar the document with those references inlined
 (`/openapi/reference.yaml`); `/openapi.yaml` is the document as written.
+
+Zod turns the schemas into JSON Schema, but some of what it writes isn't
+what an OpenAPI document wants. `scripts/build-openapi.ts` adds OpenAPI's
+`discriminator` to discriminated unions, writes a stream event's `data`
+as JSON text with a `contentSchema`, and leaves out the patterns Zod adds to
+formats such as `uuid`.
