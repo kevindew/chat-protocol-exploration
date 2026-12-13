@@ -618,7 +618,7 @@ components:
         id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
         type: conversation
         createdAt: '2026-12-12T10:15:02.114Z'
-        lastActivityAt: '2026-12-12T10:15:02.114Z'
+        lastMessageAt: null
         messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
     Conversation:
       summary: A conversation with messages
@@ -626,7 +626,7 @@ components:
         id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
         type: conversation
         createdAt: '2026-12-12T10:15:02.114Z'
-        lastActivityAt: '2026-12-12T10:15:07.112Z'
+        lastMessageAt: '2026-12-12T10:15:07.112Z'
         messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
   securitySchemes:
     cognito:

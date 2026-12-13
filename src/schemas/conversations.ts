@@ -17,9 +17,9 @@ export const Conversation = named(
       id: z.uuid().meta({ description: 'Assigned by the server.' }),
       type: z.literal('conversation'),
       createdAt: z.iso.datetime(),
-      lastActivityAt: z.iso.datetime().meta({
+      lastMessageAt: z.iso.datetime().nullable().meta({
         description:
-          'When someone last interacted with the conversation, or when it started if no one has.',
+          "The `receivedAt` of the conversation's latest message, or `null` if it has no messages.",
       }),
       messagesUrl: z.string().meta({
         description: "The relative path to the conversation's latest messages.",
