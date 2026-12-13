@@ -22,7 +22,7 @@
   --orange: #f47738;
   --turquoise: #28a197;
   --white: #ffffff;
-  --width: 1020px;
+  --width: 1300px;
   --gutter: 30px;
 }
 
@@ -352,9 +352,6 @@ main {
 
 /* The API reference: its version picker sits to the right of the title,
    and each request's example beside it. */
-.page--broad .width-container {
-  max-width: 1300px;
-}
 .reference-header {
   display: flex;
   flex-wrap: wrap;
