@@ -8,7 +8,10 @@ export const Conversation = named(
     .strictObject({
       id: z.uuid().meta({ description: 'Assigned by the server.' }),
       type: z.literal('conversation'),
-      createdAt: z.iso.datetime(),
+      firstMessageAt: z.iso.datetime().nullable().meta({
+        description:
+          "The `receivedAt` of the conversation's first message, or `null` before it has one.",
+      }),
       lastMessageAt: z.iso.datetime().nullable().meta({
         description:
           "The `receivedAt` of the conversation's latest message, or `null` before it has one.",

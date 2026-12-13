@@ -631,7 +631,7 @@ components:
       dataValue:
         id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
         type: conversation
-        createdAt: '2026-12-12T10:15:02.114Z'
+        firstMessageAt: null
         lastMessageAt: null
         messagesUrl: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
     TextInput:
@@ -644,7 +644,7 @@ components:
       dataValue:
         id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
         type: conversation
-        createdAt: '2026-12-12T10:15:02.114Z'
+        firstMessageAt: '2026-12-12T10:15:02.114Z'
         lastMessageAt: '2026-12-12T10:15:07.112Z'
         messagesUrl: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
   securitySchemes:
