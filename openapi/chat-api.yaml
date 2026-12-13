@@ -496,7 +496,6 @@ components:
         id:
           type: string
           format: uuid
-          description: Assigned by the server.
         type:
           type: string
           const: dataBlock
@@ -528,7 +527,6 @@ components:
         id:
           type: string
           format: uuid
-          description: Assigned by the server.
         type:
           type: string
           const: dataBlock
@@ -560,7 +558,6 @@ components:
         id:
           type: string
           format: uuid
-          description: Assigned by the server.
         type:
           type: string
           const: dataBlock
@@ -603,27 +600,12 @@ components:
         - fallbackContent
       additionalProperties: false
       description: The sources the message is based on.
-    DataBlock:
-      oneOf:
-        - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
-        - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
-        - $ref: '#/components/schemas/SourcesSummaryDataBlock'
-      description: |-
-        Structured data that a client renders as a component, in an
-        assistant message. `dataBlockType` says which kind it is.
-      discriminator:
-        propertyName: dataBlockType
-        mapping:
-          guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
-          outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
-          sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
     TextBlock:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          description: Assigned by the server.
         type:
           type: string
           const: textBlock
@@ -638,13 +620,26 @@ components:
         - content
       additionalProperties: false
       description: Text, in a user or assistant message.
+    DataBlock:
+      oneOf:
+        - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
+        - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
+        - $ref: '#/components/schemas/SourcesSummaryDataBlock'
+      description: |-
+        Structured data that a client renders as a component, in an
+        assistant message. `dataBlockType` says which kind it is.
+      discriminator:
+        propertyName: dataBlockType
+        mapping:
+          guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
+          outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
+          sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
     FallbackBlock:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          description: Assigned by the server.
         type:
           type: string
           const: fallbackBlock

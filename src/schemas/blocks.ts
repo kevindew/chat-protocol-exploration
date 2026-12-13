@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';
 import { BlockBase } from './block-base.ts';
-import { DataBlock } from './data-blocks.ts';
+import {
+  GuardrailTriggeredDataBlock,
+  OutOfScopeWarningDataBlock,
+  SourcesSummaryDataBlock,
+} from './data-blocks.ts';
 
 export const TextBlock = named(
   'TextBlock',
@@ -11,6 +15,22 @@ export const TextBlock = named(
     type: z.literal('textBlock'),
     content: z.array(TextContent).min(1),
   }).meta({ description: 'Text, in a user or assistant message.' }),
+);
+
+export const DataBlock = named(
+  'DataBlock',
+  z
+    .discriminatedUnion('dataBlockType', [
+      GuardrailTriggeredDataBlock,
+      OutOfScopeWarningDataBlock,
+      SourcesSummaryDataBlock,
+    ])
+    .meta({
+      description: md`
+        Structured data that a client renders as a component, in an
+        assistant message. \`dataBlockType\` says which kind it is.
+      `,
+    }),
 );
 
 export const FallbackBlock = named(

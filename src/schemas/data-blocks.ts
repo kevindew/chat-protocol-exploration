@@ -1,5 +1,4 @@
-// The kinds of data block: structured data that a client renders as a
-// component.
+// The kinds of data block, the subtypes of DataBlock in blocks.ts.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';
@@ -48,20 +47,4 @@ export const SourcesSummaryDataBlock = named(
         .min(1),
     }),
   ).meta({ description: 'The sources the message is based on.' }),
-);
-
-export const DataBlock = named(
-  'DataBlock',
-  z
-    .discriminatedUnion('dataBlockType', [
-      GuardrailTriggeredDataBlock,
-      OutOfScopeWarningDataBlock,
-      SourcesSummaryDataBlock,
-    ])
-    .meta({
-      description: md`
-        Structured data that a client renders as a component, in an
-        assistant message. \`dataBlockType\` says which kind it is.
-      `,
-    }),
 );
