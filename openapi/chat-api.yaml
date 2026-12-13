@@ -490,27 +490,6 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
-    TextBlock:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Assigned by the server.
-        type:
-          type: string
-          const: textBlock
-        content:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextContent'
-      required:
-        - id
-        - type
-        - content
-      additionalProperties: false
-      description: Text, in a user or assistant message.
     GuardrailTriggeredDataBlock:
       type: object
       properties:
@@ -529,13 +508,12 @@ components:
           properties: {}
           additionalProperties: false
         fallbackContent:
-          minItems: 1
           type: array
           items:
             $ref: '#/components/schemas/TextContent'
           description: |-
             The block as text, for a client that can't show this kind of data
-            block.
+            block. Empty if it has no text version.
       required:
         - id
         - type
@@ -562,13 +540,12 @@ components:
           properties: {}
           additionalProperties: false
         fallbackContent:
-          minItems: 1
           type: array
           items:
             $ref: '#/components/schemas/TextContent'
           description: |-
             The block as text, for a client that can't show this kind of data
-            block.
+            block. Empty if it has no text version.
       required:
         - id
         - type
@@ -612,13 +589,12 @@ components:
             - sources
           additionalProperties: false
         fallbackContent:
-          minItems: 1
           type: array
           items:
             $ref: '#/components/schemas/TextContent'
           description: |-
             The block as text, for a client that can't show this kind of data
-            block.
+            block. Empty if it has no text version.
       required:
         - id
         - type
@@ -641,6 +617,27 @@ components:
           guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
           outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
           sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
+    TextBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: textBlock
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - content
+      additionalProperties: false
+      description: Text, in a user or assistant message.
     FallbackBlock:
       type: object
       properties:
