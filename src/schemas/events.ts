@@ -159,7 +159,10 @@ export const ConversationMetadata = named(
       }),
     })
     .meta({
-      description: 'The conversation was created. Only sent when starting one.',
+      description: md`
+        The conversation was stored. Only sent when starting one, just
+        before \`invokeSucceeded\`.
+      `,
     }),
 );
 
@@ -209,10 +212,11 @@ export const StreamEvent = named(
         and \`data\` holds a JSON document for it.
 
         A stream follows one invocation of the agent with the end user's
-        message. It may open with \`metadata\` events, such as the new
-        conversation when starting one. Then comes \`invokeStarted\`, the
-        events that build the assistant message and show the agent's
-        activity, and exactly one of \`invokeSucceeded\` or \`invokeFailed\`.
+        message. It opens with \`invokeStarted\`, then the events that build
+        the assistant message and show the agent's activity, and ends with
+        exactly one of \`invokeSucceeded\` or \`invokeFailed\`. \`metadata\`
+        events can come just before \`invokeSucceeded\`, such as the new
+        conversation when starting one.
 
         The assistant message's components are built in the order they
         start. A component is either sent whole, in an event named after

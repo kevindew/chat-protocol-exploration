@@ -19,16 +19,16 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   </p>
   <ol class="list list--number measure">
     <li>
-      any <code>metadata</code>, such as the new conversation’s id when starting
-      one
-    </li>
-    <li>
       <code>invokeStarted</code>, which gives the assistant message its id
     </li>
     <li>
       the events that build the assistant message’s components, and
       <code>activitySnapshot</code> and <code>activityDelta</code> events about
       what the agent is doing
+    </li>
+    <li>
+      if the invocation succeeds, any <code>metadata</code>, such as the new
+      conversation’s id when starting one
     </li>
     <li>
       exactly one of <code>invokeSucceeded</code> or <code>invokeFailed</code>
@@ -110,8 +110,9 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <p class="measure">
     Metadata is information about the stream that isn’t part of a message, of a
     <code>type</code>. For now the only type is <code>conversation</code>, sent
-    first when a message starts a conversation, so the client learns its id
-    straight away.
+    when a message starts a conversation, just before{' '}
+    <code>invokeSucceeded</code>. It comes at the end because the conversation
+    is only stored once the invocation succeeds.
   </p>
 
   <h2>When an invocation fails</h2>
