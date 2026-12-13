@@ -314,7 +314,7 @@ paths:
                 agentWorking:
                   summary: The agent is still working
                   dataValue:
-                    error: The agent is still working on an earlier message
+                    error: An invocation is already in progress on this conversation
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -396,7 +396,7 @@ paths:
               examples:
                 alreadyReacted:
                   dataValue:
-                    error: The message already has feedback
+                    error: Feedback has already been given for this message
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -2906,7 +2906,7 @@ components:
             notJson:
               summary: Not JSON
               dataValue:
-                error: Content-Type must be application/json or application/vnd.chat+json
+                error: Unsupported Media Type
             unsupportedVersion:
               summary: A version that isn't supported
               dataValue:
@@ -2926,7 +2926,7 @@ components:
             emptyContent:
               summary: An empty message
               dataValue:
-                error: Invalid request
+                error: Unprocessable Content
                 details:
                   formErrors: []
                   fieldErrors:
@@ -2935,7 +2935,7 @@ components:
             notJson:
               summary: A body that isn't JSON
               dataValue:
-                error: Request body must be valid JSON
+                error: Invalid or malformed JSON was provided
     InvalidParameters:
       summary: Invalid parameters
       description: A header or parameter failed validation.
@@ -2947,7 +2947,7 @@ components:
             badEndUserId:
               summary: An end user id that isn't a UUID
               dataValue:
-                error: Invalid request
+                error: Unprocessable Content
                 details:
                   formErrors: []
                   fieldErrors:
@@ -2967,15 +2967,15 @@ components:
                 error: Conversation not found
     TooManyRequests:
       summary: Too many requests
-      description: A rate limit was exceeded. Returned by WAF or API Gateway, before the version is read.
+      description: A rate limit was exceeded. Returned by API Gateway's throttling, before the version is read.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/GatewayMessage'
           examples:
             tooMany:
               dataValue:
-                error: Too many requests
+                message: Too Many Requests
     InternalError:
       summary: Internal error
       description: An unexpected error.
@@ -2986,7 +2986,7 @@ components:
           examples:
             internal:
               dataValue:
-                error: Internal server error
+                error: Internal Server Error
     NotAcceptable:
       summary: Not acceptable
       description: |
