@@ -65,6 +65,12 @@ tools for the kinds of data block that version has. So it never makes
 a block the client can't take, and a stream never needs a fallback
 block in place of one.
 
+A conversation can still be read by a client on an older version than
+the one it was written for, such as an end user with the app on two
+devices. Then the API gives that client a fallback block in place of
+any kind of data block its version doesn't have, with the block's
+`fallbackContent`.
+
 The stream builds blocks, in `src/schemas/events.ts`. Every event's `data`
 has a `type`, the same as the SSE `event` name, and every name ends in
 `Event`, to tell events apart from the objects they carry (a whole-block
@@ -112,13 +118,9 @@ are still to do. Decided:
 
 ## Open questions
 
-- **Reading blocks from a newer version.** A conversation can be read
-  by a client on an older version than the one it was written for, such
-  as an end user with the app on two devices. `fallbackBlock` exists for
-  this: the API gives the older client a fallback block in place of a
-  kind of data block its version doesn't have. Not yet decided: what its
-  `reason` says, and whether the stream ever needs one, which it can't
-  send as there are no events for fallback blocks.
+- **A fallback block's `reason`.** It's free text for now. Not yet
+  decided whether it should be a fixed set of values, such as one for a
+  kind of data block the client's version doesn't have.
 - **Feedback and metadata in the stream**, to sort out later. With
   activity and metadata dropped, and the invocation events slimmed, a
   stream doesn't give the assistant message's id, its `feedbackUrl` or its
