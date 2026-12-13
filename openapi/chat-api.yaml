@@ -643,6 +643,220 @@ components:
         - createdAt
       additionalProperties: false
       description: The end user's reaction to an assistant message.
+    CreateMessage:
+      oneOf:
+        - $ref: '#/components/schemas/TextInput'
+        - $ref: '#/components/schemas/ResponseInput'
+      description: |-
+        A message from the end user: text they typed, or a response to an
+        interactive component.
+      discriminator:
+        propertyName: type
+        mapping:
+          textInput: '#/components/schemas/TextInput'
+          responseInput: '#/components/schemas/ResponseInput'
+    UserMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: user
+        receivedAt:
+          type: string
+          format: date-time
+          description: When the message reached the API. Messages are listed in the order they were received.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was stored, once the invocation it started succeeded.
+        blocks:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextBlock'
+          description: What the end user typed, as one text block with plain text.
+      required:
+        - id
+        - type
+        - messageType
+        - receivedAt
+        - createdAt
+        - blocks
+      additionalProperties: false
+      description: A message from the end user.
+    AssistantMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: assistant
+        receivedAt:
+          type: string
+          format: date-time
+          description: When the agent started the message, as `invokeStarted` says. Messages are listed in the order they were received.
+        firstOutputAt:
+          type: string
+          format: date-time
+          description: When the first of the message was sent to the client.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was stored, once the invocation succeeded.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+          description: The message, as blocks in the order they're shown.
+        feedback:
+          description: The end user's reaction, or `null` if they haven't reacted.
+          oneOf:
+            - $ref: '#/components/schemas/Feedback'
+            - type: 'null'
+        feedbackUrl:
+          description: The relative path to give feedback on this message, or `null` once it has feedback.
+          type:
+            - string
+            - 'null'
+      required:
+        - id
+        - type
+        - messageType
+        - receivedAt
+        - firstOutputAt
+        - createdAt
+        - updatedAt
+        - blocks
+        - feedback
+        - feedbackUrl
+      additionalProperties: false
+      description: |-
+        A complete message from the assistant. Its blocks are fixed once the
+        invocation succeeds.
+    Message:
+      oneOf:
+        - $ref: '#/components/schemas/UserMessage'
+        - $ref: '#/components/schemas/AssistantMessage'
+      description: A message in a conversation, from the end user or the assistant.
+      discriminator:
+        propertyName: messageType
+        mapping:
+          user: '#/components/schemas/UserMessage'
+          assistant: '#/components/schemas/AssistantMessage'
+    MessagesPage:
+      type: object
+      properties:
+        messages:
+          maxItems: 100
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        earlierMessagesUrl:
+          description: The relative path to the page before this one, or `null` at the start of the conversation.
+          type:
+            - string
+            - 'null'
+        laterMessagesUrl:
+          description: The relative path to the page after this one, or `null` at the latest message.
+          type:
+            - string
+            - 'null'
+      required:
+        - messages
+        - earlierMessagesUrl
+        - laterMessagesUrl
+      additionalProperties: false
+      description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
+    JsonPatchOperation:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+            - add
+            - remove
+            - replace
+            - move
+            - copy
+            - test
+        path:
+          type: string
+          description: A JSON Pointer (RFC 6901) to the place to change.
+        from:
+          type: string
+          description: A JSON Pointer to the value to move or copy.
+        value: {}
+      required:
+        - op
+        - path
+      additionalProperties: false
+    JsonPatch:
+      minItems: 1
+      type: array
+      items:
+        $ref: '#/components/schemas/JsonPatchOperation'
+      description: A JSON Patch (RFC 6902) document.
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+      additionalProperties: false
+      description: A request the API could not fulfil.
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: false
+          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
+      required:
+        - error
+        - details
+      additionalProperties: false
+      description: A header, parameter or body that failed validation.
+    GatewayMessage:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+      additionalProperties: false
+      description: API Gateway's default error body.
     ComponentId:
       type: string
       format: uuid
@@ -1846,340 +2060,6 @@ components:
           table: '#/components/schemas/TableComponent'
           barChart: '#/components/schemas/BarChartComponent'
           mortgageCalculator: '#/components/schemas/MortgageCalculatorComponent'
-    SingleSelectResponseData:
-      type: object
-      properties:
-        optionId:
-          type: string
-      required:
-        - optionId
-      additionalProperties: false
-    SingleSelectResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-          description: The kind of response. Other kinds can be added in new versions.
-        component:
-          type: string
-          const: singleSelect
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        data:
-          $ref: '#/components/schemas/SingleSelectResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - data
-      additionalProperties: false
-    MultipleSelectResponseData:
-      type: object
-      properties:
-        optionIds:
-          minItems: 1
-          type: array
-          items:
-            type: string
-          uniqueItems: true
-      required:
-        - optionIds
-      additionalProperties: false
-    MultipleSelectResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-          description: The kind of response. Other kinds can be added in new versions.
-        component:
-          type: string
-          const: multipleSelect
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        data:
-          $ref: '#/components/schemas/MultipleSelectResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - data
-      additionalProperties: false
-    ConfirmationResponseData:
-      type: object
-      properties:
-        confirmed:
-          type: boolean
-      required:
-        - confirmed
-      additionalProperties: false
-    ConfirmationResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-          description: The kind of response. Other kinds can be added in new versions.
-        component:
-          type: string
-          const: confirmation
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        data:
-          $ref: '#/components/schemas/ConfirmationResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - data
-      additionalProperties: false
-    ComponentResponse:
-      oneOf:
-        - $ref: '#/components/schemas/SingleSelectResponse'
-        - $ref: '#/components/schemas/MultipleSelectResponse'
-        - $ref: '#/components/schemas/ConfirmationResponse'
-      description: |-
-        A response to a structured component. `component` is the kind of
-        component it responds to, and the shape of `data` depends on it.
-
-        The component must accept responses. Normally only components on
-        the conversation's latest assistant message do.
-
-        Only components that show the answer take responses: questions with
-        options and confirmations. A component that only suggests what to
-        say, such as a guiding question, has the client send the end user's
-        choice as an ordinary text message.
-      discriminator:
-        propertyName: component
-        mapping:
-          singleSelect: '#/components/schemas/SingleSelectResponse'
-          multipleSelect: '#/components/schemas/MultipleSelectResponse'
-          confirmation: '#/components/schemas/ConfirmationResponse'
-    CreateMessage:
-      oneOf:
-        - $ref: '#/components/schemas/TextInput'
-        - $ref: '#/components/schemas/ResponseInput'
-      description: |-
-        A message from the end user: text they typed, or a response to an
-        interactive component.
-      discriminator:
-        propertyName: type
-        mapping:
-          textInput: '#/components/schemas/TextInput'
-          responseInput: '#/components/schemas/ResponseInput'
-    UserMessage:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: message
-        messageType:
-          type: string
-          const: user
-        receivedAt:
-          type: string
-          format: date-time
-          description: When the message reached the API. Messages are listed in the order they were received.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation it started succeeded.
-        blocks:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextBlock'
-          description: What the end user typed, as one text block with plain text.
-        response:
-          description: The response this message gave to a component.
-          $ref: '#/components/schemas/ComponentResponse'
-      required:
-        - id
-        - type
-        - messageType
-        - receivedAt
-        - createdAt
-      additionalProperties: false
-      description: |-
-        A message from the end user: text they typed, in `blocks`, or a
-        response to a component, in `response`. A message has one or the
-        other, never both.
-      oneOf:
-        - required:
-            - blocks
-        - required:
-            - response
-    AssistantMessage:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: message
-        messageType:
-          type: string
-          const: assistant
-        receivedAt:
-          type: string
-          format: date-time
-          description: When the agent started the message, as `invokeStarted` says. Messages are listed in the order they were received.
-        firstOutputAt:
-          type: string
-          format: date-time
-          description: When the first of the message was sent to the client.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation succeeded.
-        updatedAt:
-          type: string
-          format: date-time
-          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
-        blocks:
-          type: array
-          items:
-            $ref: '#/components/schemas/Block'
-          description: The message, as blocks in the order they're shown.
-        feedback:
-          description: The end user's reaction, or `null` if they haven't reacted.
-          oneOf:
-            - $ref: '#/components/schemas/Feedback'
-            - type: 'null'
-        feedbackUrl:
-          description: The relative path to give feedback on this message, or `null` once it has feedback.
-          type:
-            - string
-            - 'null'
-      required:
-        - id
-        - type
-        - messageType
-        - receivedAt
-        - firstOutputAt
-        - createdAt
-        - updatedAt
-        - blocks
-        - feedback
-        - feedbackUrl
-      additionalProperties: false
-      description: |-
-        A complete message from the assistant. Its blocks are fixed once the
-        invocation succeeds.
-    Message:
-      oneOf:
-        - $ref: '#/components/schemas/UserMessage'
-        - $ref: '#/components/schemas/AssistantMessage'
-      description: A message in a conversation, from the end user or the assistant.
-      discriminator:
-        propertyName: messageType
-        mapping:
-          user: '#/components/schemas/UserMessage'
-          assistant: '#/components/schemas/AssistantMessage'
-    MessagesPage:
-      type: object
-      properties:
-        messages:
-          maxItems: 100
-          type: array
-          items:
-            $ref: '#/components/schemas/Message'
-        earlierMessagesUrl:
-          description: The relative path to the page before this one, or `null` at the start of the conversation.
-          type:
-            - string
-            - 'null'
-        laterMessagesUrl:
-          description: The relative path to the page after this one, or `null` at the latest message.
-          type:
-            - string
-            - 'null'
-      required:
-        - messages
-        - earlierMessagesUrl
-        - laterMessagesUrl
-      additionalProperties: false
-      description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
-    JsonPatchOperation:
-      type: object
-      properties:
-        op:
-          type: string
-          enum:
-            - add
-            - remove
-            - replace
-            - move
-            - copy
-            - test
-        path:
-          type: string
-          description: A JSON Pointer (RFC 6901) to the place to change.
-        from:
-          type: string
-          description: A JSON Pointer to the value to move or copy.
-        value: {}
-      required:
-        - op
-        - path
-      additionalProperties: false
-    JsonPatch:
-      minItems: 1
-      type: array
-      items:
-        $ref: '#/components/schemas/JsonPatchOperation'
-      description: A JSON Patch (RFC 6902) document.
-    Error:
-      type: object
-      properties:
-        error:
-          type: string
-      required:
-        - error
-      additionalProperties: false
-      description: A request the API could not fulfil.
-    ValidationError:
-      type: object
-      properties:
-        error:
-          type: string
-        details:
-          type: object
-          properties:
-            formErrors:
-              type: array
-              items:
-                type: string
-            fieldErrors:
-              type: object
-              additionalProperties:
-                type: array
-                items:
-                  type: string
-          required:
-            - formErrors
-            - fieldErrors
-          additionalProperties: false
-          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
-      required:
-        - error
-        - details
-      additionalProperties: false
-      description: A header, parameter or body that failed validation.
-    GatewayMessage:
-      type: object
-      properties:
-        message:
-          type: string
-      required:
-        - message
-      additionalProperties: false
-      description: API Gateway's default error body.
     TextComponentStartedEvent:
       type: object
       properties:

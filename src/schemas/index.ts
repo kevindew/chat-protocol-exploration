@@ -13,5 +13,4 @@ export * from './events.ts';
 export * from './errors.ts';
 // Not yet migrated to the API's current shapes and terms (see NOTES.md).
 export * from './legacy/components.ts';
-export * from './legacy/responses.ts';
 export * from './legacy/events.ts';

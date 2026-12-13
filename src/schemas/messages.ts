@@ -5,7 +5,6 @@ import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
 import { Block, TextBlock } from './blocks.ts';
-import { ComponentResponse } from './legacy/responses.ts';
 
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.
@@ -36,26 +35,12 @@ export const UserMessage = named(
         description:
           'When the message was stored, once the invocation it started succeeded.',
       }),
-      blocks: z
-        .array(TextBlock)
-        .min(1)
-        .meta({
-          description:
-            'What the end user typed, as one text block with plain text.',
-        })
-        .optional(),
-      response: ComponentResponse.meta({
-        description: 'The response this message gave to a component.',
-      }).optional(),
+      blocks: z.array(TextBlock).min(1).meta({
+        description:
+          'What the end user typed, as one text block with plain text.',
+      }),
     })
-    .meta({
-      description: md`
-        A message from the end user: text they typed, in \`blocks\`, or a
-        response to a component, in \`response\`. A message has one or the
-        other, never both.
-      `,
-      oneOf: [{ required: ['blocks'] }, { required: ['response'] }],
-    }),
+    .meta({ description: 'A message from the end user.' }),
 );
 
 // Could be extended with the end user's responses to interactive

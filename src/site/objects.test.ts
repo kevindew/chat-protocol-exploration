@@ -47,12 +47,18 @@ describe('objectSections', () => {
   });
 
   it('says which fields an object has exactly one of', () => {
-    const user = objectSections(spec, version)
+    // No object has such a rule now, so give one to a copy of the spec.
+    const withRule = structuredClone(spec);
+    Object.assign(
+      lookup(withRule, '#/components/schemas/UserMessage') as object,
+      { oneOf: [{ required: ['blocks'] }, { required: ['createdAt'] }] },
+    );
+    const user = objectSections(withRule, version)
       .find((s) => s.key === 'messages')!
       .entries.find((e) => e.id === 'UserMessage')!;
 
-    expect(user.exactlyOneOf).toEqual(['blocks', 'response']);
-    expect(user.fields.map((f) => f.name)).toContain('response');
+    expect(user.exactlyOneOf).toEqual(['blocks', 'createdAt']);
+    expect(user.fields.map((f) => f.name)).toContain('blocks');
   });
 
   it('lists the fields of inline objects and arrays after their own', () => {
