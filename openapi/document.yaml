@@ -456,7 +456,7 @@ components:
   mediaTypes:
     MessagesPage:
       schema:
-        $ref: '#/components/schemas/MessagesPage'
+        $ref: '#/components/schemas/MessagesPageV20261201'
     InvokeStream:
       itemSchema:
         $ref: '#/components/schemas/StreamEvent'

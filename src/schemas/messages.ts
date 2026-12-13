@@ -5,7 +5,7 @@ import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
 import { TextBlock } from './blocks.ts';
-import { Block } from './versions/2026-12-01.ts';
+import { BlocksV20261201 } from './versions/2026-12-01.ts';
 
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.
@@ -47,8 +47,8 @@ export const UserMessage = named(
 // Could be extended with the end user's responses to interactive
 // components, if they affect how the message is shown, and with state, for
 // a block that's stateful and doesn't get its state from a URL.
-export const AssistantMessage = named(
-  'AssistantMessage',
+export const AssistantMessageV20261201 = named(
+  'AssistantMessageV20261201',
   z
     .strictObject({
       id: z.uuid(),
@@ -69,7 +69,7 @@ export const AssistantMessage = named(
         description:
           'When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.',
       }),
-      blocks: z.array(Block).meta({
+      blocks: z.array(BlocksV20261201).meta({
         description: "The message, as blocks in the order they're shown.",
       }),
       feedback: Feedback.nullable().meta({
@@ -89,19 +89,21 @@ export const AssistantMessage = named(
     }),
 );
 
-export const Message = named(
-  'Message',
-  z.discriminatedUnion('messageType', [UserMessage, AssistantMessage]).meta({
-    description:
-      'A message in a conversation, from the end user or the assistant.',
-  }),
+export const MessagesV20261201 = named(
+  'MessagesV20261201',
+  z
+    .discriminatedUnion('messageType', [UserMessage, AssistantMessageV20261201])
+    .meta({
+      description:
+        'A message in a conversation, from the end user or the assistant.',
+    }),
 );
 
-export const MessagesPage = named(
-  'MessagesPage',
+export const MessagesPageV20261201 = named(
+  'MessagesPageV20261201',
   z
     .strictObject({
-      messages: z.array(Message).max(100),
+      messages: z.array(MessagesV20261201).max(100),
       earlierMessagesUrl: z.string().nullable().meta({
         description:
           'The relative path to the page before this one, or `null` at the start of the conversation.',

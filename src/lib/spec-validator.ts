@@ -16,7 +16,7 @@ export function createSpecValidator(spec: OpenApiDocument) {
   addFormats(ajv);
   ajv.addSchema(spec, 'spec');
 
-  /** Validates against the schema at a JSON pointer, such as `/components/schemas/Message`. */
+  /** Validates against the schema at a JSON pointer, such as `/components/schemas/UserMessage`. */
   const validate = (pointer: string, value: unknown): ErrorObject[] => {
     const validator = ajv.getSchema(`spec#${pointer}`);
     if (!validator) throw new Error(`No schema at ${pointer}`);

@@ -460,7 +460,7 @@ components:
   mediaTypes:
     MessagesPage:
       schema:
-        $ref: '#/components/schemas/MessagesPage'
+        $ref: '#/components/schemas/MessagesPageV20261201'
     InvokeStream:
       itemSchema:
         $ref: '#/components/schemas/StreamEvent'
@@ -662,7 +662,7 @@ components:
           guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
           outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
           sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
-    Block:
+    BlocksV20261201:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
         - $ref: '#/components/schemas/DataBlocksV20261201'
@@ -846,7 +846,7 @@ components:
         - blocks
       additionalProperties: false
       description: A message from the end user.
-    AssistantMessage:
+    AssistantMessageV20261201:
       type: object
       properties:
         id:
@@ -877,7 +877,7 @@ components:
         blocks:
           type: array
           items:
-            $ref: '#/components/schemas/Block'
+            $ref: '#/components/schemas/BlocksV20261201'
           description: The message, as blocks in the order they're shown.
         feedback:
           description: The end user's reaction, or `null` if they haven't reacted.
@@ -904,24 +904,24 @@ components:
       description: |-
         A complete message from the assistant. Its blocks are fixed once the
         invocation succeeds.
-    Message:
+    MessagesV20261201:
       oneOf:
         - $ref: '#/components/schemas/UserMessage'
-        - $ref: '#/components/schemas/AssistantMessage'
+        - $ref: '#/components/schemas/AssistantMessageV20261201'
       description: A message in a conversation, from the end user or the assistant.
       discriminator:
         propertyName: messageType
         mapping:
           user: '#/components/schemas/UserMessage'
-          assistant: '#/components/schemas/AssistantMessage'
-    MessagesPage:
+          assistant: '#/components/schemas/AssistantMessageV20261201'
+    MessagesPageV20261201:
       type: object
       properties:
         messages:
           maxItems: 100
           type: array
           items:
-            $ref: '#/components/schemas/Message'
+            $ref: '#/components/schemas/MessagesV20261201'
         earlierMessagesUrl:
           description: The relative path to the page before this one, or `null` at the start of the conversation.
           type:

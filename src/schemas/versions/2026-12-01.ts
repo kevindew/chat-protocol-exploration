@@ -28,8 +28,8 @@ export const DataBlocksV20261201 = named(
     }),
 );
 
-export const Block = named(
-  'Block',
+export const BlocksV20261201 = named(
+  'BlocksV20261201',
   z
     .discriminatedUnion('type', [TextBlock, DataBlocksV20261201, FallbackBlock])
     .meta({

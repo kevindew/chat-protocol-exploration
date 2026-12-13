@@ -30,7 +30,8 @@ block in `src/schemas/data-blocks.ts`. Which blocks a message can have
 depends on the API version, so the unions are in a file for each version,
 such as `src/schemas/versions/2026-12-01.ts`. Every block extends an
 unnamed base with a server-given `id`, and has a `type` of its own, the
-discriminator of the `Block` union:
+discriminator of the version's union of blocks, such as
+`BlocksV20261201`:
 
 - **Text** (`textBlock`): `content` is an array of `TextContent`. Allowed
   in user and assistant messages.

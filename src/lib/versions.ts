@@ -32,7 +32,7 @@ export const defaultVersion = (spec: OpenApiDocument) => {
   return found.version;
 };
 
-/** Follows a local `$ref` such as `#/components/schemas/Message`. */
+/** Follows a local `$ref` such as `#/components/schemas/UserMessage`. */
 export const lookup = (spec: unknown, ref: unknown): unknown => {
   if (typeof ref !== 'string' || !ref.startsWith('#/')) return undefined;
   return ref
