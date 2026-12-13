@@ -511,25 +511,6 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
-    PlainTextContent:
-      type: object
-      properties:
-        type:
-          type: string
-          const: textContent
-        content:
-          type: string
-          minLength: 1
-          maxLength: 2000
-        format:
-          type: string
-          const: plain
-      required:
-        - type
-        - content
-        - format
-      additionalProperties: false
-      description: Text without formatting, such as what the end user typed.
     ComponentId:
       type: string
       format: uuid
@@ -1965,8 +1946,8 @@ components:
           minItems: 1
           type: array
           items:
-            $ref: '#/components/schemas/PlainTextContent'
-          description: What the end user said, as plain text.
+            $ref: '#/components/schemas/TextContent'
+          description: What the end user said.
       required:
         - content
       additionalProperties: false

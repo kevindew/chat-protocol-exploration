@@ -20,16 +20,3 @@ export const TextContent = named(
       `,
     }),
 );
-
-export const PlainTextContent = named(
-  'PlainTextContent',
-  z
-    .strictObject({
-      type: z.literal('textContent'),
-      content: z.string().min(1).max(2000),
-      format: z.literal('plain'),
-    })
-    .meta({
-      description: 'Text without formatting, such as what the end user typed.',
-    }),
-);

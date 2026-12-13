@@ -1,7 +1,7 @@
 // Conversations, the messages in them and what clients send.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
-import { PlainTextContent } from './text.ts';
+import { TextContent } from './text.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
@@ -10,9 +10,9 @@ export const TextMessageInput = named(
   z
     .strictObject({
       content: z
-        .array(PlainTextContent)
+        .array(TextContent)
         .min(1)
-        .meta({ description: 'What the end user said, as plain text.' }),
+        .meta({ description: 'What the end user said.' }),
     })
     .meta({ description: 'Text the end user typed.' }),
 );
