@@ -106,8 +106,9 @@ and metadata events for now.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
-- **Responding to components.** `ResponseInput` is a speculative
-  placeholder: `type` is `responseInput`, with a `responseInputType` and
+- **Responding to components.** Only the speculative version 2027-03-01
+  accepts responses, in `CreateMessageV20270301`; 2026-12-01 only takes
+  text. `ResponseInput` is a speculative placeholder: `type` is `responseInput`, with a `responseInputType` and
   `data` that can be anything. Each component that takes a response is
   expected to get its own schema, discriminated by `responseInputType`,
   with its `data` validated. Not yet decided: how a response says which

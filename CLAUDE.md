@@ -83,8 +83,9 @@ because clients live in an app that end users don't always update.
 
 - Versions are declared in `x-api-versions`. While the design is changing,
   `2026-12-01`, the default, changes in place. `2027-03-01` is
-  speculative: it explores what may come next, and reuses 2026-12-01's
-  schemas until something differs. Once a version is released, never
+  speculative: it explores input components, and so far differs only in
+  accepting a `ResponseInput` (`src/schemas/v20270301/schemas.ts`). It
+  reuses 2026-12-01's schemas for everything else. Once a version is released, never
   change what it accepts or returns: add a new version instead.
 - Each version has its own media types on every operation whose body
   depends on the version, even where they point to the same schemas.

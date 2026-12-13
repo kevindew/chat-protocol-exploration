@@ -268,8 +268,8 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed, or a response to an
-        interactive component.
+        The message is text the end user typed. From 2027-03-01, it can
+        also be a response to an interactive component.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -277,9 +277,24 @@ paths:
         required: true
         content:
           application/vnd.chat+json; version=2026-12-01:
-            $ref: '#/components/mediaTypes/CreateMessage'
+            schema:
+              $ref: '#/components/schemas/CreateMessageV20261201'
+            examples:
+              followUp:
+                $ref: '#/components/examples/TextInput'
           application/vnd.chat+json; version=2027-03-01:
-            $ref: '#/components/mediaTypes/CreateMessage'
+            schema:
+              $ref: '#/components/schemas/CreateMessageV20270301'
+            examples:
+              followUp:
+                $ref: '#/components/examples/TextInput'
+              response:
+                summary: A response to a component
+                dataValue:
+                  type: responseInput
+                  responseInputType: singleSelect
+                  data:
+                    optionId: employed
       responses:
         '200':
           summary: The stream
@@ -456,22 +471,6 @@ components:
         type: string
         const: Accept
   mediaTypes:
-    CreateMessage:
-      schema:
-        $ref: '#/components/schemas/CreateMessage'
-      examples:
-        followUp:
-          summary: A text message
-          dataValue:
-            type: textInput
-            content: How do I claim it?
-        response:
-          summary: A response to a component
-          dataValue:
-            type: responseInput
-            responseInputType: singleSelect
-            data:
-              optionId: employed
     MessagesPage:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
@@ -609,6 +608,11 @@ components:
               dataValue:
                 error: Accept and Content-Type must ask for the same version
   examples:
+    TextInput:
+      summary: A text message
+      dataValue:
+        type: textInput
+        content: How do I claim it?
     Conversation:
       summary: A conversation with messages
       dataValue:

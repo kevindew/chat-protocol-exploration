@@ -14,3 +14,4 @@ export * from './events.ts';
 export * from './errors.ts';
 // What differs in each API version.
 export * from './v20261201/schemas.ts';
+export * from './v20270301/schemas.ts';

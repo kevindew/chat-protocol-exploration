@@ -14,7 +14,15 @@ import {
   SourcesSummaryDataBlock,
 } from '../data-blocks.ts';
 import { AssistantMessage, MessagesPage, UserMessage } from '../messages.ts';
+import { TextInput } from '../message-inputs.ts';
 import * as events from '../events.ts';
+
+export const CreateMessageV20261201 = named(
+  'CreateMessageV20261201',
+  z.discriminatedUnion('type', [TextInput]).meta({
+    description: 'A message from the end user: text they typed.',
+  }),
+);
 
 export const DataBlocksV20261201 = named(
   'DataBlocksV20261201',

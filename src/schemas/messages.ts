@@ -1,24 +1,23 @@
 // The messages in a conversation: what the end user sends, and the messages
-// read back. What an assistant message can hold depends on the API version,
-// so the assistant message and what holds it are bases here, which each
-// version extends: see v20261201/schemas.ts.
+// read back. What the end user can send and what an assistant message can
+// hold depend on the API version, so those are bases here, which each
+// version extends or narrows: see v20261201/schemas.ts.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
 
+/**
+ * A message from the end user, in any version. Each version has its own
+ * union of the inputs it accepts, so this one isn't named in the document.
+ */
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.
-export const CreateMessage = named(
-  'CreateMessage',
-  z.discriminatedUnion('type', [TextInput, ResponseInput]).meta({
-    description: md`
-      A message from the end user: text they typed, or a response to an
-      interactive component.
-    `,
-  }),
-);
+export const CreateMessage = z.discriminatedUnion('type', [
+  TextInput,
+  ResponseInput,
+]);
 
 // Could be extended with the assistant's reactions to the message, such as
 // an emoji.
