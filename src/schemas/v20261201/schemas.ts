@@ -1,10 +1,9 @@
 // The schemas that differ in API version 2026-12-01: what a message can be
 // made of, and the messages and pages that hold them, extending the bases
-// in blocks.ts and messages.ts. Each version has its
-// own union of the kinds of data block it supports, so a later version can
-// add kinds without changing what an earlier version's clients are sent:
-// the server sends them a fallback block in place of a kind their version
-// doesn't have.
+// in blocks.ts and messages.ts. Each version has its own union of the kinds
+// of data block it supports, so a later version can add kinds without
+// changing what an earlier version's clients are sent: the server sends
+// them a fallback block in place of a kind their version doesn't have.
 import { z } from 'zod';
 import { named, md } from '../registry.ts';
 import { FallbackBlock, TextBlock } from '../blocks.ts';
