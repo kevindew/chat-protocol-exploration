@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { PlainTextContent } from './text.ts';
-import { ComponentResponse, RecordedResponse } from './responses.ts';
-import { Component, TextComponent } from './components.ts';
+import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
+import { Component, TextComponent } from './legacy/components.ts';
 
 export const TextMessageInput = named(
   'TextMessageInput',

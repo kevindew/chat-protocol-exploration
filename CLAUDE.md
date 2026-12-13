@@ -83,7 +83,7 @@ because clients live in an app that end users don't always update.
   new version instead.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.
-- A new structured component goes in `src/schemas/components.ts`, in the
+- A new structured component goes in `src/schemas/legacy/components.ts`, in the
   `StructuredComponent` union, and in the component enum of the
   `structuredComponentStarted` event.
 - Only components that show the answer take responses. A component that

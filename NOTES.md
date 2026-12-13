@@ -7,6 +7,10 @@ to make the API quicker to change. Update this as the work happens.
 
 - Types are Zod schemas in `src/schemas`. Change them, then run
   `pnpm build:openapi`.
+- Schemas not yet migrated to the API's current shapes and terms are in
+  `src/schemas/legacy`: components, which become blocks, responses, whose
+  shape is open, and the events that stream components. Move a schema out
+  of `legacy` once it's migrated.
 - Paths, responses, headers and hand-written examples are in
   `openapi/document.yaml`. Run `pnpm build:openapi` after changing it too.
 - `openapi/chat-api.yaml`, the objects page, the overview's list of requests

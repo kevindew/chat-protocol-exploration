@@ -33,16 +33,3 @@ export const PlainTextContent = named(
       description: 'Text without formatting, such as what the end user typed.',
     }),
 );
-
-export const Fallback = named(
-  'Fallback',
-  z
-    .array(TextContent)
-    .min(1)
-    .meta({
-      description: md`
-        The component as text, for a client that can't show it, such as one
-        on a version that doesn't have it.
-      `,
-    }),
-);

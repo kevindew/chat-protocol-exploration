@@ -1,6 +1,7 @@
-// The end user’s responses to components.
+// The end user’s responses to components. Their shape is still open (see
+// NOTES.md).
 import { z } from 'zod';
-import { named, md } from './registry.ts';
+import { named, md } from '../registry.ts';
 import { ComponentId } from './components.ts';
 
 export const SingleSelectResponseData = named(

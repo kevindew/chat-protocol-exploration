@@ -530,6 +530,10 @@ components:
         - format
       additionalProperties: false
       description: Text without formatting, such as what the end user typed.
+    ComponentId:
+      type: string
+      format: uuid
+      description: Assigned by the server, and unique across conversations.
     Fallback:
       minItems: 1
       type: array
@@ -538,10 +542,6 @@ components:
       description: |-
         The component as text, for a client that can't show it, such as one
         on a version that doesn't have it.
-    ComponentId:
-      type: string
-      format: uuid
-      description: Assigned by the server, and unique across conversations.
     TextComponent:
       type: object
       properties:
@@ -2199,6 +2199,35 @@ components:
       required:
         - reaction
       additionalProperties: false
+    JsonPatchOperation:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+            - add
+            - remove
+            - replace
+            - move
+            - copy
+            - test
+        path:
+          type: string
+          description: A JSON Pointer (RFC 6901) to the place to change.
+        from:
+          type: string
+          description: A JSON Pointer to the value to move or copy.
+        value: {}
+      required:
+        - op
+        - path
+      additionalProperties: false
+    JsonPatch:
+      minItems: 1
+      type: array
+      items:
+        $ref: '#/components/schemas/JsonPatchOperation'
+      description: A JSON Patch (RFC 6902) document.
     Error:
       type: object
       properties:
@@ -2245,91 +2274,6 @@ components:
         - message
       additionalProperties: false
       description: API Gateway's default error body.
-    InvokeStartedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeStarted
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              messageId:
-                type: string
-                format: uuid
-                description: The assistant message's id.
-              receivedAt:
-                type: string
-                format: date-time
-                description: When the agent started the message, its `receivedAt`.
-            required:
-              - messageId
-              - receivedAt
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        The agent has been invoked with the end user's message and has started
-        the assistant message. The user message is recorded with it if the
-        invocation succeeds.
-    InvokeSucceededEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeSucceeded
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              messageId:
-                type: string
-                format: uuid
-              feedbackUrl:
-                type: string
-                description: The relative path to give feedback on the message.
-              firstOutputAt:
-                type: string
-                format: date-time
-                description: When the first of the assistant message was sent, its `firstOutputAt`.
-              createdAt:
-                type: string
-                format: date-time
-                description: When the messages were stored, their `createdAt`. It's also the assistant message's `updatedAt`.
-            required:
-              - messageId
-              - feedbackUrl
-              - firstOutputAt
-              - createdAt
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        The invocation succeeded, and the user message and assistant message are
-        stored, with the times in `data`. From here the assistant message can be
-        given feedback, at `feedbackUrl`.
-    InvokeFailedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeFailed
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            $ref: '#/components/schemas/Error'
-      required:
-        - event
-        - data
-      description: |-
-        The invocation failed. Components still open are not ended first, and
-        nothing is stored: neither the user message nor the partial assistant
-        message. The client can offer to send the message again.
     TextComponentStartedEvent:
       type: object
       properties:
@@ -2431,35 +2375,56 @@ components:
       description: |-
         A whole text component, sent at once rather than streamed, after the
         components started before it.
-    JsonPatchOperation:
+    StructuredComponentStartedEvent:
       type: object
       properties:
-        op:
+        event:
           type: string
-          enum:
-            - add
-            - remove
-            - replace
-            - move
-            - copy
-            - test
-        path:
-          type: string
-          description: A JSON Pointer (RFC 6901) to the place to change.
-        from:
-          type: string
-          description: A JSON Pointer to the value to move or copy.
-        value: {}
+          const: structuredComponentStarted
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              componentId:
+                $ref: '#/components/schemas/ComponentId'
+              component:
+                type: string
+                enum:
+                  - sources
+                  - callout
+                  - singleSelect
+                  - multipleSelect
+                  - confirmation
+                  - guardrailTriggered
+                  - assumptions
+                  - accordion
+                  - guidingQuestion
+                  - actions
+                  - weather
+                  - booking
+                  - refund
+                  - itinerary
+                  - table
+                  - barChart
+                  - mortgageCalculator
+                description: The kind of structured component.
+              data:
+                type: object
+              fallback:
+                $ref: '#/components/schemas/Fallback'
+            required:
+              - componentId
+              - component
+            additionalProperties: false
       required:
-        - op
-        - path
-      additionalProperties: false
-    JsonPatch:
-      minItems: 1
-      type: array
-      items:
-        $ref: '#/components/schemas/JsonPatchOperation'
-      description: A JSON Patch (RFC 6902) document.
+        - event
+        - data
+      description: |-
+        A structured component has started, after the components started before
+        it. `data` and `fallback` are where it starts, empty if left out. They
+        are built up by `structuredComponentDelta` and
+        `structuredComponentSnapshot` events until it ends.
     StructuredComponentDeltaEvent:
       type: object
       properties:
@@ -2531,6 +2496,28 @@ components:
         - event
         - data
       description: The structured component is complete.
+    StructuredComponentEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: structuredComponent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              component:
+                $ref: '#/components/schemas/StructuredComponent'
+            required:
+              - component
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        A whole structured component, sent at once rather than streamed, after
+        the components started before it.
     UnsupportedComponentStartedEvent:
       type: object
       properties:
@@ -2626,6 +2613,91 @@ components:
       description: |-
         A whole unsupported component, sent at once rather than streamed, after
         the components started before it.
+    InvokeStartedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeStarted
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              messageId:
+                type: string
+                format: uuid
+                description: The assistant message's id.
+              receivedAt:
+                type: string
+                format: date-time
+                description: When the agent started the message, its `receivedAt`.
+            required:
+              - messageId
+              - receivedAt
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The agent has been invoked with the end user's message and has started
+        the assistant message. The user message is recorded with it if the
+        invocation succeeds.
+    InvokeSucceededEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeSucceeded
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              messageId:
+                type: string
+                format: uuid
+              feedbackUrl:
+                type: string
+                description: The relative path to give feedback on the message.
+              firstOutputAt:
+                type: string
+                format: date-time
+                description: When the first of the assistant message was sent, its `firstOutputAt`.
+              createdAt:
+                type: string
+                format: date-time
+                description: When the messages were stored, their `createdAt`. It's also the assistant message's `updatedAt`.
+            required:
+              - messageId
+              - feedbackUrl
+              - firstOutputAt
+              - createdAt
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The invocation succeeded, and the user message and assistant message are
+        stored, with the times in `data`. From here the assistant message can be
+        given feedback, at `feedbackUrl`.
+    InvokeFailedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeFailed
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            $ref: '#/components/schemas/Error'
+      required:
+        - event
+        - data
+      description: |-
+        The invocation failed. Components still open are not ended first, and
+        nothing is stored: neither the user message nor the partial assistant
+        message. The client can offer to send the message again.
     StatusActivity:
       type: object
       properties:
@@ -2753,78 +2825,6 @@ components:
         - event
         - data
       description: Information about the stream that isn't part of a message, of a `type`.
-    StructuredComponentStartedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponentStarted
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              component:
-                type: string
-                enum:
-                  - sources
-                  - callout
-                  - singleSelect
-                  - multipleSelect
-                  - confirmation
-                  - guardrailTriggered
-                  - assumptions
-                  - accordion
-                  - guidingQuestion
-                  - actions
-                  - weather
-                  - booking
-                  - refund
-                  - itinerary
-                  - table
-                  - barChart
-                  - mortgageCalculator
-                description: The kind of structured component.
-              data:
-                type: object
-              fallback:
-                $ref: '#/components/schemas/Fallback'
-            required:
-              - componentId
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A structured component has started, after the components started before
-        it. `data` and `fallback` are where it starts, empty if left out. They
-        are built up by `structuredComponentDelta` and
-        `structuredComponentSnapshot` events until it ends.
-    StructuredComponentEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              component:
-                $ref: '#/components/schemas/StructuredComponent'
-            required:
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A whole structured component, sent at once rather than streamed, after
-        the components started before it.
     StreamEvent:
       description: |-
         One Server-Sent Event of a stream. `event` names the kind of event

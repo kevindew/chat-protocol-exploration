@@ -1,13 +1,27 @@
-// What assistant messages are made of.
+// What assistant messages are made of, not yet migrated to blocks (see
+// NOTES.md).
 import { z } from 'zod';
-import { named, md } from './registry.ts';
-import { Fallback, TextContent } from './text.ts';
+import { named, md } from '../registry.ts';
+import { TextContent } from '../text.ts';
 
 export const ComponentId = named(
   'ComponentId',
   z.uuid().meta({
     description: 'Assigned by the server, and unique across conversations.',
   }),
+);
+
+export const Fallback = named(
+  'Fallback',
+  z
+    .array(TextContent)
+    .min(1)
+    .meta({
+      description: md`
+        The component as text, for a client that can't show it, such as one
+        on a version that doesn't have it.
+      `,
+    }),
 );
 
 export const TextComponent = named(
