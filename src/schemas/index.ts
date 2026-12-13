@@ -5,11 +5,12 @@ export { schemas } from './registry.ts';
 export * from './text.ts';
 export * from './blocks.ts';
 export * from './data-blocks.ts';
-export * from './versions/2026-12-01.ts';
 export * from './conversations.ts';
 export * from './message-inputs.ts';
 export * from './messages.ts';
 export * from './feedback.ts';
+// What differs in each API version.
+export * from './v20261201/schemas.ts';
 export * from './json-patch.ts';
 export * from './events.ts';
 export * from './errors.ts';

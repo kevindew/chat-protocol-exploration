@@ -1,5 +1,5 @@
 // What messages are made of. Which blocks a message can have depends on the
-// API version: see the versions folder.
+// API version: see v20261201/schemas.ts.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';

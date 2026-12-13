@@ -1,5 +1,5 @@
 // The kinds of data block, each extending DataBlock. Which of them a
-// message can have depends on the API version: see the versions folder.
+// message can have depends on the API version: see v20261201/schemas.ts.
 import { z } from 'zod';
 import { named } from './registry.ts';
 import { DataBlock } from './blocks.ts';

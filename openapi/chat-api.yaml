@@ -647,36 +647,6 @@ components:
         - fallbackContent
       additionalProperties: false
       description: The sources the message is based on.
-    DataBlocksV20261201:
-      oneOf:
-        - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
-        - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
-        - $ref: '#/components/schemas/SourcesSummaryDataBlock'
-      description: |-
-        The kinds of data block in version 2026-12-01: structured data that a
-        client renders as a component, in an assistant message.
-        `dataBlockType` says which kind it is.
-      discriminator:
-        propertyName: dataBlockType
-        mapping:
-          guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
-          outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
-          sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
-    BlocksV20261201:
-      oneOf:
-        - $ref: '#/components/schemas/TextBlock'
-        - $ref: '#/components/schemas/DataBlocksV20261201'
-        - $ref: '#/components/schemas/FallbackBlock'
-      description: |-
-        A part of a message, of a `type`: text, structured data that a
-        client renders as a component, or text in place of a block that
-        isn't suitable for the client's version.
-      discriminator:
-        propertyName: type
-        mapping:
-          textBlock: '#/components/schemas/TextBlock'
-          dataBlock: '#/components/schemas/DataBlocksV20261201'
-          fallbackBlock: '#/components/schemas/FallbackBlock'
     TextInput:
       type: object
       properties:
@@ -773,32 +743,6 @@ components:
         - messagesUrl
       additionalProperties: false
       description: An end user's conversation with the chat agent.
-    Reaction:
-      type: string
-      enum:
-        - positive
-        - negative
-    CreateFeedback:
-      type: object
-      properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-      required:
-        - reaction
-      additionalProperties: false
-    Feedback:
-      type: object
-      properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - reaction
-        - createdAt
-      additionalProperties: false
-      description: The end user's reaction to an assistant message.
     CreateMessage:
       oneOf:
         - $ref: '#/components/schemas/TextInput'
@@ -846,6 +790,62 @@ components:
         - blocks
       additionalProperties: false
       description: A message from the end user.
+    Reaction:
+      type: string
+      enum:
+        - positive
+        - negative
+    CreateFeedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+      required:
+        - reaction
+      additionalProperties: false
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+      description: The end user's reaction to an assistant message.
+    DataBlocksV20261201:
+      oneOf:
+        - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
+        - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
+        - $ref: '#/components/schemas/SourcesSummaryDataBlock'
+      description: |-
+        The kinds of data block in version 2026-12-01: structured data that a
+        client renders as a component, in an assistant message.
+        `dataBlockType` says which kind it is.
+      discriminator:
+        propertyName: dataBlockType
+        mapping:
+          guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
+          outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
+          sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
+    BlocksV20261201:
+      oneOf:
+        - $ref: '#/components/schemas/TextBlock'
+        - $ref: '#/components/schemas/DataBlocksV20261201'
+        - $ref: '#/components/schemas/FallbackBlock'
+      description: |-
+        A part of a message, of a `type`: text, structured data that a
+        client renders as a component, or text in place of a block that
+        isn't suitable for the client's version.
+      discriminator:
+        propertyName: type
+        mapping:
+          textBlock: '#/components/schemas/TextBlock'
+          dataBlock: '#/components/schemas/DataBlocksV20261201'
+          fallbackBlock: '#/components/schemas/FallbackBlock'
     AssistantMessageV20261201:
       type: object
       properties:

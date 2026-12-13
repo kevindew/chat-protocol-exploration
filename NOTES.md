@@ -28,7 +28,7 @@ to make the API quicker to change. Update this as the work happens.
 Started. Blocks are in `src/schemas/blocks.ts`, and the kinds of data
 block in `src/schemas/data-blocks.ts`. Which blocks a message can have
 depends on the API version, so the unions are in a file for each version,
-such as `src/schemas/versions/2026-12-01.ts`. Every block extends an
+such as `src/schemas/v20261201/schemas.ts`. Every block extends an
 unnamed base with a server-given `id`, and has a `type` of its own, the
 discriminator of the version's union of blocks, such as
 `BlocksV20261201`:
