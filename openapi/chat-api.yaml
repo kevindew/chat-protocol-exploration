@@ -860,7 +860,7 @@ components:
                 const: invokeStartedEvent
               invokeId:
                 type: string
-                format: uuid
+                minLength: 1
                 description: The invocation's id, as the agent gives it.
             required:
               - type

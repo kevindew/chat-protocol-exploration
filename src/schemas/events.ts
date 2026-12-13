@@ -31,7 +31,7 @@ export const InvokeStartedEvent = named(
   streamEvent(
     'invokeStartedEvent',
     {
-      invokeId: z.uuid().meta({
+      invokeId: z.string().min(1).meta({
         description: "The invocation's id, as the agent gives it.",
       }),
     },
