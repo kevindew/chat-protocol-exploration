@@ -120,6 +120,13 @@ const auth = authenticationOf(spec);
             </p>
             {op.description && <div set:html={markdown(op.description)} />}
 
+            {op.parameters.length > 0 && (
+              <>
+                <h4>Parameters</h4>
+                <HeaderTable headers={op.parameters} heading="Parameter" />
+              </>
+            )}
+
             <h4>Headers</h4>
             <HeaderTable headers={op.headers} />
 

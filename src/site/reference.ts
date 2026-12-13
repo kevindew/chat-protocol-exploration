@@ -12,6 +12,7 @@ import { lookup, type OpenApiDocument } from '../lib/versions.ts';
 
 export type Schema = {
   $ref?: string;
+  title?: string;
   type?: string | string[];
   const?: unknown;
   enum?: unknown[];
@@ -49,7 +50,7 @@ export type Field = {
 export type Variant = {
   /** What tells it apart, such as its `type` or event name. */
   label: string;
-  /** The schema's name in the document, where it differs from the label. */
+  /** What the schema's called, where it differs from the label. */
   name?: string;
   description?: string;
   view: SchemaView;
@@ -57,6 +58,8 @@ export type Variant = {
 
 export type Header = {
   name: string;
+  /** Where a parameter goes, such as `path` or `query`. */
+  in?: string;
   required: boolean;
   type: TypePart[];
   description?: string;
@@ -65,7 +68,7 @@ export type Header = {
 export type Body = {
   mediaType: string;
   stream: boolean;
-  /** The schema's name, such as `CreateMessage`. */
+  /** What the schema's called, such as `CreateMessage`. */
   name?: string;
   description?: string;
   view: SchemaView;
@@ -86,6 +89,8 @@ export type OperationView = {
   summary: string;
   description?: string;
   streams: boolean;
+  /** The path and query parameters. */
+  parameters: Header[];
   headers: Header[];
   requestBody?: Body;
   responses: ResponseView[];
@@ -146,6 +151,13 @@ const MAX_DEPTH = 15;
 
 const schemaName = (ref: string) => ref.split('/').at(-1)!;
 
+/**
+ * What to call a named schema: its title, which leaves out a version
+ * suffix, or else its name.
+ */
+const displayName = (spec: OpenApiDocument, ref: string) =>
+  (lookup(spec, ref) as Schema | undefined)?.title ?? schemaName(ref);
+
 const resolver =
   (spec: OpenApiDocument) =>
   <T extends object>(node: T & { $ref?: string }): T =>
@@ -166,7 +178,7 @@ export function typeOf(spec: OpenApiDocument, schema: Schema): TypePart[] {
     // A named object or union is given by its name; anything else, such as
     // a UUID, by what it is.
     if (target.properties || target.oneOf) {
-      return [{ text: schemaName(schema.$ref) }];
+      return [{ text: displayName(spec, schema.$ref) }];
     }
     return typeOf(spec, target);
   }
@@ -244,7 +256,7 @@ export function viewOf(
       if (!option.$ref) return [];
       const target = lookup(spec, option.$ref) as Schema;
       const label = variantLabel(option.$ref, target, mapping);
-      const name = schemaName(option.$ref);
+      const name = displayName(spec, option.$ref);
       return [
         {
           label,
@@ -303,7 +315,7 @@ function bodyOf(
   return {
     mediaType,
     stream: object.itemSchema !== undefined,
-    name: schema.$ref ? schemaName(schema.$ref) : undefined,
+    name: schema.$ref ? displayName(spec, schema.$ref) : undefined,
     description: target.description,
     view: viewOf(spec, schema),
   };
@@ -311,6 +323,7 @@ function bodyOf(
 
 const headerOf = (spec: OpenApiDocument, parameter: Parameter): Header => ({
   name: parameter.name,
+  ...(parameter.in !== 'header' && { in: parameter.in }),
   required: parameter.required ?? false,
   type: typeOf(spec, parameter.schema ?? {}),
   description: parameter.description,
@@ -411,7 +424,7 @@ function operationView(
       ? [
           {
             name: 'Accept',
-            required: false,
+            required: true,
             type: [{ text: accept, code: true }],
             description: `The version of the response, \`${version}\`.`,
           },
@@ -436,6 +449,9 @@ function operationView(
     summary: operation.summary,
     description: operation.description,
     streams: stream,
+    parameters: parameters
+      .filter((p) => p.in === 'path' || p.in === 'query')
+      .map((p) => headerOf(spec, p)),
     headers,
     requestBody: request ? bodyOf(spec, request[0], request[1]) : undefined,
     responses,

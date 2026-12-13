@@ -1,18 +1,18 @@
 ---
-// The headers of a request or response.
+// The headers or parameters of a request, or the headers of a response.
 import type { Header } from '../site/reference.ts';
 import { markdownInline } from '../site/spec-data.ts';
 import SchemaType from './SchemaType.astro';
 
-type Props = { headers: Header[] };
+type Props = { headers: Header[]; heading?: string };
 
-const { headers } = Astro.props;
+const { headers, heading = 'Header' } = Astro.props;
 ---
 
 <table class="table table--fields">
   <thead>
     <tr>
-      <th scope="col">Header</th>
+      <th scope="col">{heading}</th>
       <th scope="col">Value</th>
       <th scope="col">Description</th>
     </tr>
@@ -22,6 +22,7 @@ const { headers } = Astro.props;
       <tr>
         <td>
           <code>{header.name}</code>
+          {header.in && <span class="secondary"> {header.in}</span>}
           {!header.required && <span class="secondary"> optional</span>}
         </td>
         <td>

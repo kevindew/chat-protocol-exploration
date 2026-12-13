@@ -58,6 +58,27 @@ describe('referenceFor', () => {
     );
   });
 
+  it('gives path and query parameters, but not headers, as parameters', () => {
+    const parameters = operation('listMessages').parameters.map((p) => [
+      p.name,
+      p.in,
+      p.required,
+    ]);
+
+    expect(parameters).toEqual([
+      ['conversationId', 'path', true],
+      ['cursor', 'query', false],
+    ]);
+  });
+
+  it('calls a versioned schema by its title, without the version', () => {
+    const body = operation('listMessages').responses.find(
+      (r) => r.status === '200',
+    )!.body!;
+
+    expect(body.name).toBe('MessagesPage');
+  });
+
   it('names stream events by the event', () => {
     const body = operation('addMessage').responses.find(
       (r) => r.status === '200',
