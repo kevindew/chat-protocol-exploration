@@ -38,29 +38,22 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
   <h2>Starting a conversation</h2>
   <p class="measure">
-    A client can start a conversation with the end user’s first message, or
-    without one.
+    A client starts a conversation with the end user’s first message. The
+    response is <code>201 Created</code>, with the conversation’s path in its
+    <code>Location</code> header, and streams the assistant’s message. Its first
+    event, <code>metadata</code> of type <code>conversation</code>, gives the
+    new conversation’s id before the agent starts.
   </p>
-  <ul class="measure">
-    <li>
-      With a message, the response streams the assistant’s message. Its first
-      event, <code>metadata</code> of type <code>conversation</code>, gives the
-      new conversation’s id before the agent starts.
-    </li>
-    <li>
-      Without one, the response is the new, empty conversation. This suits an
-      app that shows a conversation screen before the end user types anything.
-    </li>
-  </ul>
   <p class="measure">
-    Either way the response is <code>201 Created</code>, with the conversation’s
-    path in its <code>Location</code> header.
+    If the agent fails on that first message, neither message is stored, and the
+    conversation has no messages.
   </p>
   <div class="inset">
     <p>
       <strong>Open question:</strong> if a client’s request to start a
       conversation times out, it can’t tell whether the conversation was made.
-      An idempotency key on the request would let it try again safely.
+      The request can have an idempotency key, but what the API returns when
+      it’s sent again isn’t decided yet.
     </p>
   </div>
 

@@ -90,17 +90,14 @@ paths:
       description: |
         Starts a new conversation for the end user.
 
-        With a `message`, the conversation starts with that user message and
-        the response streams the assistant's message as Server-Sent Events.
-        The stream opens with a `metadata` event of type `conversation`, so
-        the client learns the new conversation's id straight away.
-
-        Without a `message`, the response is the new, empty conversation as
-        JSON.
+        The conversation starts with the end user's first message, and the
+        response streams the assistant's message as Server-Sent Events. The
+        stream opens with a `metadata` event of type `conversation`, so the
+        client learns the new conversation's id straight away.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
       requestBody:
-        required: false
+        required: true
         content:
           application/vnd.chat+json:
             schema:
@@ -112,25 +109,14 @@ paths:
                   message:
                     type: textInput
                     content: Tell me about Statutory Sick Pay
-              empty:
-                summary: Start an empty conversation
-                dataValue: {}
       responses:
         '201':
           summary: Conversation started
-          description: |
-            The conversation was created. With a `message` in the request the
-            body is the stream; without one it is the conversation.
+          description: The conversation was created, and the body is the stream.
           headers:
             Location:
               $ref: '#/components/headers/ConversationLocation'
           content:
-            application/vnd.chat+json:
-              schema:
-                $ref: '#/components/schemas/Conversation'
-              examples:
-                empty:
-                  $ref: '#/components/examples/EmptyConversation'
             text/event-stream; version=2026-12-01:
               $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
         '401':
@@ -212,6 +198,8 @@ paths:
               examples:
                 withMessages:
                   $ref: '#/components/examples/Conversation'
+                empty:
+                  $ref: '#/components/examples/EmptyConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -526,6 +514,8 @@ components:
             again, such as after a lost connection, the API acts on it only once.
         message:
           $ref: '#/components/schemas/TextInput'
+      required:
+        - message
       additionalProperties: false
       description: The conversation to start.
     Conversation:
@@ -2974,7 +2964,7 @@ components:
                 error: Accept and Content-Type must ask for the same version
   examples:
     EmptyConversation:
-      summary: A conversation with no messages yet
+      summary: A conversation whose first message failed
       dataValue:
         id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
         type: conversation

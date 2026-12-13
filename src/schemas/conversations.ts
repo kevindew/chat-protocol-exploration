@@ -8,7 +8,7 @@ export const CreateConversation = named(
   z
     .strictObject({
       idempotencyKey: idempotencyKey.optional(),
-      message: TextInput.optional(),
+      message: TextInput,
     })
     .meta({ description: 'The conversation to start.' }),
 );
