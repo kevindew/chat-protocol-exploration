@@ -91,8 +91,8 @@ and metadata events for now.
 ### Input components in 2027-03-01
 
 Responding to components is what the speculative version 2027-03-01
-explores. Done for `singleSelect`; `multipleSelect` and `confirmation`
-are still to do. Decided:
+explores. Done for `singleSelect` and `multipleSelect`; `confirmation`
+is still to do. Decided:
 
 - Three kinds of data block take a response: `singleSelect`,
   `multipleSelect` and `confirmation`, based on the legacy components
@@ -111,7 +111,8 @@ are still to do. Decided:
   response, or the API returns `409 Conflict`. A block takes one
   response, and a message is text or a response, never both. A
   response the block can't take, such as one of another kind or with an
-  option the block doesn't have, gets `422 Unprocessable Content`.
+  option the block doesn't have, or an exclusive option with others,
+  gets `422 Unprocessable Content`.
 - The agent gets a response as text, as if the end user had typed it.
   It makes an input component with a tool that returns straight away,
   saying the component was shown, so the invocation ends as usual and

@@ -34,16 +34,17 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       Responses are being designed in the speculative version{' '}
       <code>2027-03-01</code>. Version <code>2026-12-01</code> only accepts
       text, and shows interactive blocks as their fallback text, so the end user
-      answers by typing. So far only a single select takes a response. Multiple
-      selects and confirmations will follow.
+      answers by typing. So far single and multiple selects take a response.
+      Confirmations will follow.
     </p>
   </div>
   <p class="measure">
-    Some data blocks ask the end user a question, such as a single select, where
-    they choose one option. A message can be a response to one of these instead
-    of text, but never both. The response gives the block’s id, its kind as{' '}
-    <code>responseInputType</code>, and what the end user chose, such as the
-    option’s id.
+    Some data blocks ask the end user a question: a single select, where they
+    choose one option, or a multiple select, where they choose one or more. A
+    message can be a response to one of these instead of text, but never both.
+    The response gives the block’s id, its kind as{' '}
+    <code>responseInputType</code>, and the ids of the options the end user
+    chose.
   </p>
   <ul class="measure">
     <li>
@@ -55,8 +56,10 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       in text.
     </li>
     <li>
-      A response must fit its block: the same kind, and an option the block has.
-      Otherwise the API returns <code>422 Unprocessable Content</code>.
+      A response must fit its block: the same kind, and options the block has.
+      An option that excludes the others, such as “None of these”, must be
+      chosen alone. Otherwise the API returns{' '}
+      <code>422 Unprocessable Content</code>.
     </li>
   </ul>
 

@@ -1,25 +1,37 @@
 // The schemas that differ in API version 2027-03-01, a speculative version
-// exploring input components: a single select, the end user's response to
-// it, and everything that holds them. Everything else is the same as in
-// 2026-12-01, so this version uses its schemas.
+// exploring input components: single and multiple selects, the end user's
+// responses to them, and everything that holds them. Everything else is
+// the same as in 2026-12-01, so this version uses its schemas.
 import { z } from 'zod';
 import { named, md } from '../registry.ts';
 import { FallbackBlock, TextBlock, TextResponseBlock } from '../blocks.ts';
-import { SingleSelectDataBlock } from '../data-blocks.ts';
+import {
+  MultipleSelectDataBlock,
+  SingleSelectDataBlock,
+} from '../data-blocks.ts';
 import { AssistantMessage, MessagesPage, UserMessage } from '../messages.ts';
-import { SingleSelectResponseInput, TextInput } from '../message-inputs.ts';
+import {
+  MultipleSelectResponseInput,
+  SingleSelectResponseInput,
+  TextInput,
+} from '../message-inputs.ts';
 import * as events from '../events.ts';
 import { DataBlocksV20261201 } from '../v20261201/schemas.ts';
 
 export const ResponseInputsV20270301 = named(
   'ResponseInputsV20270301',
-  z.discriminatedUnion('responseInputType', [SingleSelectResponseInput]).meta({
-    description: md`
-      The end user's response to an interactive block, such as the option
-      they chose. \`responseInputType\` is the \`dataBlockType\` of the block
-      it responds to.
-    `,
-  }),
+  z
+    .discriminatedUnion('responseInputType', [
+      SingleSelectResponseInput,
+      MultipleSelectResponseInput,
+    ])
+    .meta({
+      description: md`
+        The end user's response to an interactive block, such as the option
+        they chose. \`responseInputType\` is the \`dataBlockType\` of the block
+        it responds to.
+      `,
+    }),
 );
 
 export const CreateMessageV20270301 = named(
@@ -38,6 +50,7 @@ export const DataBlocksV20270301 = named(
     .discriminatedUnion('dataBlockType', [
       ...DataBlocksV20261201.options,
       SingleSelectDataBlock,
+      MultipleSelectDataBlock,
     ])
     .meta({
       description: md`

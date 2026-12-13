@@ -60,3 +60,24 @@ export const SingleSelectResponseInput = named(
     description: "The end user's choice in a single select.",
   }),
 );
+
+export const MultipleSelectResponseInput = named(
+  'MultipleSelectResponseInput',
+  ResponseInput.extend({
+    responseInputType: z.literal('multipleSelect'),
+    data: z.strictObject({
+      optionIds: z
+        .array(z.string().min(1))
+        .min(1)
+        .meta({
+          uniqueItems: true,
+          description: md`
+            The \`id\`s of the options the end user chose. An exclusive
+            option must be the only one.
+          `,
+        }),
+    }),
+  }).meta({
+    description: "The end user's choices in a multiple select.",
+  }),
+);

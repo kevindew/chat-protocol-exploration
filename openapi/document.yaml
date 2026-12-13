@@ -260,8 +260,8 @@ paths:
         Only blocks on the conversation's latest assistant message take a
         response, and each takes one. Responding to any other block
         returns `409`. A response the block can't take, such as one of
-        another kind or with an option the block doesn't have, returns
-        `422`.
+        another kind, with an option the block doesn't have, or with an
+        exclusive option and others, returns `422`.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -280,7 +280,7 @@ paths:
             examples:
               followUp:
                 $ref: '#/components/examples/TextInput'
-              response:
+              singleSelectResponse:
                 summary: A response to a single select
                 dataValue:
                   type: responseInput
@@ -288,6 +288,14 @@ paths:
                   blockId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
                   data:
                     optionId: employed
+              multipleSelectResponse:
+                summary: A response to a multiple select
+                dataValue:
+                  type: responseInput
+                  responseInputType: multipleSelect
+                  blockId: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
+                  data:
+                    optionIds: [universalCredit, childBenefit]
       responses:
         '200':
           summary: The stream

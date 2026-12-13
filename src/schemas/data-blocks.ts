@@ -86,3 +86,56 @@ export const SingleSelectDataBlock = named(
     ],
   }),
 );
+
+export const MultipleSelectDataBlock = named(
+  'MultipleSelectDataBlock',
+  DataBlock.extend({
+    dataBlockType: z.literal('multipleSelect'),
+    data: z.strictObject({
+      prompt: z.string().min(1),
+      options: z
+        .array(
+          SelectOption.extend({
+            exclusive: z
+              .boolean()
+              .optional()
+              .meta({
+                description: md`
+                  Choosing this option clears the others, as with "None of
+                  these". A response can't choose it with other options.
+                `,
+              }),
+          }),
+        )
+        .min(2),
+    }),
+  }).meta({
+    description: md`
+      A question the end user answers by choosing one or more options. The
+      client sends their choice as a \`multipleSelect\` response input.
+    `,
+    examples: [
+      {
+        id: '2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52',
+        type: 'dataBlock',
+        dataBlockType: 'multipleSelect',
+        data: {
+          prompt: 'Which of these do you get?',
+          options: [
+            { id: 'universalCredit', label: 'Universal Credit' },
+            { id: 'childBenefit', label: 'Child Benefit' },
+            { id: 'pensionCredit', label: 'Pension Credit' },
+            { id: 'none', label: 'None of these', exclusive: true },
+          ],
+        },
+        fallbackContent: [
+          {
+            type: 'textContent',
+            format: 'markdown',
+            text: 'Which of these do you get? Choose all that apply.\n\n- Universal Credit\n- Child Benefit\n- Pension Credit\n- None of these',
+          },
+        ],
+      },
+    ],
+  }),
+);
