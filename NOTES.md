@@ -91,8 +91,8 @@ and metadata events for now.
 ### Input components in 2027-03-01
 
 Responding to components is what the speculative version 2027-03-01
-explores. Done for `singleSelect` and `multipleSelect`; `confirmation`
-is still to do. Decided:
+explores, with `singleSelect`, `multipleSelect` and `confirmation`.
+Decided:
 
 - Three kinds of data block take a response: `singleSelect`,
   `multipleSelect` and `confirmation`, based on the legacy components
@@ -118,6 +118,10 @@ is still to do. Decided:
   saying the component was shown, so the invocation ends as usual and
   the answer comes as the next message. Tools whose result comes from
   the end user are kept for interrupts, which come later.
+- A confirmation before the agent acts should be an interrupt: the
+  agent pauses until the end user answers, and gets the answer as the
+  paused tool's result. Until interrupts are designed it works like the
+  selects, marked with a `TODO:` in `src/schemas/data-blocks.ts`.
 
 ## Open questions
 

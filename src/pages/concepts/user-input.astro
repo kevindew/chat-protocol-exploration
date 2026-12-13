@@ -34,17 +34,17 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       Responses are being designed in the speculative version{' '}
       <code>2027-03-01</code>. Version <code>2026-12-01</code> only accepts
       text, and shows interactive blocks as their fallback text, so the end user
-      answers by typing. So far single and multiple selects take a response.
-      Confirmations will follow.
+      answers by typing. Single and multiple selects and confirmations take a
+      response.
     </p>
   </div>
   <p class="measure">
     Some data blocks ask the end user a question: a single select, where they
-    choose one option, or a multiple select, where they choose one or more. A
-    message can be a response to one of these instead of text, but never both.
-    The response gives the block’s id, its kind as{' '}
-    <code>responseInputType</code>, and the ids of the options the end user
-    chose.
+    choose one option, a multiple select, where they choose one or more, or a
+    confirmation, where they say yes or no. A message can be a response to one
+    of these instead of text, but never both. The response gives the block’s id,
+    its kind as <code>responseInputType</code>, and the end user’s answer, such
+    as the ids of the options they chose.
   </p>
   <ul class="measure">
     <li>
@@ -80,5 +80,14 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     Some components only suggest what the end user might say, such as the
     options of a guiding question. Choosing one sends ordinary text, as if the
     end user had typed it. Only components that show the answer take responses.
+  </p>
+
+  <h2>Confirming before the agent acts</h2>
+  <p class="measure">
+    A confirmation lets the agent ask before it does something for the end user,
+    such as sending them an email. For now it works like a select: the agent
+    finishes its message, and gets the answer as text in the next one. It’s
+    expected to become an interrupt, where the agent pauses until the end user
+    answers.
   </p>
 </Page>

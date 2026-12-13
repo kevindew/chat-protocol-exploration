@@ -1,16 +1,18 @@
 // The schemas that differ in API version 2027-03-01, a speculative version
-// exploring input components: single and multiple selects, the end user's
-// responses to them, and everything that holds them. Everything else is
+// exploring input components: single and multiple selects and
+// confirmations, the end user's responses to them, and everything that holds them. Everything else is
 // the same as in 2026-12-01, so this version uses its schemas.
 import { z } from 'zod';
 import { named, md } from '../registry.ts';
 import { FallbackBlock, TextBlock, TextResponseBlock } from '../blocks.ts';
 import {
+  ConfirmationDataBlock,
   MultipleSelectDataBlock,
   SingleSelectDataBlock,
 } from '../data-blocks.ts';
 import { AssistantMessage, MessagesPage, UserMessage } from '../messages.ts';
 import {
+  ConfirmationResponseInput,
   MultipleSelectResponseInput,
   SingleSelectResponseInput,
   TextInput,
@@ -24,6 +26,7 @@ export const ResponseInputsV20270301 = named(
     .discriminatedUnion('responseInputType', [
       SingleSelectResponseInput,
       MultipleSelectResponseInput,
+      ConfirmationResponseInput,
     ])
     .meta({
       description: md`
@@ -51,6 +54,7 @@ export const DataBlocksV20270301 = named(
       ...DataBlocksV20261201.options,
       SingleSelectDataBlock,
       MultipleSelectDataBlock,
+      ConfirmationDataBlock,
     ])
     .meta({
       description: md`

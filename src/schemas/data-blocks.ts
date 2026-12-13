@@ -139,3 +139,45 @@ export const MultipleSelectDataBlock = named(
     ],
   }),
 );
+
+// TODO: A confirmation before the agent acts should be an interrupt, which
+// pauses the agent until the end user answers and gives their answer as
+// the result of the paused tool. Until interrupts are designed, it works
+// like a select, and the agent gets the answer as text in the next
+// message. Redo it once interrupts are designed.
+export const ConfirmationDataBlock = named(
+  'ConfirmationDataBlock',
+  DataBlock.extend({
+    dataBlockType: z.literal('confirmation'),
+    data: z.strictObject({
+      prompt: z.string().min(1),
+      confirmLabel: z.string().min(1),
+      declineLabel: z.string().min(1),
+    }),
+  }).meta({
+    description: md`
+      Asks the end user to confirm before the agent goes on, such as before
+      it acts for them. The client sends their answer as a
+      \`confirmation\` response input.
+    `,
+    examples: [
+      {
+        id: '5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41',
+        type: 'dataBlock',
+        dataBlockType: 'confirmation',
+        data: {
+          prompt: 'Send a summary of this conversation to your email address?',
+          confirmLabel: 'Send it',
+          declineLabel: "Don't send it",
+        },
+        fallbackContent: [
+          {
+            type: 'textContent',
+            format: 'markdown',
+            text: 'Send a summary of this conversation to your email address?\n\nSay "Send it" or "Don\'t send it".',
+          },
+        ],
+      },
+    ],
+  }),
+);

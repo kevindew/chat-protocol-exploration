@@ -258,7 +258,7 @@ paths:
 
         The message is text the end user typed. From 2027-03-01, it can
         also be a response to an interactive block, such as the option they
-        chose in a single select. The API stores a response as a user
+        chose in a single select or their answer to a confirmation. The API stores a response as a user
         message with a text response block, and the agent gets it as text.
 
         Only blocks on the conversation's latest assistant message take a
@@ -300,6 +300,14 @@ paths:
                   blockId: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
                   data:
                     optionIds: [universalCredit, childBenefit]
+              confirmationResponse:
+                summary: A response to a confirmation
+                dataValue:
+                  type: responseInput
+                  responseInputType: confirmation
+                  blockId: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
+                  data:
+                    confirmed: true
       responses:
         '200':
           summary: The stream
@@ -877,6 +885,68 @@ components:
                 - Child Benefit
                 - Pension Credit
                 - None of these
+    ConfirmationDataBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: dataBlock
+        dataBlockType:
+          type: string
+          const: confirmation
+        data:
+          type: object
+          properties:
+            prompt:
+              type: string
+              minLength: 1
+            confirmLabel:
+              type: string
+              minLength: 1
+            declineLabel:
+              type: string
+              minLength: 1
+          required:
+            - prompt
+            - confirmLabel
+            - declineLabel
+          additionalProperties: false
+        fallbackContent:
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+          description: |-
+            The block as text, for a client that can't show this kind of data
+            block. Empty if it has no text version.
+      required:
+        - id
+        - type
+        - dataBlockType
+        - data
+        - fallbackContent
+      additionalProperties: false
+      description: |-
+        Asks the end user to confirm before the agent goes on, such as before
+        it acts for them. The client sends their answer as a
+        `confirmation` response input.
+      examples:
+        - id: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
+          type: dataBlock
+          dataBlockType: confirmation
+          data:
+            prompt: Send a summary of this conversation to your email address?
+            confirmLabel: Send it
+            declineLabel: Don't send it
+          fallbackContent:
+            - type: textContent
+              format: markdown
+              text: |-
+                Send a summary of this conversation to your email address?
+
+                Say "Send it" or "Don't send it".
     Conversation:
       type: object
       properties:
@@ -1017,6 +1087,44 @@ components:
         - data
       additionalProperties: false
       description: The end user's choices in a multiple select.
+    ConfirmationResponseInput:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
+        type:
+          type: string
+          const: responseInput
+        responseInputType:
+          type: string
+          const: confirmation
+        blockId:
+          type: string
+          format: uuid
+          description: |-
+            The `id` of the block the end user is responding to. It must be on
+            the conversation's latest assistant message, and not already have a
+            response.
+        data:
+          type: object
+          properties:
+            confirmed:
+              type: boolean
+              description: Whether the end user confirmed.
+          required:
+            - confirmed
+          additionalProperties: false
+      required:
+        - type
+        - responseInputType
+        - blockId
+        - data
+      additionalProperties: false
+      description: The end user's answer to a confirmation.
     Reaction:
       type: string
       enum:
@@ -1678,6 +1786,7 @@ components:
       oneOf:
         - $ref: '#/components/schemas/SingleSelectResponseInput'
         - $ref: '#/components/schemas/MultipleSelectResponseInput'
+        - $ref: '#/components/schemas/ConfirmationResponseInput'
       description: |-
         The end user's response to an interactive block, such as the option
         they chose. `responseInputType` is the `dataBlockType` of the block
@@ -1687,6 +1796,7 @@ components:
         mapping:
           singleSelect: '#/components/schemas/SingleSelectResponseInput'
           multipleSelect: '#/components/schemas/MultipleSelectResponseInput'
+          confirmation: '#/components/schemas/ConfirmationResponseInput'
     CreateMessageV20270301:
       title: CreateMessage
       oneOf:
@@ -1708,6 +1818,7 @@ components:
         - $ref: '#/components/schemas/SourcesSummaryDataBlock'
         - $ref: '#/components/schemas/SingleSelectDataBlock'
         - $ref: '#/components/schemas/MultipleSelectDataBlock'
+        - $ref: '#/components/schemas/ConfirmationDataBlock'
       description: |-
         The kinds of data block in version 2027-03-01: structured data that a
         client renders as a component, in an assistant message.
@@ -1720,6 +1831,7 @@ components:
           sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
           singleSelect: '#/components/schemas/SingleSelectDataBlock'
           multipleSelect: '#/components/schemas/MultipleSelectDataBlock'
+          confirmation: '#/components/schemas/ConfirmationDataBlock'
     BlocksV20270301:
       title: Blocks
       oneOf:
@@ -1903,6 +2015,7 @@ components:
                   - sourcesSummary
                   - singleSelect
                   - multipleSelect
+                  - confirmation
                 description: The kind of data block.
               data: {}
               fallbackContent:

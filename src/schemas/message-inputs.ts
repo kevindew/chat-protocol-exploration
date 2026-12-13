@@ -81,3 +81,17 @@ export const MultipleSelectResponseInput = named(
     description: "The end user's choices in a multiple select.",
   }),
 );
+
+export const ConfirmationResponseInput = named(
+  'ConfirmationResponseInput',
+  ResponseInput.extend({
+    responseInputType: z.literal('confirmation'),
+    data: z.strictObject({
+      confirmed: z.boolean().meta({
+        description: 'Whether the end user confirmed.',
+      }),
+    }),
+  }).meta({
+    description: "The end user's answer to a confirmation.",
+  }),
+);

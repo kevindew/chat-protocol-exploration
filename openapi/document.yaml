@@ -254,7 +254,7 @@ paths:
 
         The message is text the end user typed. From 2027-03-01, it can
         also be a response to an interactive block, such as the option they
-        chose in a single select. The API stores a response as a user
+        chose in a single select or their answer to a confirmation. The API stores a response as a user
         message with a text response block, and the agent gets it as text.
 
         Only blocks on the conversation's latest assistant message take a
@@ -296,6 +296,14 @@ paths:
                   blockId: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
                   data:
                     optionIds: [universalCredit, childBenefit]
+              confirmationResponse:
+                summary: A response to a confirmation
+                dataValue:
+                  type: responseInput
+                  responseInputType: confirmation
+                  blockId: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
+                  data:
+                    confirmed: true
       responses:
         '200':
           summary: The stream
