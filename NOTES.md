@@ -63,11 +63,15 @@ has a `type`, the same as the SSE `event` name, and every name ends in
 `Event`, to tell events apart from the objects they carry (a whole-block
 event would otherwise share the name `textBlock` with the block). Text and
 data blocks are each sent whole (`textBlockEvent`, `dataBlockEvent`) or
-streamed: started, changed by deltas (and, for data, snapshots) and ended,
-named by `blockId`. The events that carry a data block, and the union of
-events, are versioned, such as `DataBlockStartedEventV20261201`. The
-activity and metadata events wrap their object, as `activity` and
-`metadata`, since each has a `type` of its own.
+streamed: started, changed by deltas and ended, named by `blockId`. The
+events that carry a data block, and the union of events, are versioned,
+such as `DataBlockStartedEventV20261201`.
+
+The invocation events are kept small: `invokeStartedEvent` has only an
+`invokeId`, `invokeSucceededEvent` has nothing, and `invokeFailedEvent`
+has an optional `reason` and optional `content`, text to show the end
+user. `dataBlockSnapshotEvent` was dropped for simplicity, and activity
+and metadata events for now.
 
 ## Open questions
 
@@ -93,9 +97,12 @@ activity and metadata events wrap their object, as `activity` and
   blocks, so the stream can't deliver one, such as in place of a kind of
   data block the client's version doesn't have. They're only in stored
   messages for now.
-- **Activity and metadata types.** Whether `Activity` and `Metadata` move
-  from `type` to `activityType` and `metadataType`, following the
-  modelling philosophy.
+- **What the stream no longer says.** With activity and metadata dropped,
+  and the invocation events slimmed, a stream doesn't give the new
+  conversation's id when starting one, the assistant message's id, its
+  `feedbackUrl` or its times, or what the agent is doing. Not yet decided:
+  which of these come back, and how. Nor how `invokeId` relates to the
+  messages it stores.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.

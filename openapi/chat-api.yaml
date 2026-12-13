@@ -96,11 +96,9 @@ paths:
         The conversation starts with the end user's first message, and the
         response streams the assistant's message as Server-Sent Events.
 
-        The conversation is only kept if the invocation succeeds. Its id
-        comes at the end of the stream, in a `metadataEvent` with
-        `conversation` metadata just before `invokeSucceededEvent`, once it's
-        stored. If
-        the invocation fails, nothing is stored and the stream has no id.
+        The conversation is only kept if the invocation succeeds. If the
+        invocation fails, nothing is stored. How the stream gives the client
+        the new conversation's id isn't decided yet.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
       requestBody:
@@ -846,52 +844,6 @@ components:
       items:
         $ref: '#/components/schemas/JsonPatchOperation'
       description: A JSON Patch (RFC 6902) document.
-    Error:
-      type: object
-      properties:
-        error:
-          type: string
-      required:
-        - error
-      additionalProperties: false
-      description: A request the API could not fulfil.
-    ValidationError:
-      type: object
-      properties:
-        error:
-          type: string
-        details:
-          type: object
-          properties:
-            formErrors:
-              type: array
-              items:
-                type: string
-            fieldErrors:
-              type: object
-              additionalProperties:
-                type: array
-                items:
-                  type: string
-          required:
-            - formErrors
-            - fieldErrors
-          additionalProperties: false
-          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
-      required:
-        - error
-        - details
-      additionalProperties: false
-      description: A header, parameter or body that failed validation.
-    GatewayMessage:
-      type: object
-      properties:
-        message:
-          type: string
-      required:
-        - message
-      additionalProperties: false
-      description: API Gateway's default error body.
     InvokeStartedEvent:
       type: object
       properties:
@@ -906,26 +858,20 @@ components:
               type:
                 type: string
                 const: invokeStartedEvent
-              messageId:
+              invokeId:
                 type: string
                 format: uuid
-                description: The assistant message's id.
-              receivedAt:
-                type: string
-                format: date-time
-                description: When the agent started the message, its `receivedAt`.
+                description: The invocation's id.
             required:
               - type
-              - messageId
-              - receivedAt
+              - invokeId
             additionalProperties: false
       required:
         - event
         - data
       description: |-
-        The agent has been invoked with the end user's message and has started
-        the assistant message. The user message is recorded with it if the
-        invocation succeeds.
+        The agent has been invoked with the end user's message, and the events
+        that build the assistant message follow.
     InvokeSucceededEvent:
       type: object
       properties:
@@ -940,34 +886,15 @@ components:
               type:
                 type: string
                 const: invokeSucceededEvent
-              messageId:
-                type: string
-                format: uuid
-              feedbackUrl:
-                type: string
-                description: The relative path to give feedback on the message.
-              firstOutputAt:
-                type: string
-                format: date-time
-                description: When the first of the assistant message was sent, its `firstOutputAt`.
-              createdAt:
-                type: string
-                format: date-time
-                description: When the messages were stored, their `createdAt`. It's also the assistant message's `updatedAt`.
             required:
               - type
-              - messageId
-              - feedbackUrl
-              - firstOutputAt
-              - createdAt
             additionalProperties: false
       required:
         - event
         - data
       description: |-
         The invocation succeeded, and the user message and assistant message are
-        stored, with the times in `data`. From here the assistant message can be
-        given feedback, at `feedbackUrl`.
+        stored.
     InvokeFailedEvent:
       type: object
       properties:
@@ -982,20 +909,24 @@ components:
               type:
                 type: string
                 const: invokeFailedEvent
-              error:
+              reason:
+                description: Why the invocation failed.
                 type: string
+              content:
+                description: Text to show the end user about the failure.
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextContent'
             required:
               - type
-              - error
             additionalProperties: false
       required:
         - event
         - data
       description: |-
-        The invocation failed, for the reason in `error`. Blocks still open
-        are not ended first, and nothing is stored: neither the user message
-        nor the partial assistant message. The client can offer to send the
-        message again.
+        The invocation failed. Blocks still open are not ended first, and
+        nothing is stored: neither the user message nor the partial assistant
+        message. The client can offer to send the message again.
     TextBlockStartedEvent:
       type: object
       properties:
@@ -1157,34 +1088,6 @@ components:
         - event
         - data
       description: A change to a data block.
-    DataBlockSnapshotEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: dataBlockSnapshotEvent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              type:
-                type: string
-                const: dataBlockSnapshotEvent
-              blockId:
-                type: string
-                format: uuid
-                description: The block's `id`.
-              data: {}
-            required:
-              - type
-              - blockId
-              - data
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: The whole of a data block's `data`, replacing what it had.
     DataBlockEndedEvent:
       type: object
       properties:
@@ -1211,159 +1114,52 @@ components:
         - event
         - data
       description: The data block is complete.
-    StatusActivity:
+    Error:
       type: object
       properties:
-        activityId:
+        error:
           type: string
-          format: uuid
-        type:
-          type: string
-          const: status
-        data:
-          oneOf:
-            - type: object
-              properties:
-                text:
-                  type: string
-                  minLength: 1
-              required:
-                - text
-              additionalProperties: false
-            - type: 'null'
       required:
-        - activityId
-        - type
-        - data
+        - error
       additionalProperties: false
-      description: What the agent is doing, in words, such as "Searching guidance".
-      examples:
-        - activityId: 2c8e4f1a-6b3d-4a97-8e25-1f0d9c7b3a64
-          type: status
-          data:
-            text: Searching guidance
-    Activity:
-      oneOf:
-        - $ref: '#/components/schemas/StatusActivity'
-      description: Something the agent is doing, of a `type`.
-      discriminator:
-        propertyName: type
-        mapping:
-          status: '#/components/schemas/StatusActivity'
-    ActivitySnapshotEvent:
+      description: A request the API could not fulfil.
+    ValidationError:
       type: object
       properties:
-        event:
+        error:
           type: string
-          const: activitySnapshotEvent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              type:
-                type: string
-                const: activitySnapshotEvent
-              activity:
-                $ref: '#/components/schemas/Activity'
-            required:
-              - type
-              - activity
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        What the agent is doing, such as searching, for the client to show while
-        it waits. The activity replaces any with the same `activityId`; one with
-        `data` of `null` clears it. Activities aren't part of the assistant
-        message.
-    ActivityDeltaEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: activityDeltaEvent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              type:
-                type: string
-                const: activityDeltaEvent
-              activityId:
-                type: string
-                format: uuid
-              patch:
-                $ref: '#/components/schemas/JsonPatch'
-            required:
-              - type
-              - activityId
-              - patch
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: A change to an activity's `data`, as a JSON Patch (RFC 6902).
-    ConversationMetadata:
-      type: object
-      properties:
-        type:
-          type: string
-          const: conversation
-        data:
+        details:
           type: object
           properties:
-            conversationId:
-              type: string
-              format: uuid
-            createdAt:
-              type: string
-              format: date-time
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
           required:
-            - conversationId
-            - createdAt
+            - formErrors
+            - fieldErrors
           additionalProperties: false
+          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
       required:
-        - type
-        - data
+        - error
+        - details
       additionalProperties: false
-      description: |-
-        The conversation was stored. Only sent when starting one, just
-        before `invokeSucceededEvent`.
-    Metadata:
-      oneOf:
-        - $ref: '#/components/schemas/ConversationMetadata'
-      description: Information about a stream, of a `type`.
-      discriminator:
-        propertyName: type
-        mapping:
-          conversation: '#/components/schemas/ConversationMetadata'
-    MetadataEvent:
+      description: A header, parameter or body that failed validation.
+    GatewayMessage:
       type: object
       properties:
-        event:
+        message:
           type: string
-          const: metadataEvent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              type:
-                type: string
-                const: metadataEvent
-              metadata:
-                $ref: '#/components/schemas/Metadata'
-            required:
-              - type
-              - metadata
-            additionalProperties: false
       required:
-        - event
-        - data
-      description: Information about the stream that isn't part of a message.
+        - message
+      additionalProperties: false
+      description: API Gateway's default error body.
     DataBlocksV20261201:
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
@@ -1409,7 +1205,7 @@ components:
         receivedAt:
           type: string
           format: date-time
-          description: When the agent started the message, as `invokeStartedEvent` says. Messages are listed in the order they were received.
+          description: When the agent started the message. Messages are listed in the order they were received.
         firstOutputAt:
           type: string
           format: date-time
@@ -1528,8 +1324,7 @@ components:
         A data block has started, after the blocks started before it.
         `data` and `fallbackContent` are where it starts: an empty object
         and an empty array if left out. They're built up by
-        `dataBlockDeltaEvent` and `dataBlockSnapshotEvent` events until it
-        ends.
+        `dataBlockDeltaEvent` events until it ends.
     DataBlockEventV20261201:
       type: object
       properties:
@@ -1564,15 +1359,13 @@ components:
 
         A stream follows one invocation of the agent with the end user's
         message. It opens with `invokeStartedEvent`, then the events that
-        build the assistant message and show the agent's activity, and ends
-        with exactly one of `invokeSucceededEvent` or `invokeFailedEvent`.
-        `metadataEvent` events can come just before `invokeSucceededEvent`,
-        such as the new conversation when starting one.
+        build the assistant message, and ends with exactly one of
+        `invokeSucceededEvent` or `invokeFailedEvent`.
 
         The assistant message's blocks are built in the order they start. A
         block is either sent whole, in a `textBlockEvent` or
-        `dataBlockEvent`, or streamed: started, changed by deltas (and, for a
-        data block, snapshots), then ended. Several can be open at once, told
+        `dataBlockEvent`, or streamed: started, changed by deltas, then
+        ended. Several can be open at once, told
         apart by `blockId`.
 
         Clients should ignore events with an `event` they don't recognise, so
@@ -1597,12 +1390,8 @@ components:
         - $ref: '#/components/schemas/TextBlockEvent'
         - $ref: '#/components/schemas/DataBlockStartedEventV20261201'
         - $ref: '#/components/schemas/DataBlockDeltaEvent'
-        - $ref: '#/components/schemas/DataBlockSnapshotEvent'
         - $ref: '#/components/schemas/DataBlockEndedEvent'
         - $ref: '#/components/schemas/DataBlockEventV20261201'
-        - $ref: '#/components/schemas/ActivitySnapshotEvent'
-        - $ref: '#/components/schemas/ActivityDeltaEvent'
-        - $ref: '#/components/schemas/MetadataEvent'
   responses:
     Unauthorized:
       summary: Unauthorized

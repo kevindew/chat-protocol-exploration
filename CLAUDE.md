@@ -73,8 +73,7 @@ precedent before inventing something new.
   each gap in the README's tooling notes.
 - The stream builds the assistant message a block at a time: each block
   is sent whole, or started, changed by deltas (JSON Patch for a data
-  block's `data`) and ended. Activities and metadata in the stream aren't
-  part of the message, and the stream doesn't repeat the user message.
+  block's `data`) and ended. The stream doesn't repeat the user message.
 
 ### Versions
 

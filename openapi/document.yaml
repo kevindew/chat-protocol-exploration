@@ -92,11 +92,9 @@ paths:
         The conversation starts with the end user's first message, and the
         response streams the assistant's message as Server-Sent Events.
 
-        The conversation is only kept if the invocation succeeds. Its id
-        comes at the end of the stream, in a `metadataEvent` with
-        `conversation` metadata just before `invokeSucceededEvent`, once it's
-        stored. If
-        the invocation fails, nothing is stored and the stream has no id.
+        The conversation is only kept if the invocation succeeds. If the
+        invocation fails, nothing is stored. How the stream gives the client
+        the new conversation's id isn't decided yet.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
       requestBody:

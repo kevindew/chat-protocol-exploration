@@ -101,12 +101,8 @@ export const StreamEventV20261201 = named(
       events.TextBlockEvent,
       DataBlockStartedEventV20261201,
       events.DataBlockDeltaEvent,
-      events.DataBlockSnapshotEvent,
       events.DataBlockEndedEvent,
       DataBlockEventV20261201,
-      events.ActivitySnapshotEvent,
-      events.ActivityDeltaEvent,
-      events.MetadataEvent,
     ])
     .meta(events.streamEventMeta),
 );

@@ -60,7 +60,7 @@ export const AssistantMessage = z
     messageType: z.literal('assistant'),
     receivedAt: z.iso.datetime().meta({
       description:
-        'When the agent started the message, as `invokeStartedEvent` says. Messages are listed in the order they were received.',
+        'When the agent started the message. Messages are listed in the order they were received.',
     }),
     firstOutputAt: z.iso.datetime().meta({
       description: 'When the first of the message was sent to the client.',
