@@ -233,9 +233,9 @@ paths:
               $ref: '#/components/headers/VaryAccept'
           content:
             application/vnd.chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/MessagesPage'
+              $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/MessagesPage'
+              $ref: '#/components/mediaTypes/MessagesPageV20261201'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -290,9 +290,9 @@ paths:
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/InvokeStream'
+              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStream'
+              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -459,10 +459,10 @@ components:
         type: string
         const: Accept
   mediaTypes:
-    MessagesPage:
+    MessagesPageV20261201:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
-    InvokeStream:
+    InvokeStreamV20261201:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20261201'
   schemas:
@@ -754,41 +754,6 @@ components:
         - createdAt
       additionalProperties: false
       description: The end user's reaction to an assistant message.
-    UserMessage:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: message
-        messageType:
-          type: string
-          const: user
-        receivedAt:
-          type: string
-          format: date-time
-          description: When the message reached the API. Messages are listed in the order they were received.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation it started succeeded.
-        blocks:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextBlock'
-          description: What the end user typed, as one text block with plain text.
-      required:
-        - id
-        - type
-        - messageType
-        - receivedAt
-        - createdAt
-        - blocks
-      additionalProperties: false
-      description: A message from the end user.
     JsonPatchOperation:
       type: object
       properties:
@@ -1175,6 +1140,42 @@ components:
           textBlock: '#/components/schemas/TextBlock'
           dataBlock: '#/components/schemas/DataBlocksV20261201'
           fallbackBlock: '#/components/schemas/FallbackBlock'
+    UserMessageV20261201:
+      title: UserMessage
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: user
+        receivedAt:
+          type: string
+          format: date-time
+          description: When the message reached the API. Messages are listed in the order they were received.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was stored, once the invocation it started succeeded.
+        blocks:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextBlock'
+          description: What the end user typed, as one text block with plain text.
+      required:
+        - id
+        - type
+        - messageType
+        - receivedAt
+        - createdAt
+        - blocks
+      additionalProperties: false
+      description: A message from the end user.
     AssistantMessageV20261201:
       title: AssistantMessage
       type: object
@@ -1237,13 +1238,13 @@ components:
     MessagesV20261201:
       title: Messages
       oneOf:
-        - $ref: '#/components/schemas/UserMessage'
+        - $ref: '#/components/schemas/UserMessageV20261201'
         - $ref: '#/components/schemas/AssistantMessageV20261201'
       description: A message in a conversation, from the end user or the assistant.
       discriminator:
         propertyName: messageType
         mapping:
-          user: '#/components/schemas/UserMessage'
+          user: '#/components/schemas/UserMessageV20261201'
           assistant: '#/components/schemas/AssistantMessageV20261201'
     MessagesPageV20261201:
       title: MessagesPage

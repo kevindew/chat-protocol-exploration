@@ -229,9 +229,9 @@ paths:
               $ref: '#/components/headers/VaryAccept'
           content:
             application/vnd.chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/MessagesPage'
+              $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/MessagesPage'
+              $ref: '#/components/mediaTypes/MessagesPageV20261201'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -286,9 +286,9 @@ paths:
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/InvokeStream'
+              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStream'
+              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -455,10 +455,10 @@ components:
         type: string
         const: Accept
   mediaTypes:
-    MessagesPage:
+    MessagesPageV20261201:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
-    InvokeStream:
+    InvokeStreamV20261201:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20261201'
   responses:

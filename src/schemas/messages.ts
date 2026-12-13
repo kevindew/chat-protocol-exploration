@@ -3,7 +3,7 @@
 // hold depend on the API version, so those are bases here, which each
 // version extends or narrows: see v20261201/schemas.ts.
 import { z } from 'zod';
-import { named, md } from './registry.ts';
+import { md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Block, TextBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
@@ -19,30 +19,29 @@ export const CreateMessage = z.discriminatedUnion('type', [
   ResponseInput,
 ]);
 
-// Could be extended with the assistant's reactions to the message, such as
-// an emoji.
-export const UserMessage = named(
-  'UserMessage',
-  z
-    .strictObject({
-      id: z.uuid(),
-      type: z.literal('message'),
-      messageType: z.literal('user'),
-      receivedAt: z.iso.datetime().meta({
-        description:
-          'When the message reached the API. Messages are listed in the order they were received.',
-      }),
-      createdAt: z.iso.datetime().meta({
-        description:
-          'When the message was stored, once the invocation it started succeeded.',
-      }),
-      blocks: z.array(TextBlock).min(1).meta({
-        description:
-          'What the end user typed, as one text block with plain text.',
-      }),
-    })
-    .meta({ description: 'A message from the end user.' }),
-);
+/**
+ * A user message in any version. Each version extends it with the blocks
+ * it has, so it isn't named in the document.
+ *
+ * Could be extended with the assistant's reactions to the message, such as
+ * an emoji.
+ */
+export const UserMessage = z
+  .strictObject({
+    id: z.uuid(),
+    type: z.literal('message'),
+    messageType: z.literal('user'),
+    receivedAt: z.iso.datetime().meta({
+      description:
+        'When the message reached the API. Messages are listed in the order they were received.',
+    }),
+    createdAt: z.iso.datetime().meta({
+      description:
+        'When the message was stored, once the invocation it started succeeded.',
+    }),
+    blocks: z.array(TextBlock).min(1),
+  })
+  .meta({ description: 'A message from the end user.' });
 
 /**
  * An assistant message in any version. Each version extends it with the

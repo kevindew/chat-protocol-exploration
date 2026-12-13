@@ -54,6 +54,16 @@ export const BlocksV20261201 = named(
     }),
 );
 
+export const UserMessageV20261201 = named(
+  'UserMessageV20261201',
+  UserMessage.extend({
+    blocks: z.array(TextBlock).min(1).meta({
+      description:
+        'What the end user typed, as one text block with plain text.',
+    }),
+  }).meta({ description: UserMessage.description }),
+);
+
 export const AssistantMessageV20261201 = named(
   'AssistantMessageV20261201',
   AssistantMessage.extend({
@@ -66,7 +76,10 @@ export const AssistantMessageV20261201 = named(
 export const MessagesV20261201 = named(
   'MessagesV20261201',
   z
-    .discriminatedUnion('messageType', [UserMessage, AssistantMessageV20261201])
+    .discriminatedUnion('messageType', [
+      UserMessageV20261201,
+      AssistantMessageV20261201,
+    ])
     .meta({
       description:
         'A message in a conversation, from the end user or the assistant.',
