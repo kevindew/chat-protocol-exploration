@@ -1,0 +1,133 @@
+---
+// A sequence diagram, drawn as SVG from a list of messages between
+// participants. The same steps are listed for screen readers.
+type Participant = {
+  name: string;
+  /** Where its line is, across a drawing 640 wide. */
+  x: number;
+};
+
+type Step = {
+  from: string;
+  to: string;
+  /** A request or response, such as `POST /path`, set in monospace. */
+  label: string;
+  /** A few words on what it carries, under the arrow. */
+  detail?: string;
+  /** Responses are dashed. */
+  response?: boolean;
+};
+
+type Props = {
+  title: string;
+  participants: Participant[];
+  steps: Step[];
+};
+
+const { title, participants, steps } = Astro.props;
+
+const WIDTH = 640;
+const TOP = 56;
+const ROW = 58;
+const height = TOP + steps.length * ROW + 16;
+const xOf = (name: string) => {
+  const participant = participants.find((p) => p.name === name);
+  if (!participant) throw new Error(`No participant ${name}`);
+  return participant.x;
+};
+const id = title.toLowerCase().replace(/[^a-z]+/g, '-');
+---
+
+<figure class="sequence">
+  <figcaption class="panel-heading">{title}</figcaption>
+  <svg
+    viewBox={`0 0 ${WIDTH} ${height}`}
+    role="img"
+    aria-labelledby={`${id}-title`}
+  >
+    <title id={`${id}-title`}>{title}</title>
+    <defs>
+      <marker
+        id={`${id}-arrow`}
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="8"
+        markerHeight="8"
+        orient="auto-start-reverse"
+      >
+        <path d="M0,0 L10,5 L0,10 z" class="sequence__head"></path>
+      </marker>
+    </defs>
+    {participants.map((p) => (
+      <g>
+        <line
+          class="sequence__lifeline"
+          x1={p.x}
+          x2={p.x}
+          y1={34}
+          y2={height - 8}
+        />
+        <rect
+          class="sequence__participant"
+          x={p.x - 44}
+          y={4}
+          width={88}
+          height={30}
+        />
+        <text class="sequence__name" x={p.x} y={24}>
+          {p.name}
+        </text>
+      </g>
+    ))}
+    {steps.map((step, i) => {
+      const y = TOP + i * ROW + 30;
+      const from = xOf(step.from);
+      const to = xOf(step.to);
+      const rightwards = to > from;
+      const textX = rightwards ? from + 10 : from - 10;
+      const anchor = rightwards ? 'start' : 'end';
+      return (
+        <g>
+          <text
+            class="sequence__label"
+            x={textX}
+            y={y - 8}
+            text-anchor={anchor}
+          >
+            {step.label}
+          </text>
+          <line
+            class:list={[
+              'sequence__arrow',
+              { 'sequence__arrow--response': step.response },
+            ]}
+            x1={from}
+            x2={rightwards ? to - 2 : to + 2}
+            y1={y}
+            y2={y}
+            marker-end={`url(#${id}-arrow)`}
+          />
+          {step.detail && (
+            <text
+              class="sequence__detail"
+              x={textX}
+              y={y + 18}
+              text-anchor={anchor}
+            >
+              {step.detail}
+            </text>
+          )}
+        </g>
+      );
+    })}
+  </svg>
+  <ol class="visually-hidden">
+    {steps.map((step) => (
+      <li>
+        {step.from} to {step.to}: {step.label}
+        {step.detail && `, ${step.detail}`}
+      </li>
+    ))}
+  </ol>
+</figure>

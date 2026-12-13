@@ -1,44 +1,115 @@
 ---
+import SequenceDiagram from '../components/SequenceDiagram.astro';
 import Page from '../layouts/Page.astro';
-import { concepts } from '../site/concepts.ts';
-import { operations, versions } from '../site/spec-data.ts';
+import {
+  JSON_MEDIA_TYPE,
+  STREAM_MEDIA_TYPE,
+  withVersion,
+} from '../lib/media-types.ts';
+import { operations, theDefaultVersion, versions } from '../site/spec-data.ts';
 
 const STATUS_TAGS = {
   current: 'tag--green',
   speculative: 'tag--purple',
   deprecated: 'tag--orange',
 };
+
+const keyIdeas = [
+  {
+    title: 'Inspired by AG-UI',
+    text: 'The events are shaped like AG-UI’s, but tailored to what the product needs, with fewer rough edges and less data.',
+  },
+  {
+    title: 'The server keeps the state',
+    text: 'The client gets the least, simplest data it can, because the complicated parts stay on the server. Reloading a conversation is as important as streaming one.',
+  },
+  {
+    title: 'Messages made of blocks',
+    text: 'A message is a list of simple blocks, so it can hold components as well as text.',
+  },
+  {
+    title: 'Every component documented',
+    text: 'There’s a clear list of the components a client can get, and the data each one has.',
+  },
+  {
+    title: 'Versions',
+    text: 'The API can change while apps that end users haven’t updated keep using an older version.',
+  },
+];
+
+const scope = [
+  {
+    title: 'Not here yet, but should be',
+    items: [
+      'Metadata events, for the server to send the client extra information about a message.',
+      'Activity events or components, to show what the agent is doing.',
+      'Interrupts, so the agent can pause for the end user to confirm a tool call.',
+    ],
+  },
+  {
+    title: 'Could be added later',
+    items: [
+      'Interacting with components in an assistant message.',
+      'State on conversations and messages that changes after they’re sent.',
+      'Reactions to user messages, as well as to assistant messages.',
+    ],
+  },
+  {
+    title: 'Won’t be added',
+    items: [
+      'Assistant messages the end user didn’t ask for.',
+      'Steering the agent by sending a message while it’s working.',
+      'Working without the server keeping state.',
+    ],
+  },
+];
+
+const conversations = '/agentic-chat/conversations';
+const participants = [
+  { name: 'Client', x: 50 },
+  { name: 'API', x: 450 },
+  { name: 'Agent', x: 590 },
+];
 ---
 
 <Page title="Agentic Chat API" section="overview">
   <h1>Agentic Chat API</h1>
   <p class="lede">
-    A design for the API that lets an app hold conversations between its users
-    and the chat agent. It does the same job as today’s Chat API, without the
-    AG-UI protocol.
+    This microsite explores a proposal for the API protocol behind the agentic
+    version of GOV.UK.
   </p>
-
+  <p class="measure">
+    It considers a replacement for AG-UI. AG-UI is stateless, and that has made
+    it awkward to use for our service, which keeps state. This is a protocol of
+    our own, which borrows heavily from AG-UI.
+  </p>
   <p class="measure">
     An app calls the API on behalf of the person using it, the end user. The end
     user starts a conversation, sends messages and watches the assistant’s
-    messages stream back. They can return to a conversation later, and say
+    messages stream back. They can come back to a conversation later, and say
     whether a message was useful.
-  </p>
-
-  <p class="measure">
-    The design started from AG-UI.{' '}
-    <a href="/concepts/from-ag-ui/">From AG-UI to this API</a> explains what it
-    kept and what it changed.
   </p>
 
   <h2>Key ideas</h2>
   <div class="card-grid">
-    {concepts.map((concept) => (
+    {keyIdeas.map((idea) => (
       <div class="card">
-        <h3>
-          <a href={concept.href}>{concept.title}</a>
-        </h3>
-        <p>{concept.text}</p>
+        <h3>{idea.title}</h3>
+        <p>{idea.text}</p>
+      </div>
+    ))}
+  </div>
+
+  <h2>What’s in scope</h2>
+  <div class="card-grid">
+    {scope.map((group) => (
+      <div class="card">
+        <h3>{group.title}</h3>
+        <ul>
+          {group.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
       </div>
     ))}
   </div>
@@ -74,11 +145,130 @@ const STATUS_TAGS = {
     </tbody>
   </table>
 
-  <h2>Versions</h2>
+  <h2>How a conversation works</h2>
+  <div class="columns">
+    <SequenceDiagram
+      title="Starting a conversation"
+      participants={participants}
+      steps={[
+        { from: 'Client', to: 'API', label: `POST ${conversations}` },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '201 Created',
+          detail: 'The new, empty conversation, and its path',
+          response: true,
+        },
+        {
+          from: 'Client',
+          to: 'API',
+          label: `POST ${conversations}/{id}/messages`,
+          detail: 'What the end user typed',
+        },
+        { from: 'API', to: 'Agent', label: 'invoke' },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '200 OK, invokeStartedEvent',
+          detail: 'The stream starts',
+          response: true,
+        },
+        {
+          from: 'Agent',
+          to: 'API',
+          label: 'output',
+          response: true,
+        },
+        {
+          from: 'API',
+          to: 'Client',
+          label: 'textBlock… and dataBlock… events',
+          detail: 'The assistant’s message, a block at a time',
+          response: true,
+        },
+        {
+          from: 'API',
+          to: 'Client',
+          label: 'invokeSucceededEvent',
+          detail: 'Both messages are stored',
+          response: true,
+        },
+      ]}
+    />
+    <SequenceDiagram
+      title="Reloading a conversation"
+      participants={participants}
+      steps={[
+        { from: 'Client', to: 'API', label: `GET ${conversations}/latest` },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '303 See Other',
+          detail: 'The conversation with the latest message',
+          response: true,
+        },
+        { from: 'Client', to: 'API', label: `GET ${conversations}/{id}` },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '200 OK',
+          detail: 'The conversation, with its messagesUrl',
+          response: true,
+        },
+        {
+          from: 'Client',
+          to: 'API',
+          label: `GET ${conversations}/{id}/messages`,
+        },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '200 OK',
+          detail: 'The latest 100 messages, and earlierMessagesUrl',
+          response: true,
+        },
+        {
+          from: 'Client',
+          to: 'API',
+          label: 'GET earlierMessagesUrl',
+          detail: 'As the end user scrolls up',
+        },
+        {
+          from: 'API',
+          to: 'Client',
+          label: '200 OK',
+          detail: 'The 100 messages before them',
+          response: true,
+        },
+      ]}
+    />
+  </div>
+  <p class="measure secondary">
+    Reloading doesn’t invoke the agent. The API has every message, so the client
+    only reads them back.
+  </p>
+
+  <h2 id="versions">Versions</h2>
   <p class="measure">
     The API is versioned by date, in the media type. A client asks for the
     version it was built for, and keeps getting that version for as long as it’s
     supported.
+  </p>
+  <p class="measure">
+    A client asks for a version in the <code>Accept</code> header, and says
+    which version a request body is in with <code>Content-Type</code>:
+  </p>
+  <pre><code
+    set:text={[
+      `Accept: ${withVersion(STREAM_MEDIA_TYPE, theDefaultVersion)}`,
+      `Content-Type: ${withVersion(JSON_MEDIA_TYPE, theDefaultVersion)}`,
+    ].join('\n')}
+  /></pre>
+  <p class="measure">
+    Without a version, as with plain <code>application/json</code>, the API uses
+    the default version, <code>{theDefaultVersion}</code>. A version the API
+    doesn’t support returns <code>406 Not Acceptable</code>, or{' '}
+    <code>415 Unsupported Media Type</code> for a request body.
   </p>
   <table class="table">
     <thead>
@@ -111,6 +301,10 @@ const STATUS_TAGS = {
 
   <h2>Explore the API</h2>
   <ul class="measure">
+    <li>
+      <a href="/components/">Components</a>: each kind of data block in a
+      conversation, with the requests and streams that build it.
+    </li>
     <li>
       <a href="/reference/">API reference</a>: each request a version accepts,
       its headers, and what it returns, field by field.

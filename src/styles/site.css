@@ -764,6 +764,50 @@ main {
   opacity: 0.5;
 }
 
+/* Sequence diagrams, drawn by SequenceDiagram.astro. */
+
+.sequence {
+  margin: 0 0 30px;
+}
+.sequence svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sequence__participant {
+  fill: var(--blue);
+}
+.sequence__name {
+  fill: var(--white);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.sequence__lifeline {
+  stroke: var(--border);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.sequence__arrow {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.sequence__arrow--response {
+  stroke-dasharray: 6 4;
+}
+.sequence__head {
+  fill: var(--text);
+}
+.sequence__label {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  fill: var(--text);
+}
+.sequence__detail {
+  font-size: 14px;
+  fill: var(--secondary-text);
+}
+
 [hidden] {
   display: none !important;
 }

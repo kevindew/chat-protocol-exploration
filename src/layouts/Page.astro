@@ -4,8 +4,7 @@ import '../styles/site.css';
 type Props = {
   title: string;
   /** The section of the site the page is in, for the navigation. */
-  section?:
-    'overview' | 'concepts' | 'components' | 'reference' | 'philosophies';
+  section?: 'overview' | 'components' | 'reference' | 'philosophies';
   wide?: boolean;
   /** The pages above this one, from the home page down. */
   breadcrumbs?: { text: string; href: string }[];
@@ -15,7 +14,6 @@ const { title, section, wide = false, breadcrumbs = [] } = Astro.props;
 
 const navigation = [
   { key: 'overview', href: '/', text: 'Overview' },
-  { key: 'concepts', href: '/concepts/', text: 'Concepts' },
   { key: 'components', href: '/components/', text: 'Components' },
   { key: 'reference', href: '/reference/', text: 'API reference' },
   { key: 'scalar', href: '/scalar/', text: 'Scalar API docs' },

@@ -12,8 +12,9 @@ Agentic Chat API, with its paths under `/agentic-chat`. It holds:
   source of truth for everything else here. It's built from the schemas,
   defined with Zod in `src/schemas`, and the rest of the document, written
   in `openapi/document.yaml`
-- a site, built with Astro, for presenting the API to colleagues: concepts,
-  an API reference generated from the document for each version, Scalar's
+- a site, built with Astro, for presenting the API to colleagues: a home
+  page with the key ideas and scope, a demo of each component, an API
+  reference generated from the document for each version, Scalar's
   rendering of the document, and the philosophies behind the design
 - `NOTES.md`: changes decided but not made yet, open questions, and what
   was taken out to make the API quicker to change. Read it before changing
@@ -103,13 +104,14 @@ because clients live in an app that end users don't always update.
 ## The site
 
 - Generate what the site shows about the API from the document (endpoints,
-  objects, versions) so it can't drift from it. The concept pages are
-  prose, and link to the API reference for fields. The API reference
+  objects, versions) so it can't drift from it. The home page's prose
+  links to the API reference for fields. The API reference
   (`src/site/reference.ts`) lets a reader drill into each body's objects
   with `details` elements, rather than listing objects separately.
 - The look borrows from GOV.UK: Helvetica Neue and the GOV.UK colour
-  palette. Don't name GOV.UK on the site or use its crown, logo or
-  typeface (GDS Transport), as this isn't a GOV.UK service.
+  palette. The site can say the API is for GOV.UK, but don't brand it as
+  GOV.UK: no crown, logo or typeface (GDS Transport), as this isn't a
+  GOV.UK service.
 - Write content in plain English, in the style of the GOV.UK content
   guidelines: short sentences, active voice, and no jargon a reader would
   have to look up.

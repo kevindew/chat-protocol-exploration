@@ -12,8 +12,8 @@ to make the API quicker to change. Update this as the work happens.
 - `openapi/chat-api.yaml`, the API reference, the overview's list of
   requests and the Scalar API docs are all generated from those, so they
   follow on their own.
-- The concept pages in `src/pages/concepts` are prose. Check them when a
-  change renames something they mention.
+- The home page (`src/pages/index.astro`) and the components page are
+  partly prose. Check them when a change renames something they mention.
 - `src/pages/philosophies.astro` records the principles the design follows.
   Check a change against them, and add to them when one is agreed.
 - `pnpm check` checks it all.
@@ -166,5 +166,8 @@ API as it is by then.
 - **The site's examples**: the stream replay, the conversation previews and
   the renderer behind them (`src/site/render.ts`), and the examples on the
   concept pages.
+- **The concept pages**, `src/pages/concepts`: prose on conversations,
+  blocks, streaming, versions, messages from the end user, and how the
+  design got here from AG-UI. The home page took their place.
 - **Hand-written types**, `src/lib/api-types.ts`, inferred from the schemas.
   Code that needs a type can use `z.infer` on a schema instead.
