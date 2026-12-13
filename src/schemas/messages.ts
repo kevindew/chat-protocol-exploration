@@ -7,8 +7,8 @@ import { Feedback } from './feedback.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
-export const TextMessageInput = named(
-  'TextMessageInput',
+export const CreateTextMessage = named(
+  'CreateTextMessage',
   z
     .strictObject({
       content: z
@@ -19,8 +19,8 @@ export const TextMessageInput = named(
     .meta({ description: 'Text the end user typed.' }),
 );
 
-export const ResponseMessageInput = named(
-  'ResponseMessageInput',
+export const CreateResponseMessage = named(
+  'CreateResponseMessage',
   z.strictObject({ response: ComponentResponse }).meta({
     description: md`
       The end user's response to a component, such as the option they
@@ -30,9 +30,9 @@ export const ResponseMessageInput = named(
   }),
 );
 
-export const MessageInput = named(
-  'MessageInput',
-  z.union([TextMessageInput, ResponseMessageInput]).meta({
+export const CreateMessage = named(
+  'CreateMessage',
+  z.union([CreateTextMessage, CreateResponseMessage]).meta({
     description: md`
       A message from the end user: either text they typed, or a response to
       a component. A message is one or the other, never both.

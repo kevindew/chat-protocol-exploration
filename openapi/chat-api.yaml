@@ -284,7 +284,7 @@ paths:
         content:
           application/vnd.chat+json; version=2026-12-01:
             schema:
-              $ref: '#/components/schemas/MessageInput'
+              $ref: '#/components/schemas/CreateMessage'
             examples:
               followUp:
                 summary: A text message
@@ -364,7 +364,7 @@ paths:
         content:
           application/vnd.chat+json:
             schema:
-              $ref: '#/components/schemas/NewFeedback'
+              $ref: '#/components/schemas/CreateFeedback'
             examples:
               positive:
                 summary: Useful
@@ -516,7 +516,7 @@ components:
       enum:
         - positive
         - negative
-    NewFeedback:
+    CreateFeedback:
       type: object
       properties:
         reaction:
@@ -1965,7 +1965,7 @@ components:
           singleSelect: '#/components/schemas/RecordedSingleSelectResponse'
           multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
           confirmation: '#/components/schemas/RecordedConfirmationResponse'
-    TextMessageInput:
+    CreateTextMessage:
       type: object
       properties:
         content:
@@ -1978,7 +1978,7 @@ components:
         - content
       additionalProperties: false
       description: Text the end user typed.
-    ResponseMessageInput:
+    CreateResponseMessage:
       type: object
       properties:
         response:
@@ -1990,13 +1990,13 @@ components:
         The end user's response to a component, such as the option they
         chose. The agent sees it as the end user's next turn. The stored
         user message has the response alone.
-    MessageInput:
+    CreateMessage:
       description: |-
         A message from the end user: either text they typed, or a response to
         a component. A message is one or the other, never both.
       oneOf:
-        - $ref: '#/components/schemas/TextMessageInput'
-        - $ref: '#/components/schemas/ResponseMessageInput'
+        - $ref: '#/components/schemas/CreateTextMessage'
+        - $ref: '#/components/schemas/CreateResponseMessage'
     UserMessage:
       type: object
       properties:
@@ -2149,7 +2149,7 @@ components:
       type: object
       properties:
         message:
-          $ref: '#/components/schemas/TextMessageInput'
+          $ref: '#/components/schemas/CreateTextMessage'
       additionalProperties: false
       description: The conversation to start.
     Conversation:

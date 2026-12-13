@@ -4,8 +4,8 @@ import { named } from './registry.ts';
 
 export const Reaction = named('Reaction', z.enum(['positive', 'negative']));
 
-export const NewFeedback = named(
-  'NewFeedback',
+export const CreateFeedback = named(
+  'CreateFeedback',
   z.strictObject({ reaction: Reaction }),
 );
 

@@ -280,7 +280,7 @@ paths:
         content:
           application/vnd.chat+json; version=2026-12-01:
             schema:
-              $ref: '#/components/schemas/MessageInput'
+              $ref: '#/components/schemas/CreateMessage'
             examples:
               followUp:
                 summary: A text message
@@ -360,7 +360,7 @@ paths:
         content:
           application/vnd.chat+json:
             schema:
-              $ref: '#/components/schemas/NewFeedback'
+              $ref: '#/components/schemas/CreateFeedback'
             examples:
               positive:
                 summary: Useful
