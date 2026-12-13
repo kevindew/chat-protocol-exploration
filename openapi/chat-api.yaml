@@ -511,16 +511,53 @@ components:
         - content
       additionalProperties: false
       description: Text, in a user or assistant message.
+    DataBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: dataBlock
+        dataBlockType:
+          type: string
+          description: |-
+            The kind of data block, such as `weather`. Will be the
+            discriminator between the kinds of data block.
+        data:
+          description: The block's data. Will be constrained by the kind's schema.
+        fallbackContent:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+          description: |-
+            The block as text, for a client that can't show this kind of data
+            block.
+      required:
+        - id
+        - type
+        - dataBlockType
+        - data
+        - fallbackContent
+      additionalProperties: false
+      description: |-
+        Structured data that a client renders as a component, such as a
+        weather forecast, in an assistant message.
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
+        - $ref: '#/components/schemas/DataBlock'
       description: |-
-        A part of a message, of a `type`. Text is the only kind of block for
-        now.
+        A part of a message, of a `type`: text, or structured data that a
+        client renders as a component.
       discriminator:
         propertyName: type
         mapping:
           textBlock: '#/components/schemas/TextBlock'
+          dataBlock: '#/components/schemas/DataBlock'
     TextInput:
       type: object
       properties:

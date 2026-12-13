@@ -31,20 +31,25 @@ discriminator of the `Block` union:
 
 - **Text** (`textBlock`): `content` is an array of `TextContent`. Allowed
   in user and assistant messages.
+- **Data** (`dataBlock`): structured data a client renders as a component,
+  with a `dataBlockType`, `data` that can be anything for now, and
+  `fallbackContent`, the block as an array of `TextContent`. Allowed in
+  assistant messages. Each kind is expected to get its own schema,
+  discriminated by `dataBlockType`, with its `data` validated.
 
 User and assistant messages carry `blocks` in place of `components`.
 Neither holds responses any more: the user message's `response` and the
 assistant message's `responses` are gone, with the legacy response
-schemas. Assistant messages only have text blocks for now.
+schemas. User messages only have text blocks.
 
 Still to do, each as a block with a `type` of its own:
 
 - **Fallback**: stands in for a block a client's version doesn't have,
   naming the block it replaces, with its text as an array of
   `TextContent`.
-- **Data blocks**: each structured component becomes a block, with its
-  data as now and its text version as a `fallbackTextContent` array of
-  `TextContent`.
+- **Kinds of data block**: each structured component becomes a kind of
+  data block, with its data as now and its text version as
+  `fallbackContent`.
 - **Events**: the stream still builds components. Its events become events
   for blocks, and `componentId` becomes `blockId`. Not yet decided: their
   names, and the names of the fields inside them, such as the started
@@ -71,7 +76,7 @@ Still to do, each as a block with a `type` of its own:
 - **Blocks a client's version doesn't have.** Either the API rewrites them
   as fallback blocks, which means each version's schemas list exactly the
   blocks it has, or it sends them unchanged and clients show the
-  `fallbackTextContent` of any block `type` they don't know.
+  `fallbackContent` of any `dataBlockType` they don't know.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
