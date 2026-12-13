@@ -417,6 +417,9 @@ components:
       in: path
       name: conversationId
       required: true
+      description: |
+        The conversation's `id`. It must belong to the end user in
+        `end-user-id`, or the API returns `404`.
       schema:
         type: string
         format: uuid
@@ -425,6 +428,7 @@ components:
       in: path
       name: messageId
       required: true
+      description: The `id` of an assistant message in the conversation.
       schema:
         type: string
         format: uuid
