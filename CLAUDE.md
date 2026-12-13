@@ -36,10 +36,11 @@ precedent before inventing something new.
 - The **end user** is the person using the app, identified by the
   `end-user-id` header. The **client** is the app calling the API on their
   behalf, identified by its access token.
-- Messages are made of **components**: `textComponent`,
-  `structuredComponent` (with a `component` name, `data` and a `fallback`)
-  and `unsupportedComponent`. Components never change once sent; responses
-  to them are recorded in the assistant message's `responses`.
+- Messages are made of **blocks**, each with a server-given `id` and a
+  `type` of its own: `textBlock` is the only one so far. Blocks never change
+  once sent. The stream still carries **components** (`textComponent`,
+  `structuredComponent` with a `component` name, `data` and a `fallback`,
+  and `unsupportedComponent`) until they're migrated to blocks.
 - A user message **invokes** the agent, and the stream follows that
   invocation (`invokeStarted`, `invokeSucceeded`, `invokeFailed`), as
   AgentCore names it. Don't call assistant messages replies.

@@ -25,51 +25,31 @@ to make the API quicker to change. Update this as the work happens.
 
 ### Components become blocks
 
-The base of every block:
+Started. Blocks are in `src/schemas/blocks.ts`. Every block extends an
+unnamed base with a server-given `id`, and has a `type` of its own, the
+discriminator of the `Block` union:
 
-```text
-type="block"
-blockType=string
-id=uuid
-data=anything
-```
+- **Text** (`textBlock`): `content` is an array of `TextContent`. Allowed
+  in user and assistant messages.
 
-`blockType` is the discriminator for the kinds of block:
+User and assistant messages carry `blocks` in place of `components`, and
+the assistant message no longer has `responses`. Assistant messages only
+have text blocks for now.
 
-- **Text**: `blockType` is `text`, and `data` is an array of `TextContent`.
-- **Fallback**: `blockType` is `fallback`, with an extra field,
-  `unsupportedBlockType`, naming the block it stands in for. `data` is an
-  array of `TextContent`.
-- **Data blocks**: each structured component becomes a block whose
-  `blockType` is its name (`sources`, `singleSelect` and so on), with `data`
-  as now. Its text version moves from `fallback` to a
-  `fallbackTextContent` field, an array of `TextContent`.
+Still to do, each as a block with a `type` of its own:
 
-`TextContent` is already done: `{ type: "textContent", content, format }`,
-with `format` either `markdown` or `plain`.
-
-The rest of the change:
-
-- Messages' `components` become `blocks`, on user and assistant messages.
-- Stream events become `textBlock<state>`, `dataBlock<state>` and
-  `fallbackBlock<state>`, with the states each kind has now. Text and
-  fallback blocks have `Started`, `Delta`, `Ended`, and the whole block
-  sent at once (`textBlock`, `fallbackBlock`). Data blocks have `Started`,
-  `Delta`, `Snapshot`, `Ended` and `dataBlock`. `componentId` in their data
-  becomes `blockId`.
-- A response's `componentId` becomes `blockId`. Nothing else about
-  responses changes until their shape is decided (see below).
-- The schemas' names follow: `ComponentId` becomes `BlockId`,
-  `TextComponent` becomes `TextBlock`, `UnsupportedComponent` becomes
-  `FallbackBlock`, `StructuredComponent` becomes `DataBlock`, each
-  `…Component` becomes `…Block`, and `Fallback` becomes
-  `FallbackTextContent`.
-- The concept page on components, and the terminology in `CLAUDE.md`, talk
-  about blocks.
-
-Still to decide for the events: what the fields inside them are called,
-such as the started event's `component` (perhaps `blockType`) and a data
-block delta's text for its fallback (now `fallback`).
+- **Fallback**: stands in for a block a client's version doesn't have,
+  naming the block it replaces, with its text as an array of
+  `TextContent`.
+- **Data blocks**: each structured component becomes a block, with its
+  data as now and its text version as a `fallbackTextContent` array of
+  `TextContent`.
+- **Events**: the stream still builds components. Its events become events
+  for blocks, and `componentId` becomes `blockId`. Not yet decided: their
+  names, and the names of the fields inside them, such as the started
+  event's `component` and a data block delta's `fallback`.
+- The legacy components, and the concept page's section on them, go once
+  nothing uses them.
 
 ## Open questions
 
@@ -90,7 +70,7 @@ block delta's text for its fallback (now `fallback`).
 - **Blocks a client's version doesn't have.** Either the API rewrites them
   as fallback blocks, which means each version's schemas list exactly the
   blocks it has, or it sends them unchanged and clients show the
-  `fallbackTextContent` of any `blockType` they don't know.
+  `fallbackTextContent` of any block `type` they don't know.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.

@@ -490,6 +490,37 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
+    TextBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: textBlock
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - content
+      additionalProperties: false
+      description: Text, in a user or assistant message.
+    Block:
+      oneOf:
+        - $ref: '#/components/schemas/TextBlock'
+      description: |-
+        A part of a message, of a `type`. Text is the only kind of block for
+        now.
+      discriminator:
+        propertyName: type
+        mapping:
+          textBlock: '#/components/schemas/TextBlock'
     TextInput:
       type: object
       properties:
@@ -1815,22 +1846,6 @@ components:
           table: '#/components/schemas/TableComponent'
           barChart: '#/components/schemas/BarChartComponent'
           mortgageCalculator: '#/components/schemas/MortgageCalculatorComponent'
-    Component:
-      oneOf:
-        - $ref: '#/components/schemas/TextComponent'
-        - $ref: '#/components/schemas/StructuredComponent'
-        - $ref: '#/components/schemas/UnsupportedComponent'
-      description: |-
-        A part of an assistant message: a block of text, or a structured
-        component such as a question with options or a weather forecast. A
-        structured component a client doesn’t have is sent as an
-        `unsupportedComponent`, with the same `id` and `fallback`.
-      discriminator:
-        propertyName: type
-        mapping:
-          textComponent: '#/components/schemas/TextComponent'
-          structuredComponent: '#/components/schemas/StructuredComponent'
-          unsupportedComponent: '#/components/schemas/UnsupportedComponent'
     SingleSelectResponseData:
       type: object
       properties:
@@ -1941,105 +1956,6 @@ components:
           singleSelect: '#/components/schemas/SingleSelectResponse'
           multipleSelect: '#/components/schemas/MultipleSelectResponse'
           confirmation: '#/components/schemas/ConfirmationResponse'
-    RecordedSingleSelectResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-        component:
-          type: string
-          const: singleSelect
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        userMessageId:
-          type: string
-          format: uuid
-          description: The user message that gave the response.
-        createdAt:
-          type: string
-          format: date-time
-        data:
-          $ref: '#/components/schemas/SingleSelectResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - userMessageId
-        - createdAt
-        - data
-      additionalProperties: false
-    RecordedMultipleSelectResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-        component:
-          type: string
-          const: multipleSelect
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        userMessageId:
-          type: string
-          format: uuid
-          description: The user message that gave the response.
-        createdAt:
-          type: string
-          format: date-time
-        data:
-          $ref: '#/components/schemas/MultipleSelectResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - userMessageId
-        - createdAt
-        - data
-      additionalProperties: false
-    RecordedConfirmationResponse:
-      type: object
-      properties:
-        type:
-          type: string
-          const: componentResponse
-        component:
-          type: string
-          const: confirmation
-        componentId:
-          $ref: '#/components/schemas/ComponentId'
-        userMessageId:
-          type: string
-          format: uuid
-          description: The user message that gave the response.
-        createdAt:
-          type: string
-          format: date-time
-        data:
-          $ref: '#/components/schemas/ConfirmationResponseData'
-      required:
-        - type
-        - component
-        - componentId
-        - userMessageId
-        - createdAt
-        - data
-      additionalProperties: false
-    RecordedResponse:
-      oneOf:
-        - $ref: '#/components/schemas/RecordedSingleSelectResponse'
-        - $ref: '#/components/schemas/RecordedMultipleSelectResponse'
-        - $ref: '#/components/schemas/RecordedConfirmationResponse'
-      description: |-
-        A response to one of the message's components, as recorded on the
-        assistant message. It is the user message's `response`, with the
-        user message's id and when it was given.
-      discriminator:
-        propertyName: component
-        mapping:
-          singleSelect: '#/components/schemas/RecordedSingleSelectResponse'
-          multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
-          confirmation: '#/components/schemas/RecordedConfirmationResponse'
     CreateMessage:
       oneOf:
         - $ref: '#/components/schemas/TextInput'
@@ -2072,12 +1988,12 @@ components:
           type: string
           format: date-time
           description: When the message was stored, once the invocation it started succeeded.
-        components:
+        blocks:
           minItems: 1
           type: array
           items:
-            $ref: '#/components/schemas/TextComponent'
-          description: What the end user typed, as one text component with plain text.
+            $ref: '#/components/schemas/TextBlock'
+          description: What the end user typed, as one text block with plain text.
         response:
           description: The response this message gave to a component.
           $ref: '#/components/schemas/ComponentResponse'
@@ -2089,12 +2005,12 @@ components:
         - createdAt
       additionalProperties: false
       description: |-
-        A message from the end user: text they typed, in `components`, or a
+        A message from the end user: text they typed, in `blocks`, or a
         response to a component, in `response`. A message has one or the
         other, never both.
       oneOf:
         - required:
-            - components
+            - blocks
         - required:
             - response
     AssistantMessage:
@@ -2124,22 +2040,12 @@ components:
         updatedAt:
           type: string
           format: date-time
-          description: When the message last changed, such as when a response or feedback was recorded. The same as `createdAt` until then.
-        components:
+          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
+        blocks:
           type: array
           items:
-            $ref: '#/components/schemas/Component'
-          description: The message, as components in the order they're shown.
-        responses:
-          type: array
-          items:
-            $ref: '#/components/schemas/RecordedResponse'
-          description: |-
-            The end user's responses to this message's components, oldest
-            first. A component can be responded to more than once: its
-            latest response, by `createdAt`, is the current one.
-
-            Left out when there are none.
+            $ref: '#/components/schemas/Block'
+          description: The message, as blocks in the order they're shown.
         feedback:
           description: The end user's reaction, or `null` if they haven't reacted.
           oneOf:
@@ -2158,14 +2064,13 @@ components:
         - firstOutputAt
         - createdAt
         - updatedAt
-        - components
+        - blocks
         - feedback
         - feedbackUrl
       additionalProperties: false
       description: |-
-        A complete message from the assistant. Its components are fixed once
-        the invocation succeeds. Responses to them are recorded in
-        `responses`.
+        A complete message from the assistant. Its blocks are fixed once the
+        invocation succeeds.
     Message:
       oneOf:
         - $ref: '#/components/schemas/UserMessage'

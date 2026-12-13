@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
-import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
-import { Component, TextComponent } from './legacy/components.ts';
+import { Block, TextBlock } from './blocks.ts';
+import { ComponentResponse } from './legacy/responses.ts';
 
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.
@@ -19,6 +19,8 @@ export const CreateMessage = named(
   }),
 );
 
+// Could be extended with the assistant's reactions to the message, such as
+// an emoji.
 export const UserMessage = named(
   'UserMessage',
   z
@@ -34,12 +36,12 @@ export const UserMessage = named(
         description:
           'When the message was stored, once the invocation it started succeeded.',
       }),
-      components: z
-        .array(TextComponent)
+      blocks: z
+        .array(TextBlock)
         .min(1)
         .meta({
           description:
-            'What the end user typed, as one text component with plain text.',
+            'What the end user typed, as one text block with plain text.',
         })
         .optional(),
       response: ComponentResponse.meta({
@@ -48,14 +50,17 @@ export const UserMessage = named(
     })
     .meta({
       description: md`
-        A message from the end user: text they typed, in \`components\`, or a
+        A message from the end user: text they typed, in \`blocks\`, or a
         response to a component, in \`response\`. A message has one or the
         other, never both.
       `,
-      oneOf: [{ required: ['components'] }, { required: ['response'] }],
+      oneOf: [{ required: ['blocks'] }, { required: ['response'] }],
     }),
 );
 
+// Could be extended with the end user's responses to interactive
+// components, if they affect how the message is shown, and with state, for
+// a block that's stateful and doesn't get its state from a URL.
 export const AssistantMessage = named(
   'AssistantMessage',
   z
@@ -76,23 +81,11 @@ export const AssistantMessage = named(
       }),
       updatedAt: z.iso.datetime().meta({
         description:
-          'When the message last changed, such as when a response or feedback was recorded. The same as `createdAt` until then.',
+          'When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.',
       }),
-      components: z.array(Component).meta({
-        description: "The message, as components in the order they're shown.",
+      blocks: z.array(Block).meta({
+        description: "The message, as blocks in the order they're shown.",
       }),
-      responses: z
-        .array(RecordedResponse)
-        .meta({
-          description: md`
-            The end user's responses to this message's components, oldest
-            first. A component can be responded to more than once: its
-            latest response, by \`createdAt\`, is the current one.
-
-            Left out when there are none.
-          `,
-        })
-        .optional(),
       feedback: Feedback.nullable().meta({
         description:
           "The end user's reaction, or `null` if they haven't reacted.",
@@ -104,9 +97,8 @@ export const AssistantMessage = named(
     })
     .meta({
       description: md`
-        A complete message from the assistant. Its components are fixed once
-        the invocation succeeds. Responses to them are recorded in
-        \`responses\`.
+        A complete message from the assistant. Its blocks are fixed once the
+        invocation succeeds.
       `,
     }),
 );

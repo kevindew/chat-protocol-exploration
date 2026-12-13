@@ -13,8 +13,8 @@ export const concepts = [
   },
   {
     href: '/concepts/components/',
-    title: 'Components',
-    text: 'What messages are made of: text, and structured parts such as questions.',
+    title: 'Blocks',
+    text: 'What messages are made of: blocks of text, replacing components.',
   },
   {
     href: '/concepts/streaming/',

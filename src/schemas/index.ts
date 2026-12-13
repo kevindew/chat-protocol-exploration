@@ -3,6 +3,7 @@
 // first imported.
 export { schemas } from './registry.ts';
 export * from './text.ts';
+export * from './blocks.ts';
 export * from './conversations.ts';
 export * from './message-inputs.ts';
 export * from './messages.ts';

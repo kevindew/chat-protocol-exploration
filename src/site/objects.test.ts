@@ -51,7 +51,7 @@ describe('objectSections', () => {
       .find((s) => s.key === 'messages')!
       .entries.find((e) => e.id === 'UserMessage')!;
 
-    expect(user.exactlyOneOf).toEqual(['components', 'response']);
+    expect(user.exactlyOneOf).toEqual(['blocks', 'response']);
     expect(user.fields.map((f) => f.name)).toContain('response');
   });
 

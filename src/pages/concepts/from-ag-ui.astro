@@ -52,7 +52,7 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
   {
     agui: ['tool message'],
     here: ['response'],
-    note: 'An answer to a component, recorded on the assistant message it answers.',
+    note: 'An answer to a component. Its shape is being redesigned.',
   },
   {
     agui: ['ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA'],
@@ -146,11 +146,11 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
       and a client builds the message from them.
     </li>
     <li>
-      <strong>Messages made of components.</strong> A message became a list of
-      components: text, and structured components such as sources or a question.
-      Every structured component carries a text fallback, so a version that
-      doesn’t have it shows the text instead. Answers are messages of their own,
-      recorded beside the component they answer, which never changes.
+      <strong>Messages made of blocks.</strong> A message became a list of
+      blocks, starting with text. The stream still builds assistant messages
+      from components: text, and structured components such as sources or a
+      question, each with a text fallback, so a version that doesn’t have it
+      shows the text instead. Answers to components are messages of their own.
     </li>
     <li>
       <strong>Streaming an invocation.</strong> The stream follows one
@@ -234,7 +234,6 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
       A fallback for every structured component, and unsupported components for
       versions that don’t have them.
     </li>
-    <li>Responses recorded on the assistant message, which never changes.</li>
     <li>
       Feedback on assistant messages, paging through messages, and a way back to
       the latest conversation.

@@ -963,21 +963,3 @@ export const StructuredComponent = named(
       `,
     }),
 );
-
-export const Component = named(
-  'Component',
-  z
-    .discriminatedUnion('type', [
-      TextComponent,
-      StructuredComponent,
-      UnsupportedComponent,
-    ])
-    .meta({
-      description: md`
-        A part of an assistant message: a block of text, or a structured
-        component such as a question with options or a weather forecast. A
-        structured component a client doesn’t have is sent as an
-        \`unsupportedComponent\`, with the same \`id\` and \`fallback\`.
-      `,
-    }),
-);

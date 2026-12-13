@@ -48,7 +48,8 @@ export type Entry = {
   exactlyOneOf: string[];
 };
 
-export type SectionKey = 'input' | 'events' | 'messages' | 'components';
+export type SectionKey =
+  'input' | 'events' | 'messages' | 'blocks' | 'components';
 
 export type Section = { key: SectionKey; entries: Entry[] };
 
@@ -61,14 +62,29 @@ type MediaTypeObject = { schema?: Schema; itemSchema?: Schema };
 
 const MESSAGES_PATH = '/agentic-chat/conversations/{conversationId}/messages';
 
-// The order sections claim the objects they share. Components come first so
-// text and fallbacks are documented with the components made of them.
-const CLAIM_ORDER: SectionKey[] = ['components', 'input', 'messages', 'events'];
+// The order sections claim the objects they share. Blocks and components
+// come first so text and fallbacks are documented with what's made of them.
+const CLAIM_ORDER: SectionKey[] = [
+  'blocks',
+  'components',
+  'input',
+  'messages',
+  'events',
+];
 const DISPLAY_ORDER: SectionKey[] = [
   'input',
   'events',
   'messages',
+  'blocks',
   'components',
+];
+
+// The components the stream events still carry, until they're migrated to
+// blocks (see NOTES.md).
+const LEGACY_COMPONENTS = [
+  'TextComponent',
+  'StructuredComponent',
+  'UnsupportedComponent',
 ];
 
 const schemaName = (ref: string) => ref.split('/').at(-1)!;
@@ -91,10 +107,15 @@ function roots(spec: OpenApiDocument, version: string) {
   );
   const message = page.properties!.messages!.items!;
   const assistant = resolve<Schema>(message).discriminator!.mapping!.assistant!;
-  const components = resolve<Schema>({ $ref: assistant }).properties!
-    .components!.items!;
+  const blocks = resolve<Schema>({ $ref: assistant }).properties!.blocks!
+    .items!;
+  const components: Schema = {
+    oneOf: LEGACY_COMPONENTS.map((name) => ({
+      $ref: `#/components/schemas/${name}`,
+    })).filter((ref) => lookup(spec, ref.$ref) !== undefined),
+  };
 
-  return { input, events, messages: message, components };
+  return { input, events, messages: message, blocks, components };
 }
 
 const isDocumented = (schema: Schema) =>
@@ -234,7 +255,9 @@ const titleOf = (name: string, schema: Schema, key: SectionKey) => {
       ? schema.properties?.event?.const
       : key === 'components'
         ? schema.properties?.component?.const
-        : undefined;
+        : key === 'blocks'
+          ? schema.properties?.type?.const
+          : undefined;
   return typeof kind === 'string' ? kind : name;
 };
 
