@@ -32,10 +32,12 @@ discriminator of the `Block` union:
 - **Text** (`textBlock`): `content` is an array of `TextContent`. Allowed
   in user and assistant messages.
 - **Data** (`dataBlock`): structured data a client renders as a component,
-  with a `dataBlockType`, `data` that can be anything for now, and
-  `fallbackContent`, the block as an array of `TextContent`. Allowed in
-  assistant messages. Each kind is expected to get its own schema,
-  discriminated by `dataBlockType`, with its `data` validated.
+  with a `dataBlockType`, `data`, and `fallbackContent`, the block as an
+  array of `TextContent`. Allowed in assistant messages. Each kind has its
+  own schema, and `DataBlock` is a union of them on `dataBlockType`:
+  - `guardrailTriggered`: `data` is an empty object.
+  - `outOfScopeWarning`: `data` is an empty object.
+  - `sourcesSummary`: `data` is `{ sources }`, an array of `{ url, title }`.
 - **Fallback** (`fallbackBlock`): text the server sends in place of a
   block whose data isn't suitable for the client's version. `content` is
   an array of `TextContent`, and `reason` says why the server made it.
@@ -48,8 +50,8 @@ schemas. User messages only have text blocks.
 
 Still to do, each as a block with a `type` of its own:
 
-- **Kinds of data block**: each structured component becomes a kind of
-  data block, with its data as now and its text version as
+- **Kinds of data block**: each of the other structured components becomes
+  a kind of data block, or is dropped, with its text version as
   `fallbackContent`.
 - **Events**: the stream still builds components. Its events become events
   for blocks, and `componentId` becomes `blockId`. Not yet decided: their

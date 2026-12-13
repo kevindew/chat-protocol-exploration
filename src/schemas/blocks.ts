@@ -19,23 +19,15 @@ export const TextBlock = named(
   }).meta({ description: 'Text, in a user or assistant message.' }),
 );
 
-// Each kind of data block, such as a weather forecast, is expected to get
-// its own schema, with its `dataBlockType` and a validated structure for
-// `data`.
-export const DataBlock = named(
-  'DataBlock',
-  BlockBase.extend({
+/** What every data block has, besides its kind and its data. */
+function dataBlock<Kind extends string, Data extends z.ZodType>(
+  dataBlockType: Kind,
+  data: Data,
+) {
+  return BlockBase.extend({
     type: z.literal('dataBlock'),
-    dataBlockType: z.string().meta({
-      description: md`
-        The kind of data block, such as \`weather\`. Will be the
-        discriminator between the kinds of data block.
-      `,
-    }),
-    data: z.unknown().meta({
-      description:
-        "The block's data. Will be constrained by the kind's schema.",
-    }),
+    dataBlockType: z.literal(dataBlockType),
+    data,
     fallbackContent: z
       .array(TextContent)
       .min(1)
@@ -45,12 +37,50 @@ export const DataBlock = named(
           block.
         `,
       }),
-  }).meta({
-    description: md`
-      Structured data that a client renders as a component, such as a
-      weather forecast, in an assistant message.
-    `,
+  });
+}
+
+export const GuardrailTriggeredDataBlock = named(
+  'GuardrailTriggeredDataBlock',
+  dataBlock('guardrailTriggered', z.strictObject({})).meta({
+    description: 'Shows that a guardrail was triggered.',
   }),
+);
+
+export const OutOfScopeWarningDataBlock = named(
+  'OutOfScopeWarningDataBlock',
+  dataBlock('outOfScopeWarning', z.strictObject({})).meta({
+    description:
+      "Warns that the end user's question is outside what the assistant covers.",
+  }),
+);
+
+export const SourcesSummaryDataBlock = named(
+  'SourcesSummaryDataBlock',
+  dataBlock(
+    'sourcesSummary',
+    z.strictObject({
+      sources: z
+        .array(z.strictObject({ url: z.url(), title: z.string() }))
+        .min(1),
+    }),
+  ).meta({ description: 'The sources the message is based on.' }),
+);
+
+export const DataBlock = named(
+  'DataBlock',
+  z
+    .discriminatedUnion('dataBlockType', [
+      GuardrailTriggeredDataBlock,
+      OutOfScopeWarningDataBlock,
+      SourcesSummaryDataBlock,
+    ])
+    .meta({
+      description: md`
+        Structured data that a client renders as a component, in an
+        assistant message. \`dataBlockType\` says which kind it is.
+      `,
+    }),
 );
 
 export const FallbackBlock = named(

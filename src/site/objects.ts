@@ -256,7 +256,8 @@ const titleOf = (name: string, schema: Schema, key: SectionKey) => {
       : key === 'components'
         ? schema.properties?.component?.const
         : key === 'blocks'
-          ? schema.properties?.type?.const
+          ? (schema.properties?.dataBlockType?.const ??
+            schema.properties?.type?.const)
           : undefined;
   return typeof kind === 'string' ? kind : name;
 };
