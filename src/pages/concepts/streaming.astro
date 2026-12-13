@@ -20,17 +20,9 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   </p>
   <ol class="list list--number measure">
     <li>
-      <code>invokeStartedEvent</code>, which gives the assistant message its id
+      <code>invokeStartedEvent</code>, which gives the invocation its id
     </li>
-    <li>
-      the events that build the assistant message’s blocks, and
-      <code>activitySnapshotEvent</code> and <code>activityDeltaEvent</code>
-      events about what the agent is doing
-    </li>
-    <li>
-      if the invocation succeeds, any <code>metadataEvent</code>, such as the
-      new conversation’s id when starting one
-    </li>
+    <li>the events that build the assistant message’s blocks</li>
     <li>
       exactly one of <code>invokeSucceededEvent</code> or{' '}
       <code>invokeFailedEvent</code>
@@ -60,8 +52,7 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     <li>
       <strong>changed</strong> by deltas: text added to the end of a text block,
       or a JSON Patch to a data block’s <code>data</code> with text to add to
-      its fallback content. A snapshot replaces a data block’s
-      <code>data</code> whole.
+      its fallback content.
     </li>
     <li>
       <strong>ended</strong>, when it’s complete
@@ -103,33 +94,14 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     one event.
   </p>
 
-  <h2>Activity</h2>
-  <p class="measure">
-    While the agent works, it can say what it’s doing, such as searching
-    guidance, for the client to show. An activity has an id, a <code>type</code>{' '}
-    and JSON <code>data</code> for that type. A snapshot sets it, a delta
-    patches its data, and a snapshot with <code>data</code> of
-    <code>null</code> clears it. Activities aren’t part of the assistant
-    message, so they aren’t stored. For now the only type is
-    <code>status</code>, a line of text.
-  </p>
-
-  <h2>Metadata</h2>
-  <p class="measure">
-    Metadata is information about the stream that isn’t part of a message, of a
-    <code>type</code>. For now the only type is <code>conversation</code>, sent
-    when a message starts a conversation, just before{' '}
-    <code>invokeSucceededEvent</code>. It comes at the end because the
-    conversation is only stored once the invocation succeeds.
-  </p>
-
   <h2>When an invocation fails</h2>
   <p class="measure">
     If the agent can’t finish, the stream ends with{' '}
-    <code>invokeFailedEvent</code>. Blocks still open aren’t ended first.
-    Neither message is stored, so the conversation is as it was before, and the
-    client can offer to send the message again. A conversation that this message
-    would have started isn’t stored either.
+    <code>invokeFailedEvent</code>, which can say why, and give text to show the
+    end user. Blocks still open aren’t ended first. Neither message is stored,
+    so the conversation is as it was before, and the client can offer to send
+    the message again. A conversation that this message would have started isn’t
+    stored either.
   </p>
 
   <h2>Adding new events</h2>

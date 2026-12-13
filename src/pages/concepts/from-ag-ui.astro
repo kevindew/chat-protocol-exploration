@@ -58,16 +58,6 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
     here: ['response'],
     note: 'An answer to a component. Its shape is being redesigned.',
   },
-  {
-    agui: ['ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA'],
-    here: ['activitySnapshotEvent', 'activityDeltaEvent'],
-    note: 'What the agent is doing, which isn’t part of the message.',
-  },
-  {
-    agui: ['CUSTOM'],
-    here: ['metadataEvent'],
-    note: 'Typed, starting with the new conversation’s id.',
-  },
 ];
 ---
 
@@ -157,10 +147,10 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
     </li>
     <li>
       <strong>Streaming an invocation.</strong> The stream follows one
-      invocation of the agent. Blocks are streamed or sent whole, the agent says
-      what it’s doing as activity, and metadata carries the rest. We stopped
-      calling assistant messages replies, as an assistant message needn’t answer
-      one.
+      invocation of the agent, and its blocks are streamed or sent whole. We
+      dropped activity and metadata for now, to settle the events that build the
+      message first. We stopped calling assistant messages replies, as an
+      assistant message needn’t answer one.
     </li>
     <li>
       <strong>The version in the media type.</strong> The version moved from a
@@ -225,8 +215,9 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
       instead, and the agent goes ahead with the end user’s next message.
     </li>
     <li>
-      <strong>Steps and raw events.</strong> Activity covers what the end user
-      needs to see of the agent’s progress.
+      <strong>Activity, steps, custom and raw events.</strong> The stream only
+      builds the message, for now. What the agent is doing, and information such
+      as a new conversation’s id, may come back.
     </li>
   </ul>
 
