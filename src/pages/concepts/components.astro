@@ -1,66 +1,6 @@
 ---
-import Json from '../../components/Json.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
-import type { Component } from '../../lib/api-types.ts';
-import { renderComponent } from '../../site/render.ts';
-import { markdown, schema } from '../../site/spec-data.ts';
-import { demos, type Demo } from '../../demos/demos.ts';
-
-type ComponentSchema = { description: string; examples: Component[] };
-
-const exampleOf = (name: string) => schema(name) as ComponentSchema;
-const kindsOf = (names: string[]) =>
-  names.map((name) => {
-    const { description, examples } = exampleOf(name);
-    const component = examples[0]!;
-    const kind = 'component' in component ? component.component : '';
-    const demo = demos.find((d) =>
-      d.components.includes(kind as Demo['components'][number]),
-    );
-    return { description, component, kind, demo };
-  });
-const groups = [
-  {
-    heading: 'To read, in every version',
-    kinds: kindsOf(['SourcesComponent', 'CalloutComponent']),
-  },
-  {
-    heading: 'To respond to, from 2027-03-01',
-    text: 'The end user responds to these by sending a response as their next message. See <a href="/concepts/user-input/">messages from the end user</a>.',
-    kinds: kindsOf([
-      'SingleSelectComponent',
-      'MultipleSelectComponent',
-      'ConfirmationComponent',
-    ]),
-  },
-  {
-    heading: 'More for the conversation, from 2027-03-01',
-    text: 'Notices, sections to open, suggestions and actions. None takes a response: choosing an assumption or a guiding question’s option sends ordinary text.',
-    kinds: kindsOf([
-      'GuardrailTriggeredComponent',
-      'AssumptionsComponent',
-      'AccordionComponent',
-      'GuidingQuestionComponent',
-      'ActionsComponent',
-    ]),
-  },
-  {
-    heading: 'For particular tasks, from 2027-06-01',
-    kinds: kindsOf([
-      'WeatherComponent',
-      'BookingComponent',
-      'RefundComponent',
-      'ItineraryComponent',
-      'TableComponent',
-      'BarChartComponent',
-      'MortgageCalculatorComponent',
-    ]),
-  },
-];
-const text = exampleOf('TextComponent').examples[0]!;
-const question = exampleOf('SingleSelectComponent').examples[0]!;
-const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
 ---
 
 <Page title="Components" section="concepts" breadcrumbs={conceptBreadcrumbs}>
@@ -70,137 +10,39 @@ const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
     structured parts such as a list of sources or a question with options.
   </p>
 
-  <h2>Three kinds of component</h2>
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col">
-          <code>type</code>
-        </th>
-        <th scope="col">What it is</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>
-          <code>textComponent</code>
-        </td>
-        <td>A block of text.</td>
-      </tr>
-      <tr>
-        <td>
-          <code>structuredComponent</code>
-        </td>
-        <td>
-          Structured <code>data</code>, whose shape its <code>component</code>
-          names, and a <code>fallback</code> as text.
-        </td>
-      </tr>
-      <tr>
-        <td>
-          <code>unsupportedComponent</code>
-        </td>
-        <td>
-          A structured component the client’s version doesn’t have. It carries
-          only the <code>fallback</code>.
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <h2>Kinds of component</h2>
+  <ul class="measure">
+    <li>
+      <strong>Text</strong>: a list of pieces of text, each as Markdown or plain
+      text.
+    </li>
+    <li>
+      <strong>Structured</strong>: a named kind of component, such as sources, a
+      callout or a question, with data whose shape depends on the kind.
+    </li>
+    <li>
+      <strong>Unsupported</strong>: a structured component the client doesn’t
+      know, given as text instead.
+    </li>
+  </ul>
   <p class="measure">
-    Every component has an <code>id</code>, a UUID the server gives it. Text and
-    structured components can come in any order, so an assistant message can
-    have text, a callout, then more text.
+    Every component has an id the server gives it. Text and structured
+    components can come in any order, so an assistant message can have text, a
+    callout, then more text. The <a href="/objects/">objects page</a> lists
+    every kind, with its fields.
   </p>
 
-  <h2>Text</h2>
+  <h2>Fallbacks</h2>
   <p class="measure">
-    A text component holds a list of text content. Each piece has its text in
-    <code>content</code> and says how to read it in <code>format</code>:
-    <code>markdown</code> for the assistant’s messages, or <code>plain</code>{' '}
-    for what the end user typed. More formats, such as text with citations, can
-    be added later.
-  </p>
-  <Json caption="A text component" value={text} />
-
-  <h2>Structured components</h2>
-  <p class="measure">
-    A structured component’s <code>component</code> says what it is, and the
-    shape of its <code>data</code> depends on that.
-  </p>
-  <Json
-    caption="A structured component"
-    value={groups[0]!.kinds[0]!.component}
-  />
-  <p class="measure">
-    The <a href="/components/">component demos</a> show each of them in a
-    conversation.
-  </p>
-
-  {groups.map((group) => (
-    <>
-      <h3>{group.heading}</h3>
-      {group.text && <p class="measure" set:html={group.text} />}
-      <div class="card-grid">
-        {group.kinds.map(({ description, component, kind, demo }) => (
-          <div class="card">
-            <h4>
-              <code>{kind}</code>
-            </h4>
-            <Fragment set:html={markdown(description)} />
-            <div class="chat">
-              <div
-                class="component-preview"
-                set:html={renderComponent(component)}
-              />
-            </div>
-            {demo && (
-              <p>
-                <a href={`/components/${demo.slug}/`}>{demo.title}</a>
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    </>
-  ))}
-
-  <h2>Fallbacks, and components a version doesn’t have</h2>
-  <p class="measure">
-    Every structured component has a <code>fallback</code>: the component as
-    text. A client on a version that doesn’t have the component gets an
-    <code>unsupportedComponent</code> instead, with the same <code>id</code>
-    and <code>fallback</code>. So new kinds of component can be added without
-    leaving older apps with gaps.
-  </p>
-  <div class="columns">
-    <div>
-      <h3 class="panel-heading">In version 2027-03-01</h3>
-      <div class="chat">
-        <div class="component-preview" set:html={renderComponent(question)} />
-      </div>
-      <Json value={question} />
-    </div>
-    <div>
-      <h3 class="panel-heading">In version 2026-12-01</h3>
-      <div class="chat">
-        <div
-          class="component-preview"
-          set:html={renderComponent(unsupported)}
-        />
-      </div>
-      <Json value={unsupported} />
-    </div>
-  </div>
-  <p class="measure">
-    An unsupported component says which <code>component</code> it stands for, so
-    an app can log it, or suggest updating.
+    Every structured component carries itself as text, its fallback. A client
+    that can’t show a component gets an unsupported component instead, with the
+    same id and fallback, so a new kind of component never leaves a gap in an
+    older app.
   </p>
 
   <h2>Components don’t change</h2>
   <p class="measure">
     Once the invocation that wrote them succeeds, components are fixed.
-    Responses to them are recorded beside them, in the assistant message’s{' '}
-    <code>responses</code>.
+    Responses to them are recorded beside them, in the assistant message.
   </p>
 </Page>

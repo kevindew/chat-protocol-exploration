@@ -1,19 +1,6 @@
 ---
-import ChatPreview from '../../components/ChatPreview.astro';
-import Json from '../../components/Json.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
-import type { MessagesPage } from '../../lib/api-types.ts';
-import { exampleValue, markdown, schema } from '../../site/spec-data.ts';
-
-type ObjectSchema = {
-  properties: Record<string, { description?: string }>;
-};
-
-const fields = Object.entries(
-  (schema('Conversation') as ObjectSchema).properties,
-);
-const page = exampleValue('MessagesPage') as MessagesPage;
 ---
 
 <Page
@@ -40,34 +27,10 @@ const page = exampleValue('MessagesPage') as MessagesPage;
   </p>
 
   <h2>A conversation</h2>
-  <div class="columns">
-    <div>
-      <Json
-        caption="GET /conversations/{conversationId}"
-        value={exampleValue('Conversation')}
-      />
-    </div>
-    <div>
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Field</th>
-            <th scope="col">What it is</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fields.map(([name, field]) => (
-            <tr>
-              <td>
-                <code>{name}</code>
-              </td>
-              <td set:html={markdown(field.description ?? '')} />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <p class="measure">
+    A conversation has an id, when it started, when a message was last added,
+    and a path to its messages.
+  </p>
   <p class="measure">
     The server gives conversations and messages their ids. The client doesn’t
     choose them.
@@ -108,15 +71,6 @@ const page = exampleValue('MessagesPage') as MessagesPage;
     the end user returns to a conversation. Follow
     <code>earlierMessagesUrl</code> to load older messages as they scroll up.
   </p>
-  <div class="columns">
-    <div>
-      <ChatPreview label="What the client shows" messages={page.messages} />
-    </div>
-    <div>
-      <h3 class="panel-heading">What the API sends</h3>
-      <Json value={page} />
-    </div>
-  </div>
   <p class="measure">
     Messages are the record of a conversation. They are put together from the
     events of each stream, as
@@ -174,7 +128,6 @@ const page = exampleValue('MessagesPage') as MessagesPage;
     becomes <code>null</code>, and <code>feedback</code> holds the reaction,
     once they have.
   </p>
-  <Json caption="POST {feedbackUrl}" value={{ reaction: 'positive' }} />
 
   <h2>How long conversations are kept</h2>
   <p class="measure">

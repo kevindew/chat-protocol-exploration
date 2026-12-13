@@ -1,35 +1,6 @@
 ---
-import StreamReplay from '../../components/StreamReplay.astro';
-import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
-import { lookup } from '../../lib/versions.ts';
-import { schema, spec } from '../../site/spec-data.ts';
-
-type EventSchema = {
-  description: string;
-  properties: { event: { const: string } };
-};
-
-// The latest version's events: every kind of event there is.
-const events = (
-  schema('InteractiveStreamEvent') as { oneOf: { $ref: string }[] }
-).oneOf
-  .map((ref) => lookup(spec, ref.$ref) as EventSchema)
-  .map((e) => ({ name: e.properties.event.const, description: e.description }));
-
-const GROUPS: [string, (name: string) => boolean][] = [
-  ['The invocation', (name) => name.startsWith('invoke')],
-  ['Text components', (name) => name.startsWith('textComponent')],
-  ['Structured components', (name) => name.startsWith('structuredComponent')],
-  ['Unsupported components', (name) => name.startsWith('unsupportedComponent')],
-  ['Activity', (name) => name.startsWith('activity')],
-  ['Metadata', (name) => name === 'metadata'],
-];
-const groups = GROUPS.map(([title, test]) => ({
-  title,
-  events: events.filter((e) => test(e.name)),
-}));
 ---
 
 <Page title="Streaming" section="concepts" breadcrumbs={conceptBreadcrumbs}>
@@ -39,24 +10,6 @@ const groups = GROUPS.map(([title, test]) => ({
     arrives as a stream of events, so the end user sees it being written. The
     events build the message up a component at a time.
   </p>
-
-  <h2>Watch a message arrive</h2>
-  <p class="measure">
-    These are the document’s own examples, played in your browser. On the left
-    is what the client receives. On the right is what it shows, built up from
-    each event.
-  </p>
-  <StreamReplay
-    id="replay"
-    examples={[
-      'NewConversationStream',
-      'FollowUpStream',
-      'QuestionStream',
-      'UnsupportedQuestionStream',
-      'ResponseStream',
-      'FailedStream',
-    ]}
-  />
 
   <h2>The shape of a stream</h2>
   <p class="measure">
@@ -142,31 +95,6 @@ const groups = GROUPS.map(([title, test]) => ({
     in one event.
   </p>
 
-  <h2>The events</h2>
-  {groups.map((group) => (
-    <>
-      <h3>{group.title}</h3>
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Event</th>
-            <th scope="col">What it means</th>
-          </tr>
-        </thead>
-        <tbody>
-          {group.events.map((e) => (
-            <tr>
-              <td>
-                <code>{e.name}</code>
-              </td>
-              <td>{e.description}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  ))}
-
   <h2>Activity</h2>
   <p class="measure">
     While the agent works, it can say what it’s doing, such as searching
@@ -196,23 +124,15 @@ const groups = GROUPS.map(([title, test]) => ({
 
   <h2>Adding new events</h2>
   <p class="measure">
-    Clients ignore events they don’t recognise. That lets a new version add
-    events without breaking anything. The API still only sends a client the
-    events, and the kinds of component, its version has. A structured component
-    the version doesn’t have streams as an unsupported component: only its
-    fallback text, without the patches to its data.
+    Clients ignore events they don’t recognise, so new kinds of event can be
+    added without breaking anything. The <a href="/objects/">objects page</a>
+    lists the events there are now.
   </p>
 
   <h2>How the document describes a stream</h2>
   <p class="measure">
     OpenAPI 3.2 can describe the items in a stream with
     <code>itemSchema</code>. Each event is described by its name and the schema
-    its JSON data must match. Each version has its own stream media type, such
-    as <code>text/event-stream; version=2027-03-01</code>, whose item schema
-    lists the events, and kinds of component, that version has.
+    its JSON data must match.
   </p>
-  <Yaml
-    caption="components.schemas.StructuredComponentDeltaEvent"
-    value={schema('StructuredComponentDeltaEvent')}
-  />
 </Page>

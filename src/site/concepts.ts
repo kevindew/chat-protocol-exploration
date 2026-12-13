@@ -29,7 +29,7 @@ export const concepts = [
   {
     href: '/concepts/user-input/',
     title: 'Messages from the end user',
-    text: 'Text today, and responses to questions and other components next.',
+    text: 'Text the end user types, and responses to questions and confirmations.',
   },
   {
     href: '/concepts/from-ag-ui/',

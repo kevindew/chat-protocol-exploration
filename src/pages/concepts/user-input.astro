@@ -1,14 +1,6 @@
 ---
-import ChatPreview from '../../components/ChatPreview.astro';
-import Json from '../../components/Json.astro';
-import StreamReplay from '../../components/StreamReplay.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
-import type { MessagesPage } from '../../lib/api-types.ts';
-import { exampleValue } from '../../site/spec-data.ts';
-
-const withQuestion = exampleValue('MessagesPageWithQuestion') as MessagesPage;
-const [, question, answer] = withQuestion.messages;
 ---
 
 <Page
@@ -18,130 +10,62 @@ const [, question, answer] = withQuestion.messages;
 >
   <h1>Messages from the end user</h1>
   <p class="lede">
-    Today the end user types text. Next they’ll answer the assistant’s questions
-    by tapping options, and confirm before it acts for them. The API takes all
-    of these as messages.
+    The end user types text, answers the assistant’s questions by tapping
+    options, and confirms before it acts for them. The API takes all of these as
+    messages.
   </p>
 
   <h2>Text</h2>
   <p class="measure">
-    A text message holds what the end user typed, as plain text.
+    A text message holds what the end user typed, as plain text. The API stores
+    it as a user message with one text component, as the assistant’s messages
+    are built from <a href="/concepts/components/">components</a>.
   </p>
-  <Json
-    caption="POST /conversations/{conversationId}/messages"
-    value={{
-      content: [
-        { type: 'textContent', content: 'How do I claim it?', format: 'plain' },
-      ],
-    }}
-  />
-  <p class="measure">
-    The API stores it as a user message with one text component. A user message
-    is built from <a href="/concepts/components/">components</a>, like the
-    assistant’s messages.
-  </p>
-  <Json caption="The stored user message" value={withQuestion.messages[0]} />
 
   <h2>Responding to a component</h2>
   <p class="measure">
-    From <code>2027-03-01</code>, a message can instead be a response to a
-    question or a confirmation, such as the option the end user chose. A message
-    is text or a response, never both.
-  </p>
-  <Json
-    caption="POST /conversations/{conversationId}/messages"
-    value={exampleValue('ResponseInput')}
-  />
-  <p class="measure">
-    <code>component</code> says what kind of component the response is for, and
-    the shape of <code>data</code> depends on it. Component ids are unique, so
-    <code>componentId</code> is enough to find the component, whichever message
-    it’s on. <code>type</code> says what kind of response it is, so other kinds
-    can be added later.
+    A message can instead be a response to a question or a confirmation, such as
+    the option the end user chose. A message is text or a response, never both.
+    The response says which component it answers, by its id, and its data
+    depends on the kind of component.
   </p>
   <p class="measure">
-    The agent takes the response as the end user’s next turn, and is invoked
-    with it. The API stores it as a user message that has the response alone,
-    with no text. A client shows what the end user chose from the component the
-    response answers, such as the option’s label. A client on a version without
-    responses gets that label as the message’s text instead.
+    The agent takes the response as the end user’s next turn. The API stores it
+    as a user message that holds the response alone. A client shows what the end
+    user chose from the component the response answers, such as the option’s
+    label.
   </p>
-  <StreamReplay id="response-replay" examples={['ResponseStream']} />
 
   <h2>Suggestions are sent as text</h2>
   <p class="measure">
-    Some components only suggest what the end user might say: the options of a
-    <code>guidingQuestion</code>, or the things an <code>assumptions</code>
-    component lists. Choosing one sends ordinary text, as if the end user had
-    typed it. Nothing about the component changes with the choice, so there’s no
-    response to record: the choice is the next user message.
-  </p>
-  <p class="measure">
-    Only components that show the answer take responses: questions with options
-    and confirmations. See the
-    <a href="/components/guiding-question/">guiding question</a> and
-    <a href="/components/single-select/">question</a> demos side by side.
+    Some components only suggest what the end user might say, such as the
+    options of a guiding question. Choosing one sends ordinary text, as if the
+    end user had typed it. Only components that show the answer take responses:
+    questions with options and confirmations.
   </p>
 
   <h2>Where responses are recorded</h2>
   <p class="measure">
     Components never change once they’re sent. A response is recorded beside
-    them, in the <code>responses</code> of the assistant message the component
-    is on, with the user message that gave it. That’s how an app shows what was
-    chosen when the conversation is opened again.
+    them, on the assistant message the component is on, with the user message
+    that gave it. That’s how an app shows what was chosen when the conversation
+    is opened again.
   </p>
-  <div class="columns">
-    <div>
-      <ChatPreview
-        narrow
-        label="What the client shows"
-        messages={[question!]}
-      />
-    </div>
-    <div>
-      <Json
-        caption="The question’s responses"
-        value={'responses' in question! ? question.responses : []}
-      />
-    </div>
-  </div>
   <ul class="measure">
     <li>
-      A component can be responded to more than once. Its latest response, by
-      <code>createdAt</code>, is the current one.
+      A component can be responded to more than once. Its latest response is the
+      current one.
     </li>
     <li>
-      Each component decides whether it accepts a response. Normally only those
-      on the latest assistant message do. Otherwise the API returns
-      <code>409 Conflict</code>, and the app should stop offering them.
-    </li>
-    <li>
-      Other components, such as sources or a guiding question, can’t be
-      responded to.
+      Normally only components on the latest assistant message accept a
+      response. Otherwise the API returns <code>409 Conflict</code>.
     </li>
   </ul>
-  <Json caption="The user message that responded" value={answer} />
 
   <h2>The human in the loop</h2>
   <p class="measure">
-    A <code>confirmation</code> lets the agent ask before it does something for
-    the end user, such as sending them an email. It waits for their answer, and
-    only goes ahead if they confirm. The
-    <a href="/components/refund/">refund demo</a> shows one.
-  </p>
-
-  <h2>Clients on older versions</h2>
-  <p class="measure">
-    A client using <code>2026-12-01</code> gets a question as an
-    <code>unsupportedComponent</code>, whose fallback is the question as text.
-    Its end user answers by typing, and the agent understands. See
-    <a href="/concepts/versions/">versions</a> for the two side by side.
-  </p>
-
-  <h2>Adding more kinds of message</h2>
-  <p class="measure">
-    A new kind of response arrives in a new version, with its own
-    <code>type</code>, in that version’s request media type. A client sending
-    one in an older version’s media type gets <code>422</code>.
+    A confirmation lets the agent ask before it does something for the end user,
+    such as sending them an email. It waits for their answer, and only goes
+    ahead if they confirm.
   </p>
 </Page>

@@ -1,57 +1,6 @@
 ---
-import ChatPreview from '../../components/ChatPreview.astro';
-import Json from '../../components/Json.astro';
-import Yaml from '../../components/Yaml.astro';
 import Page from '../../layouts/Page.astro';
 import { conceptBreadcrumbs } from '../../site/concepts.ts';
-import type { MessagesPage } from '../../lib/api-types.ts';
-import { RESPONSES_SINCE } from '../../lib/versioned.ts';
-import {
-  exampleValue,
-  schema,
-  spec,
-  theDefaultVersion,
-  versions,
-} from '../../site/spec-data.ts';
-
-const asText = exampleValue(
-  'MessagesPageWithUnsupportedQuestion',
-) as MessagesPage;
-const withComponent = exampleValue('MessagesPageWithQuestion') as MessagesPage;
-const latest = versions.at(-1)!.version;
-const supported = versions.map((v) => v.version).join(', ');
-
-// The request body of adding a message, a media type for each version,
-// without its examples.
-type Content = Record<string, { schema: unknown }>;
-const addMessage = (
-  spec.paths as Record<
-    string,
-    Record<string, { requestBody: { content: Content } }>
-  >
-)['/conversations/{conversationId}/messages']!.post!.requestBody.content;
-const addMessageBodies = Object.fromEntries(
-  Object.entries(addMessage).map(([type, { schema }]) => [type, { schema }]),
-);
-
-// The schemas that differ between versions, and which each version uses.
-// A version without a schema of its own uses the one before it.
-const PREFIXES = ['Display', 'Interactive', 'Extended'];
-const differing = [
-  ...new Set(
-    Object.keys(
-      (spec.components as { schemas: Record<string, unknown> }).schemas,
-    )
-      .filter((name) => name.startsWith('Display'))
-      .map((name) => name.slice('Display'.length)),
-  ),
-].filter((base) => schema(`Interactive${base}`) !== undefined);
-const rows = differing.map((base) =>
-  PREFIXES.reduce<string[]>((used, prefix) => {
-    const own = `${prefix}${base}`;
-    return [...used, schema(own) !== undefined ? own : used.at(-1)!];
-  }, []),
-);
 ---
 
 <Page title="Versions" section="concepts" breadcrumbs={conceptBreadcrumbs}>
@@ -60,110 +9,34 @@ const rows = differing.map((base) =>
     Clients live in an app, and end users don’t always update it. The API keeps
     giving each client the shape it was built for, while it carries on changing.
   </p>
+  <div class="inset">
+    <p>
+      While the design is changing, the document describes a single version.
+      This page is how versions will work once there are more.
+    </p>
+  </div>
 
   <h2>Asking for a version</h2>
   <p class="measure">
-    The version, a date, is part of the media type. A client asks for the
-    version it was built for in <code>Accept</code>, and says which version a
-    request body is in with <code>Content-Type</code>. The API reads the request
-    in that version’s shape, and responds in it.
-  </p>
-  <pre><code>{`POST /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
-accept: text/event-stream; version=${latest}
-content-type: application/vnd.chat+json; version=${latest}
-end-user-id: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
-authorization: Bearer eyJraWQiOi…
-
-{"content": [{"type": "textContent", "content": "How do I claim it?", "format": "plain"}]}`}</code></pre>
-  <p class="measure">
-    JSON is <code>application/vnd.chat+json</code>, and a stream is
-    <code>text/event-stream</code>, each with a <code>version</code>. Every
-    response’s <code>Content-Type</code> says the version it’s in, so a client
-    can check.
+    The version, a date, is part of the media type:
+    <code>application/vnd.chat+json; version=…</code> for JSON and
+    <code>text/event-stream; version=…</code> for a stream. A client asks for
+    the version it was built for in <code>Accept</code>, and says which version
+    a request body is in with <code>Content-Type</code>. Every response says the
+    version it’s in.
   </p>
   <p class="measure">
     Without a version, as with plain <code>application/json</code>, the API uses
-    the default version, <code>{theDefaultVersion}</code>. With a version in
-    <code>Accept</code> and none on the body, the body is read in the version
-    asked for. If they name different versions, the API refuses the request.
-  </p>
-
-  <h2>The versions</h2>
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col">Version</th>
-        <th scope="col">Status</th>
-        <th scope="col">What it adds</th>
-      </tr>
-    </thead>
-    <tbody>
-      {versions.map((v) => (
-        <tr>
-          <td>
-            <code>{v.version}</code>
-            {v.default && (
-              <>
-                {' '}
-                <strong class="tag tag--green">default</strong>
-              </>
-            )}
-          </td>
-          <td>{v.status}</td>
-          <td>{v.summary}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-
-  <h2>One conversation in two versions</h2>
-  <p class="measure">
-    Messages are stored once, and given in the shape of the version asked for,
-    whichever version they were sent with. Here is the same conversation, with a
-    question for the end user to answer.
-  </p>
-  <p class="measure">
-    Both versions show components to read, such as the pages a message drew on.
-    Only versions from <code>{RESPONSES_SINCE}</code> have components the end
-    user responds to.
-  </p>
-  <div class="columns">
-    <div>
-      <ChatPreview
-        label={`In version ${theDefaultVersion}`}
-        messages={asText.messages}
-      />
-      <p>
-        The question is an unsupported component, shown as its fallback text.
-      </p>
-    </div>
-    <div>
-      <ChatPreview
-        label={`In version ${RESPONSES_SINCE}`}
-        messages={withComponent.messages}
-      />
-      <p>The question is a component the end user can answer with one tap.</p>
-    </div>
-  </div>
-  <p class="measure">
-    An app built for <code>{theDefaultVersion}</code> knows nothing of
-    questions, but its end users can still answer by typing. Any structured
-    component a version doesn’t have arrives this way, so a new kind of
-    component never leaves a gap in an older app.
+    the default version. The default only moves when the oldest version is
+    retired, so a client that asks for no version doesn’t change underneath
+    itself.
   </p>
 
   <h2>Why the media type</h2>
-  <p class="measure">
-    The version could have gone in the path, as in <code>/2026-12-01/…</code>, a
-    query parameter or a header of its own. The media type suits this API
-    better.
-  </p>
   <ul class="measure">
     <li>
-      The API gives clients paths to follow: <code>Location</code>,
-      <code>messagesUrl</code>, <code>feedbackUrl</code> and the redirect to the
-      latest conversation. Without the version in them, they work for any
-      client, and messages sent with one version can be read with another.
+      The API gives clients paths to follow, such as the redirect to the latest
+      conversation. Without the version in them, they work for any client.
     </li>
     <li>
       A conversation is the same resource whatever the version. Only its
@@ -171,98 +44,28 @@ authorization: Bearer eyJraWQiOi…
       <code>Accept</code> and <code>Content-Type</code> are for.
     </li>
     <li>
-      OpenAPI describes a request or response body for each media type, so the
-      document can give each version its own body. A version in a header of its
-      own can’t choose a schema.
+      OpenAPI describes a body for each media type, so the document can give
+      each version its own body.
     </li>
   </ul>
   <p class="measure">
-    The cost is that caches must know responses differ by version. Responses to
-    <code>GET</code> requests say so with <code>Vary: Accept</code>.
+    The cost is that caches must know responses differ by version, which
+    <code>Vary: Accept</code> tells them.
   </p>
 
   <h2>A version that isn’t supported</h2>
   <p class="measure">
-    A version in <code>Accept</code> that the API doesn’t know, or no longer
-    supports, returns <code>406 Not Acceptable</code>. One on a request body
-    returns <code>415 Unsupported Media Type</code>. Using something from a
-    later version, such as responding to a component in
-    <code>{theDefaultVersion}</code>, returns <code>422</code>.
+    A version in <code>Accept</code> that the API doesn’t support returns
+    <code>406 Not Acceptable</code>. One on a request body returns
+    <code>415 Unsupported Media Type</code>.
   </p>
-  <Json
-    value={{
-      error: `Version 2025-01-01 isn't supported. Supported versions: ${supported}`,
-    }}
-  />
 
   <h2>What needs a new version</h2>
   <p class="measure">
-    A version’s shape doesn’t change while it is supported. Anything a client
-    built for it might not cope with needs a new version, such as:
+    A version’s shape doesn’t change while it’s supported. Anything a client
+    built for it might not cope with needs a new version, such as a new kind of
+    message, component or event, or a field removed, renamed or given a new
+    meaning. A client on an older version gets a component its version doesn’t
+    have as text, its fallback.
   </p>
-  <ul class="measure">
-    <li>a new kind of message or response from the end user</li>
-    <li>a new kind of component, or event in a stream</li>
-    <li>a field removed, renamed or given a new meaning</li>
-  </ul>
-  <p class="measure">
-    New kinds of things get names of their own, so a version can leave them out,
-    or send them as unsupported, as the example above does.
-  </p>
-  <p class="measure">
-    The default version only moves when the oldest version is retired, so a
-    client that asks for no version doesn’t change underneath itself.
-  </p>
-
-  <h2>How the document describes versions</h2>
-  <p class="measure">
-    One OpenAPI document describes every version. Where a body differs between
-    versions, the operation has a media type for each version, with its own
-    schema. Adding a message takes only text in <code>{theDefaultVersion}</code>
-    , and text or a response from <code>{RESPONSES_SINCE}</code>:
-  </p>
-  <Yaml
-    caption="paths./conversations/{conversationId}/messages.post.requestBody.content"
-    value={addMessageBodies}
-  />
-  <p class="measure">
-    A media type without a version, such as the conversation itself, is the same
-    in every version.
-  </p>
-  <p class="measure">
-    Schemas that differ are named for what they hold, not for a date:
-    <code>Display</code> for versions with components to read only,
-    <code>Interactive</code> for versions with components the end user responds
-    to, and <code>Extended</code> for versions with components for particular
-    tasks too. A version uses the schema before it where nothing changed, and
-    schemas that are the same in every version, such as
-    <code>TextComponent</code>, are shared.
-  </p>
-  <table class="table table--schemas">
-    <thead>
-      <tr>
-        {versions.map((v) => (
-          <th scope="col">{v.version}</th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row) => (
-        <tr>
-          {row.map((name) => (
-            <td>
-              <code>
-                {name.split(/(?=[A-Z])/).map((word, i) => (
-                  <>
-                    {i > 0 && <wbr />}
-                    {word}
-                  </>
-                ))}
-              </code>
-            </td>
-          ))}
-        </tr>
-      ))}
-    </tbody>
-  </table>
 </Page>
