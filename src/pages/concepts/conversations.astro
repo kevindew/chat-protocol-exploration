@@ -39,7 +39,7 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <h2>Starting a conversation</h2>
   <p class="measure">
     A client starts a conversation with the end user’s first message. The
-    response is <code>201 Created</code>, and streams the assistant’s message.
+    response is <code>200 OK</code>, and streams the assistant’s message.
   </p>
   <p class="measure">
     The conversation is only kept if the agent succeeds with that first message,
@@ -47,7 +47,9 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     the stream, once it’s stored: a <code>metadata</code> event of type{' '}
     <code>conversation</code>, just before <code>invokeSucceeded</code>. If the
     agent fails, nothing is stored and the stream has no id. For the same
-    reason, the response has no <code>Location</code> header.
+    reason, the response isn’t <code>201 Created</code> and has no{' '}
+    <code>Location</code> header: when it starts, the conversation isn’t known
+    to be kept.
   </p>
   <div class="inset">
     <p>

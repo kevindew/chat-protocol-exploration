@@ -109,12 +109,12 @@ paths:
                     type: textInput
                     content: Tell me about Statutory Sick Pay
       responses:
-        '201':
-          summary: Conversation started
+        '200':
+          summary: The stream
           description: |
-            The conversation is being started, and the body is the stream.
-            There's no `Location` header: the conversation's id isn't known
-            to be kept until the end of the stream.
+            The assistant's message, as a stream of events. It's `200`, not
+            `201`, and has no `Location` header, because the conversation
+            isn't known to be kept until the end of the stream.
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
