@@ -1965,7 +1965,7 @@ components:
           singleSelect: '#/components/schemas/RecordedSingleSelectResponse'
           multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
           confirmation: '#/components/schemas/RecordedConfirmationResponse'
-    CreateTextMessage:
+    TextMessageInput:
       type: object
       properties:
         content:
@@ -1978,7 +1978,7 @@ components:
         - content
       additionalProperties: false
       description: Text the end user typed.
-    CreateResponseMessage:
+    ResponseMessageInput:
       type: object
       properties:
         response:
@@ -1995,8 +1995,8 @@ components:
         A message from the end user: either text they typed, or a response to
         a component. A message is one or the other, never both.
       oneOf:
-        - $ref: '#/components/schemas/CreateTextMessage'
-        - $ref: '#/components/schemas/CreateResponseMessage'
+        - $ref: '#/components/schemas/TextMessageInput'
+        - $ref: '#/components/schemas/ResponseMessageInput'
     UserMessage:
       type: object
       properties:
@@ -2149,7 +2149,7 @@ components:
       type: object
       properties:
         message:
-          $ref: '#/components/schemas/CreateTextMessage'
+          $ref: '#/components/schemas/TextMessageInput'
       additionalProperties: false
       description: The conversation to start.
     Conversation:

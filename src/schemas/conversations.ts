@@ -1,12 +1,12 @@
 // An end user's conversations with the chat agent.
 import { z } from 'zod';
 import { named } from './registry.ts';
-import { CreateTextMessage } from './messages.ts';
+import { TextMessageInput } from './messages.ts';
 
 export const CreateConversation = named(
   'CreateConversation',
   z
-    .strictObject({ message: CreateTextMessage.optional() })
+    .strictObject({ message: TextMessageInput.optional() })
     .meta({ description: 'The conversation to start.' }),
 );
 
