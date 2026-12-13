@@ -16,8 +16,7 @@
     "build:openapi": "node scripts/build-openapi.ts",
     "check:generated": "node scripts/build-openapi.ts --check",
     "test": "vitest run",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm lint:spec && pnpm check:generated && pnpm check:examples && pnpm test",
-    "mock": "node src/mock/server.ts"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm lint:spec && pnpm check:generated && pnpm check:examples && pnpm test"
   },
   "repository": {
     "type": "git",

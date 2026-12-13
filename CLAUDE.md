@@ -12,10 +12,7 @@ An exploration of the Chat API with the AG-UI protocol taken out. It holds:
   defined with Zod in `src/schemas`, and the rest of the document, written
   in `openapi/document.yaml`
 - a site, built with Astro, for presenting the API to colleagues: concepts,
-  examples, a reference rendered by Scalar, and a mock of the API that
-  requests can be run against
-- `agent/`: a prototype of the agent, in Python with Strands, made and run
-  with the AgentCore CLI
+  examples and a reference rendered by Scalar
 
 It's for exploring and explaining a design, not for running in production,
 but the work should still be production quality: readable, consistent and
@@ -46,7 +43,7 @@ precedent before inventing something new.
 
 ## The API document
 
-- Change the document first, then the site and the mock to match. Change
+- Change the document first, then the site to match. Change
   a schema in `src/schemas`, and anything else in `openapi/document.yaml`,
   then run `pnpm build:openapi`. Never edit `openapi/chat-api.yaml` by
   hand.
@@ -123,15 +120,6 @@ because clients live in an app that end users don't always update.
   disable rules for taste.
 - Run `pnpm check` before committing. It's what a reviewer would run:
   formatting, linting, type checking, the document's checks and the tests.
-
-The agent in `agent/` is a Python project with its own tools: `uv` for
-dependencies, `ruff` to lint and format, and `pytest`. Its runtime's code is
-in `agent/app/chat`; run `uv run pytest`, `uv run ruff check` and
-`uv run ruff format --check` there before committing a change to it. The
-root's tools ignore it. Its events must stay valid against the document,
-in each version, which its tests check, so change the agent with the
-document. The version each component arrived in is in its
-`components.py`.
 
 ### Code
 

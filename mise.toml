@@ -1,10 +1,4 @@
-# Tool versions are read from .nvmrc, .python-version, package.json and
-# .tool-versions, rather than set here, so each stays the single source of
-# truth for the tools that read it too.
+# Tool versions are read from .nvmrc and package.json, rather than set here,
+# so each stays the single source of truth for the tools that read it too.
 [settings]
-idiomatic_version_file_enable_tools = ["node", "pnpm", "python"]
-
-# uv stops looking for .python-version at the agent's project root, so it
-# would otherwise use a Python it downloads itself rather than this one.
-[env]
-UV_PYTHON_PREFERENCE = "only-system"
+idiomatic_version_file_enable_tools = ["node", "pnpm"]

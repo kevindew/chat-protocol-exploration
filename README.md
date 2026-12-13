@@ -9,14 +9,11 @@ with a site to present it.
   the document in [`openapi/document.yaml`](openapi/document.yaml).
 - `src/`: the site, built with Astro as static files. The API reference is
   rendered with [Scalar](https://github.com/scalar/scalar).
-- `src/mock/`: a mock of the API, run on its own. The site doesn't need it.
-- [`agent/`](agent/README.md): a prototype of the agent behind the API, in
-  Python with Strands, run with the AgentCore CLI.
 
 ## Running it
 
-[mise](https://mise.jdx.dev) installs the versions of Node.js, pnpm,
-Python and uv this repo uses:
+[mise](https://mise.jdx.dev) installs the versions of Node.js and pnpm this
+repo uses:
 
 ```bash
 mise install
@@ -25,21 +22,6 @@ pnpm start
 ```
 
 Then open <http://localhost:4321>.
-
-## The mock API
-
-```bash
-pnpm mock
-```
-
-This runs a mock of the API at <http://localhost:4010>, with conversations
-kept in memory and a scripted agent in place of a model. It accepts any
-bearer token, streams the assistant's messages as the real API would, and honours
-the version asked for in `Accept` and `Content-Type`. It allows requests from any origin, so the reference's
-"Test" button can send requests to it.
-
-Its tests check every response and stream event it sends against the
-document.
 
 ## Versions
 
@@ -69,14 +51,6 @@ scenarios with this API. The demos are scripted conversations in
 `src/demos/demos.ts`, and `src/demos/demos.test.ts` checks every event and
 stored message against the document, in the demo's version and the
 versions before it.
-
-## The agent
-
-[`agent/`](agent/README.md) prototypes the agent: how it makes the API's
-components with tools, how its output becomes the API's stream events, and
-how the end user's answers reach it, using Strands interrupts. It's a
-Python project with its own tools, run with `agentcore dev`, and its tests
-check its events against the document.
 
 ## Checking the document
 
