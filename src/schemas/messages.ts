@@ -7,6 +7,8 @@ import { Feedback } from './feedback.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
+// Could be expanded with other kinds of input, such as several messages at
+// once or file uploads, each a new type in the union.
 export const CreateMessage = named(
   'CreateMessage',
   z.discriminatedUnion('type', [TextInput, ResponseInput]).meta({

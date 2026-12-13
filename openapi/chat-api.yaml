@@ -536,9 +536,10 @@ components:
         - data
       additionalProperties: false
       description: |-
-        The end user's response to an interactive component in a block, such
-        as the option they chose. A placeholder: each kind of response is
-        expected to get its own schema.
+        Speculative: a placeholder for the end user's response to an
+        interactive component in a block, such as the option they chose. Each
+        component that allows interaction is expected to get its own schema,
+        with its `responseInputType` and a validated structure for `data`.
     CreateConversation:
       type: object
       properties:
