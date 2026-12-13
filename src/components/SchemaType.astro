@@ -1,13 +1,10 @@
 ---
-// A type from the document, linking to the objects it's made of.
-import type { TypePart } from '../site/objects.ts';
+// A type from the document, with values in code.
+import type { TypePart } from '../site/reference.ts';
 
 type Props = { parts: TypePart[] };
 
 const { parts } = Astro.props;
 ---
 
-{parts.map((part) => {
-  const text = part.code ? <code>{part.text}</code> : part.text;
-  return part.href ? <a href={part.href}>{text}</a> : text;
-})}
+{parts.map((part) => (part.code ? <code>{part.text}</code> : part.text))}

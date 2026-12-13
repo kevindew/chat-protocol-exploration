@@ -5,6 +5,7 @@ import { loadSpec } from '../lib/spec.ts';
 import { apiVersions, defaultVersion } from '../lib/versions.ts';
 
 type RawOperation = {
+  operationId: string;
   summary: string;
   tags?: string[];
 };
@@ -24,14 +25,19 @@ export const spec = loadSpec();
 export const versions = apiVersions(spec);
 export const theDefaultVersion = defaultVersion(spec);
 
-/** The document's name in the reference, which Scalar makes its anchors from. */
+/** The document's name in Scalar's reference. */
 export const REFERENCE_TITLE = 'Agentic Chat API';
 
-// As Scalar makes them: lower case, with hyphens for spaces.
-const slug = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
+type Server = { url: string; variables?: Record<string, { default: string }> };
 
-const referenceHref = (method: string, path: string, tag?: string) =>
-  `/reference/#${slug(REFERENCE_TITLE)}/${tag ? `tag/${slug(tag)}/` : ''}${method}${path}`;
+/** The first server's address, with its variables' defaults. */
+export const serverUrl = (() => {
+  const server = (spec.servers as Server[])[0]!;
+  return server.url.replace(
+    /\{(\w+)\}/g,
+    (_, name: string) => server.variables?.[name]?.default ?? name,
+  );
+})();
 
 export const markdown = (text = '') => marked.parse(text, { async: false });
 
@@ -49,7 +55,7 @@ export function operations(): Operation[] {
         path,
         summary: operation.summary,
         tags,
-        referenceHref: referenceHref(method.toUpperCase(), path, tags[0]),
+        referenceHref: `/reference/#${operation.operationId}`,
       };
     }),
   );

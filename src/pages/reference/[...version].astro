@@ -1,0 +1,164 @@
+---
+import BodyView from '../../components/BodyView.astro';
+import HeaderTable from '../../components/HeaderTable.astro';
+import Page from '../../layouts/Page.astro';
+import { authenticationOf, referenceFor } from '../../site/reference.ts';
+import {
+  markdown,
+  serverUrl,
+  spec,
+  theDefaultVersion,
+  versions,
+} from '../../site/spec-data.ts';
+
+// /reference/ shows the default version, and /reference/{version}/ each one.
+export const getStaticPaths = () => [
+  { params: { version: undefined }, props: { version: theDefaultVersion } },
+  ...versions.map((v) => ({
+    params: { version: v.version },
+    props: { version: v.version },
+  })),
+];
+
+const { version } = Astro.props as { version: string };
+const info = versions.find((v) => v.version === version)!;
+const tags = referenceFor(spec, version);
+const auth = authenticationOf(spec);
+---
+
+<Page title={`API reference for ${version}`} section="reference" broad>
+  <div class="reference-header">
+    <h1>API reference</h1>
+    <div>
+      <label class="label" for="version">
+        Version
+      </label>
+      <select class="select" id="version" data-version-select>
+        {versions.map((v) => (
+          <option
+            value={`/reference/${v.version}/`}
+            selected={v.version === version}
+          >
+            {v.version} ({v.status})
+          </option>
+        ))}
+      </select>
+    </div>
+  </div>
+  <p class="lede">
+    The requests version {version} of the API accepts and what it returns, from
+    the OpenAPI document.
+  </p>
+  <p class="measure">
+    <strong class="tag tag--grey">{info.status}</strong>
+    {info.summary}
+  </p>
+
+  <h2 id="authentication">Authentication</h2>
+  <div class="measure" set:html={markdown(auth.description)} />
+  {auth.tokenUrl && (
+    <p class="measure">
+      Get a token from <code>{auth.tokenUrl}</code>
+      {auth.scopes.length > 0 && (
+        <>
+          {' '}
+          with the scope{auth.scopes.length > 1 && 's'}{' '}
+          {auth.scopes.map((scope, i) => (
+            <>
+              {i > 0 && ', '}
+              <code>{scope.name}</code>
+            </>
+          ))}
+        </>
+      )}
+      , and send it in the <code>Authorization</code> header as{' '}
+      <code>Bearer</code>.
+    </p>
+  )}
+  <p class="measure">
+    The examples use <code>$API_URL</code> for the API’s address, such as{' '}
+    <code>{serverUrl}</code>, and <code>$ACCESS_TOKEN</code> for the token.
+  </p>
+
+  <nav aria-label="Requests">
+    <h2>Requests</h2>
+    {tags.map((tag) => (
+      <>
+        <h3 class="contents__tag">{tag.name}</h3>
+        <ul>
+          {tag.operations.map((op) => (
+            <li>
+              <a href={`#${op.id}`}>{op.summary}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+  </nav>
+
+  {tags.map((tag) => (
+    <section>
+      <h2 id={`tag-${tag.name.toLowerCase()}`}>{tag.name}</h2>
+      {tag.description && (
+        <div class="measure" set:html={markdown(tag.description)} />
+      )}
+      {tag.operations.map((op) => (
+        <section class="operation" id={op.id}>
+          <div class="operation__main">
+            <h3>{op.summary}</h3>
+            <p>
+              <span class={`method method--${op.method.toLowerCase()}`}>
+                {op.method}
+              </span>{' '}
+              <code>{op.path}</code>
+              {op.streams && (
+                <>
+                  {' '}
+                  <strong class="tag tag--purple">Streams</strong>
+                </>
+              )}
+            </p>
+            {op.description && <div set:html={markdown(op.description)} />}
+
+            <h4>Headers</h4>
+            <HeaderTable headers={op.headers} />
+
+            {op.requestBody && (
+              <>
+                <h4>Request body</h4>
+                <BodyView body={op.requestBody} />
+              </>
+            )}
+
+            <h4>Responses</h4>
+            {op.responses.map((response) => (
+              <details class="response" open={response.status.startsWith('2')}>
+                <summary>
+                  <strong>{response.status}</strong> {response.summary}
+                </summary>
+                {response.description && (
+                  <div set:html={markdown(response.description)} />
+                )}
+                {response.headers.length > 0 && (
+                  <HeaderTable headers={response.headers} />
+                )}
+                {response.body && <BodyView body={response.body} />}
+              </details>
+            ))}
+          </div>
+          <aside class="operation__example" aria-label="Example request">
+            <pre><code>{op.curl}</code></pre>
+          </aside>
+        </section>
+      ))}
+    </section>
+  ))}
+</Page>
+
+<script>
+  // Each version is its own page, so choosing one loads it.
+  const select = document.querySelector<HTMLSelectElement>(
+    '[data-version-select]',
+  )!;
+  select.addEventListener('change', () => location.assign(select.value));
+</script>

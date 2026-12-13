@@ -13,8 +13,8 @@ Agentic Chat API, with its paths under `/agentic-chat`. It holds:
   defined with Zod in `src/schemas`, and the rest of the document, written
   in `openapi/document.yaml`
 - a site, built with Astro, for presenting the API to colleagues: concepts,
-  the objects each request uses, a reference rendered by Scalar, and the
-  philosophies behind the design
+  an API reference generated from the document for each version, Scalar's
+  rendering of the document, and the philosophies behind the design
 - `NOTES.md`: changes decided but not made yet, open questions, and what
   was taken out to make the API quicker to change. Read it before changing
   the API, and keep it up to date
@@ -100,7 +100,9 @@ because clients live in an app that end users don't always update.
 
 - Generate what the site shows about the API from the document (endpoints,
   objects, versions) so it can't drift from it. The concept pages are
-  prose, and link to the generated pages for fields.
+  prose, and link to the API reference for fields. The API reference
+  (`src/site/reference.ts`) lets a reader drill into each body's objects
+  with `details` elements, rather than listing objects separately.
 - The look borrows from GOV.UK: Helvetica Neue and the GOV.UK colour
   palette. Don't name GOV.UK on the site or use its crown, logo or
   typeface (GDS Transport), as this isn't a GOV.UK service.

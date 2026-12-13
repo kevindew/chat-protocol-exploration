@@ -8,8 +8,9 @@ with a site to present it.
 - [`openapi/chat-api.yaml`](openapi/chat-api.yaml): the OpenAPI 3.2 document,
   built from the schemas in `src/schemas`, defined with Zod, and the rest of
   the document in [`openapi/document.yaml`](openapi/document.yaml).
-- `src/`: the site, built with Astro as static files. The API reference is
-  rendered with [Scalar](https://github.com/scalar/scalar).
+- `src/`: the site, built with Astro as static files. Its API reference is
+  generated from the document for each version, and the Scalar API docs
+  render the whole document with [Scalar](https://github.com/scalar/scalar).
 - [`NOTES.md`](NOTES.md): what's decided but not done, what's still open,
   and what was taken out while the design settles.
 
@@ -55,6 +56,11 @@ pnpm build:openapi
 `pnpm check` fails if `openapi/chat-api.yaml` is out of date.
 
 ## Tooling notes
+
+The site's own API reference follows `contentSchema`, so it lists the
+fields of each event's `data`. [Redoc](https://github.com/Redocly/redoc) 3
+also supports OpenAPI 3.2, but shows `data` as only a string, since it
+doesn't read `contentSchema`.
 
 Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`
 examples, but doesn't yet follow `$ref`s to `components.mediaTypes`. The site

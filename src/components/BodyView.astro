@@ -1,0 +1,19 @@
+---
+// A request or response body: its media type, what it is and what it's
+// made of.
+import type { Body } from '../site/reference.ts';
+import { markdown } from '../site/spec-data.ts';
+import SchemaView from './SchemaView.astro';
+
+type Props = { body: Body };
+
+const { body } = Astro.props;
+---
+
+<p>
+  <code>{body.mediaType}</code>
+  {body.name && <span class="secondary"> {body.name}</span>}
+</p>
+{body.description && <div set:html={markdown(body.description)} />}
+{body.stream && body.view.kind === 'oneOf' && <p>Each event is one of:</p>}
+<SchemaView view={body.view} />

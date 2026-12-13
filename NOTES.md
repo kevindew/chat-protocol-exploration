@@ -9,8 +9,9 @@ to make the API quicker to change. Update this as the work happens.
   `pnpm build:openapi`.
 - Paths, responses, headers and hand-written examples are in
   `openapi/document.yaml`. Run `pnpm build:openapi` after changing it too.
-- `openapi/chat-api.yaml`, the objects page, the overview's list of requests
-  and the reference are all generated from those, so they follow on their own.
+- `openapi/chat-api.yaml`, the API reference, the overview's list of
+  requests and the Scalar API docs are all generated from those, so they
+  follow on their own.
 - The concept pages in `src/pages/concepts` are prose. Check them when a
   change renames something they mention.
 - `src/pages/philosophies.astro` records the principles the design follows.

@@ -1,0 +1,64 @@
+---
+// What a value is made of: its fields, or the kinds it can be, each to
+// drill into with a details element. It renders itself for what they hold.
+import type { SchemaView } from '../site/reference.ts';
+import { markdown, markdownInline } from '../site/spec-data.ts';
+import SchemaType from './SchemaType.astro';
+
+type Props = { view: SchemaView };
+
+const { view } = Astro.props;
+const summaryOf = (nested: SchemaView) =>
+  nested.kind === 'oneOf'
+    ? `Show the ${nested.variants.length} kinds`
+    : 'Show fields';
+---
+
+{view.kind === 'object' && (
+  <ul class="fields">
+    {view.fields.map((field) => (
+      <li class="field">
+        <p class="field__name">
+          <code>{field.name}</code>{' '}
+          <span class="field__type">
+            <SchemaType parts={field.type} />
+          </span>
+          {!field.required && <span class="secondary"> optional</span>}
+        </p>
+        {field.description && (
+          <p
+            class="field__description"
+            set:html={markdownInline(field.description)}
+          />
+        )}
+        {field.nested.kind !== 'none' && (
+          <details class="drill" open={field.jsonText}>
+            <summary>{summaryOf(field.nested)}</summary>
+            <Astro.self view={field.nested} />
+          </details>
+        )}
+      </li>
+    ))}
+  </ul>
+)}
+{view.kind === 'oneOf' && (
+  <ul class="variants">
+    {view.variants.map((variant) => (
+      <li>
+        <details class="drill">
+          <summary>
+            <code>{variant.label}</code>
+            {variant.name && <span class="secondary"> {variant.name}</span>}
+          </summary>
+          {variant.description && (
+            <div
+              class="drill__description"
+              set:html={markdown(variant.description)}
+            />
+          )}
+          <Astro.self view={variant.view} />
+        </details>
+      </li>
+    ))}
+  </ul>
+)}

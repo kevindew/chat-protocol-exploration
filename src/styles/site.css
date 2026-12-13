@@ -350,21 +350,102 @@ main {
   overflow-wrap: anywhere;
 }
 
-/* The objects page: its version picker sits to the right of the title. */
-.objects-header {
+/* The API reference: its version picker sits to the right of the title,
+   and each request's example beside it. */
+.page--broad .width-container {
+  max-width: 1300px;
+}
+.reference-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 0 30px;
 }
-.objects-header .select {
+.reference-header .select {
   margin-right: 0;
 }
-.object {
+.contents__tag {
+  font-size: 19px;
+  margin: 20px 0 5px;
+}
+.operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 0 40px;
+  align-items: start;
+  border-top: 1px solid var(--border);
+  padding-top: 30px;
   margin-top: 40px;
 }
-.object h3 {
+.operation h3 {
+  margin-top: 0;
+}
+.operation h4 {
+  font-size: 19px;
+  margin: 30px 0 10px;
+}
+.operation__example {
+  position: sticky;
+  top: 20px;
+}
+.operation__example pre {
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .operation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operation__example {
+    position: static;
+  }
+}
+.response {
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+}
+.response > summary {
+  cursor: pointer;
+  font-size: 19px;
+}
+.response[open] > summary {
+  margin-bottom: 10px;
+}
+.fields,
+.variants {
+  list-style: none;
+  padding-left: 0;
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.field {
+  border-top: 1px solid var(--light-grey);
+  padding: 8px 0;
+  margin: 0;
+}
+.field p {
+  margin: 0 0 5px;
+}
+.field__type {
+  color: var(--secondary-text);
+}
+.drill {
+  margin: 5px 0 0;
+}
+.drill > summary {
+  cursor: pointer;
+  color: var(--link);
+}
+.drill[open] > summary {
+  margin-bottom: 5px;
+}
+.drill > .fields,
+.drill > .variants,
+.drill > .drill__description {
+  border-left: 3px solid var(--border);
+  padding-left: 15px;
+}
+.variants > li {
   margin: 0 0 5px;
 }
 

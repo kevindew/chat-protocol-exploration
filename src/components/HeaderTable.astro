@@ -1,0 +1,34 @@
+---
+// The headers of a request or response.
+import type { Header } from '../site/reference.ts';
+import { markdownInline } from '../site/spec-data.ts';
+import SchemaType from './SchemaType.astro';
+
+type Props = { headers: Header[] };
+
+const { headers } = Astro.props;
+---
+
+<table class="table table--fields">
+  <thead>
+    <tr>
+      <th scope="col">Header</th>
+      <th scope="col">Value</th>
+      <th scope="col">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    {headers.map((header) => (
+      <tr>
+        <td>
+          <code>{header.name}</code>
+          {!header.required && <span class="secondary"> optional</span>}
+        </td>
+        <td>
+          <SchemaType parts={header.type} />
+        </td>
+        <td set:html={markdownInline(header.description)} />
+      </tr>
+    ))}
+  </tbody>
+</table>
