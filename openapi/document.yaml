@@ -257,7 +257,8 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed.
+        The message is text the end user typed, or a response to an
+        interactive component.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -273,6 +274,13 @@ paths:
                 dataValue:
                   type: textInput
                   content: How do I claim it?
+              response:
+                summary: A response to a component
+                dataValue:
+                  type: responseInput
+                  responseInputType: singleSelect
+                  data:
+                    optionId: employed
       responses:
         '200':
           summary: The stream

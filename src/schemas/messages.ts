@@ -2,17 +2,17 @@
 // messages read back.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
-import { TextInput } from './message-inputs.ts';
+import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
 export const CreateMessage = named(
   'CreateMessage',
-  z.discriminatedUnion('type', [TextInput]).meta({
+  z.discriminatedUnion('type', [TextInput, ResponseInput]).meta({
     description: md`
-      A message from the end user. Text they typed is the only kind of input
-      for now.
+      A message from the end user: text they typed, or a response to an
+      interactive component.
     `,
   }),
 );

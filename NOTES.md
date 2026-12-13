@@ -94,8 +94,12 @@ block delta's text for its fallback (now `fallback`).
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
-- **Responding to components.** Message inputs only take text for now.
-  Responses come back as a new input type once their shape is decided.
+- **Responding to components.** `ResponseInput` is a speculative
+  placeholder: `type` is `responseInput`, with a `responseInputType` and
+  `data` that can be anything. Each component that takes a response is
+  expected to get its own schema, discriminated by `responseInputType`,
+  with its `data` validated. Not yet decided: how a response says which
+  block it answers, and how it's recorded and read back.
 - **State.** Nothing is stored beyond the messages. AG-UI's shared state has
   no counterpart yet.
 

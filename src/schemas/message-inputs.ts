@@ -27,3 +27,27 @@ export const TextInput = named(
     }),
   }).meta({ description: 'Text the end user typed.' }),
 );
+
+// Speculative: a placeholder for the ways an end user can respond to an
+// interactive component in a block, such as choosing an option. Each
+// component that allows interaction is expected to have its own schema,
+// with its `responseInputType` and a validated structure for `data`.
+export const ResponseInput = named(
+  'ResponseInput',
+  MessageInputBase.extend({
+    type: z.literal('responseInput'),
+    responseInputType: z.string().meta({
+      description:
+        'The kind of response. Will be the discriminator between the kinds of response.',
+    }),
+    data: z.unknown().meta({
+      description: "The response. Will be constrained by the kind's schema.",
+    }),
+  }).meta({
+    description: md`
+      The end user's response to an interactive component in a block, such
+      as the option they chose. A placeholder: each kind of response is
+      expected to get its own schema.
+    `,
+  }),
+);

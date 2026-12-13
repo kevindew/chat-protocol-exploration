@@ -261,7 +261,8 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed.
+        The message is text the end user typed, or a response to an
+        interactive component.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -277,6 +278,13 @@ paths:
                 dataValue:
                   type: textInput
                   content: How do I claim it?
+              response:
+                summary: A response to a component
+                dataValue:
+                  type: responseInput
+                  responseInputType: singleSelect
+                  data:
+                    optionId: employed
       responses:
         '200':
           summary: The stream
@@ -505,6 +513,32 @@ components:
         - content
       additionalProperties: false
       description: Text the end user typed.
+    ResponseInput:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
+        type:
+          type: string
+          const: responseInput
+        responseInputType:
+          type: string
+          description: The kind of response. Will be the discriminator between the kinds of response.
+        data:
+          description: The response. Will be constrained by the kind's schema.
+      required:
+        - type
+        - responseInputType
+        - data
+      additionalProperties: false
+      description: |-
+        The end user's response to an interactive component in a block, such
+        as the option they chose. A placeholder: each kind of response is
+        expected to get its own schema.
     CreateConversation:
       type: object
       properties:
@@ -2005,13 +2039,15 @@ components:
     CreateMessage:
       oneOf:
         - $ref: '#/components/schemas/TextInput'
+        - $ref: '#/components/schemas/ResponseInput'
       description: |-
-        A message from the end user. Text they typed is the only kind of input
-        for now.
+        A message from the end user: text they typed, or a response to an
+        interactive component.
       discriminator:
         propertyName: type
         mapping:
           textInput: '#/components/schemas/TextInput'
+          responseInput: '#/components/schemas/ResponseInput'
     UserMessage:
       type: object
       properties:
