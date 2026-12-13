@@ -1,0 +1,118 @@
+# Notes
+
+What's been decided but not done, what's still open, and what was taken out
+to make the API quicker to change. Update this as the work happens.
+
+## Changing the API
+
+- Types are Zod schemas in `src/schemas`. Change them, then run
+  `pnpm build:openapi`.
+- Paths, responses, headers and hand-written examples are in
+  `openapi/document.yaml`. Run `pnpm build:openapi` after changing it too.
+- `openapi/chat-api.yaml`, the objects page, the overview's list of requests
+  and the reference are all generated from those, so they follow on their own.
+- The concept pages in `src/pages/concepts` are prose. Check them when a
+  change renames something they mention.
+- `pnpm check` checks it all.
+
+## Decided, not done
+
+### Components become blocks
+
+The base of every block:
+
+```text
+type="block"
+blockType=string
+id=uuid
+data=anything
+```
+
+`blockType` is the discriminator for the kinds of block:
+
+- **Text**: `blockType` is `text`, and `data` is an array of `TextContent`.
+- **Fallback**: `blockType` is `fallback`, with an extra field,
+  `unsupportedBlockType`, naming the block it stands in for. `data` is an
+  array of `TextContent`.
+- **Data blocks**: each structured component becomes a block whose
+  `blockType` is its name (`sources`, `singleSelect` and so on), with `data`
+  as now. Its text version moves from `fallback` to a
+  `fallbackTextContent` field, an array of `TextContent`.
+
+`TextContent` is already done: `{ type: "textContent", content, format }`,
+with `format` either `markdown` or `plain`.
+
+The rest of the change:
+
+- Messages' `components` become `blocks`, on user and assistant messages.
+- Stream events become `textBlock<state>`, `dataBlock<state>` and
+  `fallbackBlock<state>`, with the states each kind has now. Text and
+  fallback blocks have `Started`, `Delta`, `Ended`, and the whole block
+  sent at once (`textBlock`, `fallbackBlock`). Data blocks have `Started`,
+  `Delta`, `Snapshot`, `Ended` and `dataBlock`. `componentId` in their data
+  becomes `blockId`.
+- A response's `componentId` becomes `blockId`. Nothing else about
+  responses changes until their shape is decided (see below).
+- The schemas' names follow: `ComponentId` becomes `BlockId`,
+  `TextComponent` becomes `TextBlock`, `UnsupportedComponent` becomes
+  `FallbackBlock`, `StructuredComponent` becomes `DataBlock`, each
+  `…Component` becomes `…Block`, and `Fallback` becomes
+  `FallbackTextContent`.
+- The concept page on components, and the terminology in `CLAUDE.md`, talk
+  about blocks.
+
+Still to decide for the events: what the fields inside them are called,
+such as the started event's `component` (perhaps `blockType`) and a data
+block delta's text for its fallback (now `fallback`).
+
+## Open questions
+
+- **The shape of responses.** A sketch:
+
+  ```text
+  type="response"
+  responseType=string
+  id=uuid
+  data=json object
+  ```
+
+  `responseType` would be the discriminator. Not yet decided: whether `id`
+  is the response's own id, where the id of the block it answers goes
+  (perhaps a top-level `blockId`), and whether `responseType` names the kind
+  of block it answers (`singleSelect`, `multipleSelect`, `confirmation`).
+
+- **Blocks a client's version doesn't have.** Either the API rewrites them
+  as fallback blocks, which means each version's schemas list exactly the
+  blocks it has, or it sends them unchanged and clients show the
+  `fallbackTextContent` of any `blockType` they don't know.
+- **Starting a conversation safely.** A client whose request to start a
+  conversation times out can't tell whether it was made. An idempotency
+  key would let it try again.
+- **State.** Nothing is stored beyond the messages. AG-UI's shared state has
+  no counterpart yet.
+
+## Taken out while the design settles
+
+All of it is at the `before-simplify` tag. Restore a path with
+`git checkout before-simplify -- <path>`, then bring it up to date with the
+API as it is by then.
+
+- **The mock API**, `src/mock`: run with `pnpm mock`, with tests that checked
+  every response against the document.
+- **The prototype agent**, `agent/`: Python with Strands, run with the
+  AgentCore CLI, and the mise setup for Python and uv it needed
+  (`.python-version`, `.tool-versions`, and `UV_PYTHON_PREFERENCE` in
+  `mise.toml`).
+- **The component demos**, `src/demos` and `src/pages/components`: the
+  AG-UI prototypes' scenarios, done with this API.
+- **Generated examples**, `scripts/examples.ts`: messages and streams built
+  from scripted events, with the stream builder (`src/lib/exchange.ts`) and
+  JSON Patch (`src/lib/json-patch.ts`) they used.
+- **Three versions**: `2026-12-01`, `2027-03-01` and `2027-06-01`, with
+  `Display`, `Interactive` and `Extended` schemas, and the code that gave a
+  message or stream in an older version's shape (`src/lib/versioned.ts`).
+- **The site's examples**: the stream replay, the conversation previews and
+  the renderer behind them (`src/site/render.ts`), and the examples on the
+  concept pages.
+- **Hand-written types**, `src/lib/api-types.ts`, inferred from the schemas.
+  Code that needs a type can use `z.infer` on a schema instead.

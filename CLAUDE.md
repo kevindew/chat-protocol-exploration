@@ -12,7 +12,10 @@ An exploration of the Chat API with the AG-UI protocol taken out. It holds:
   defined with Zod in `src/schemas`, and the rest of the document, written
   in `openapi/document.yaml`
 - a site, built with Astro, for presenting the API to colleagues: concepts,
-  examples and a reference rendered by Scalar
+  the objects each request uses, and a reference rendered by Scalar
+- `NOTES.md`: changes decided but not made yet, open questions, and what
+  was taken out to make the API quicker to change. Read it before changing
+  the API, and keep it up to date
 
 It's for exploring and explaining a design, not for running in production,
 but the work should still be production quality: readable, consistent and
@@ -56,10 +59,8 @@ precedent before inventing something new.
   which Redocly doesn't check.
 - Give stream examples as `serializedValue` text, the way they go over the
   wire, and JSON examples as `dataValue`.
-- The message and stream examples are generated, from
-  `scripts/examples.ts`. Other examples are written in
-  `openapi/document.yaml` or, for a schema's own examples, in its
-  definition.
+- Examples are written in `openapi/document.yaml` or, for a schema's own
+  examples, in its definition.
 - Prefer OpenAPI 3.2 features where they fit, such as `itemSchema` for
   streams. Where a tool doesn't support one yet, work around it in the site
   (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a

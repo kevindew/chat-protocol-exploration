@@ -9,6 +9,8 @@ with a site to present it.
   the document in [`openapi/document.yaml`](openapi/document.yaml).
 - `src/`: the site, built with Astro as static files. The API reference is
   rendered with [Scalar](https://github.com/scalar/scalar).
+- [`NOTES.md`](NOTES.md): what's decided but not done, what's still open,
+  and what was taken out while the design settles.
 
 ## Running it
 
