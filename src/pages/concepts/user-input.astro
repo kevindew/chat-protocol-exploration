@@ -31,58 +31,47 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <h2>Responding to a component</h2>
   <div class="inset">
     <p>
-      Responses are being redesigned, in the speculative version{' '}
-      <code>2027-03-01</code>: version <code>2026-12-01</code> only accepts
-      text. For now a response is a placeholder, <code>responseInput</code>,
-      with a <code>responseInputType</code> and <code>data</code> that can be
-      anything. Each component that takes a response is expected to get its own
-      schema. Stored messages don’t hold responses for now. The sections below
-      describe how responses worked before, including where they were recorded.
+      Responses are being designed in the speculative version{' '}
+      <code>2027-03-01</code>. Version <code>2026-12-01</code> only accepts
+      text, and shows interactive blocks as their fallback text, so the end user
+      answers by typing. So far only a single select takes a response. Multiple
+      selects and confirmations will follow.
     </p>
   </div>
   <p class="measure">
-    A message can instead be a response to a question or a confirmation, such as
-    the option the end user chose. A message is text or a response, never both.
-    The response says which component it answers, by its id, and its data
-    depends on the kind of component.
+    Some data blocks ask the end user a question, such as a single select, where
+    they choose one option. A message can be a response to one of these instead
+    of text, but never both. The response gives the block’s id, its kind as{' '}
+    <code>responseInputType</code>, and what the end user chose, such as the
+    option’s id.
+  </p>
+  <ul class="measure">
+    <li>
+      Only blocks on the conversation’s latest assistant message take a
+      response. Otherwise the API returns <code>409 Conflict</code>.
+    </li>
+    <li>
+      A block takes one response. To change their answer, the end user says so
+      in text.
+    </li>
+  </ul>
+
+  <h2>Where responses are stored</h2>
+  <p class="measure">
+    The API stores a response as a user message with one text response block:
+    what the end user chose, as text, with the id of the block they responded
+    to. The agent gets the same text, as if the end user had typed it.
   </p>
   <p class="measure">
-    The agent takes the response as the end user’s next turn. The API stores it
-    as a user message that holds the response alone. A client shows what the end
-    user chose from the component the response answers, such as the option’s
-    label.
+    Blocks never change once they’re sent, so the block that asked the question
+    doesn’t record the answer. How a client shows which option was chosen, when
+    the conversation is opened again, isn’t designed yet.
   </p>
 
   <h2>Suggestions are sent as text</h2>
   <p class="measure">
     Some components only suggest what the end user might say, such as the
     options of a guiding question. Choosing one sends ordinary text, as if the
-    end user had typed it. Only components that show the answer take responses:
-    questions with options and confirmations.
-  </p>
-
-  <h2>Where responses are recorded</h2>
-  <p class="measure">
-    Components never change once they’re sent. A response is recorded beside
-    them, on the assistant message the component is on, with the user message
-    that gave it. That’s how an app shows what was chosen when the conversation
-    is opened again.
-  </p>
-  <ul class="measure">
-    <li>
-      A component can be responded to more than once. Its latest response is the
-      current one.
-    </li>
-    <li>
-      Normally only components on the latest assistant message accept a
-      response. Otherwise the API returns <code>409 Conflict</code>.
-    </li>
-  </ul>
-
-  <h2>The human in the loop</h2>
-  <p class="measure">
-    A confirmation lets the agent ask before it does something for the end user,
-    such as sending them an email. It waits for their answer, and only goes
-    ahead if they confirm.
+    end user had typed it. Only components that show the answer take responses.
   </p>
 </Page>

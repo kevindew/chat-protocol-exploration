@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
-import { Block, TextBlock } from './blocks.ts';
+import { Block, TextBlock, TextResponseBlock } from './blocks.ts';
 import { Feedback } from './feedback.ts';
 
 /**
@@ -39,7 +39,9 @@ export const UserMessage = z
       description:
         'When the message was stored, once the invocation it started succeeded.',
     }),
-    blocks: z.array(TextBlock).min(1),
+    blocks: z
+      .array(z.discriminatedUnion('type', [TextBlock, TextResponseBlock]))
+      .min(1),
   })
   .meta({ description: 'A message from the end user.' });
 

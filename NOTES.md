@@ -49,7 +49,8 @@ discriminator of the version's union of blocks, such as
 User and assistant messages carry `blocks` in place of `components`.
 Neither holds responses any more: the user message's `response` and the
 assistant message's `responses` are gone, with the legacy response
-schemas. User messages only have text blocks.
+schemas. User messages have text blocks, and from 2027-03-01 a text
+response block for a response.
 
 Still to do, each as a block with a `type` of its own:
 
@@ -77,7 +78,8 @@ and metadata events for now.
 ### Input components in 2027-03-01
 
 Responding to components is what the speculative version 2027-03-01
-explores. Decided, with `singleSelect` to be done first:
+explores. Done for `singleSelect`; `multipleSelect` and `confirmation`
+are still to do. Decided:
 
 - Three kinds of data block take a response: `singleSelect`,
   `multipleSelect` and `confirmation`, based on the legacy components

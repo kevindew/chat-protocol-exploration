@@ -19,6 +19,24 @@ export const TextBlock = named(
   }).meta({ description: 'Text, in a user or assistant message.' }),
 );
 
+export const TextResponseBlock = named(
+  'TextResponseBlock',
+  BlockBase.extend({
+    type: z.literal('textResponseBlock'),
+    blockId: z.uuid().meta({
+      description: 'The `id` of the block the end user responded to.',
+    }),
+    content: z.array(TextContent).min(1).meta({
+      description: 'What the end user chose, as text.',
+    }),
+  }).meta({
+    description: md`
+      The end user's response to an interactive block, in a user message,
+      as text.
+    `,
+  }),
+);
+
 /**
  * Structured data that a client renders as a component. Each kind of data
  * block, in data-blocks.ts, extends it with a `dataBlockType` and the shape

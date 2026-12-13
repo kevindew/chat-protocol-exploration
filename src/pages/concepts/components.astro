@@ -17,12 +17,20 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       in user and assistant messages.
     </li>
     <li>
+      <strong>Text response</strong> (<code>textResponseBlock</code>): the end
+      user’s response to a data block, as text, with the id of that block. In
+      user messages, from <code>2027-03-01</code>.
+    </li>
+    <li>
       <strong>Data</strong> (<code>dataBlock</code>): structured data that a
       client renders as a component, in assistant messages. Its{' '}
       <code>dataBlockType</code> says which kind it is:{' '}
       <code>guardrailTriggered</code>, <code>outOfScopeWarning</code> or{' '}
-      <code>sourcesSummary</code>. Its <code>fallbackContent</code> gives it as
-      text, for a client that can’t show that kind.
+      <code>sourcesSummary</code>. From <code>2027-03-01</code> it can also be{' '}
+      <code>singleSelect</code>, which the end user{' '}
+      <a href="/concepts/user-input/">responds to</a>. Its{' '}
+      <code>fallbackContent</code> gives it as text, for a client that can’t
+      show that kind.
     </li>
     <li>
       <strong>Fallback</strong> (<code>fallbackBlock</code>): text the server

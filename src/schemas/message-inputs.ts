@@ -28,27 +28,35 @@ export const TextInput = named(
   }).meta({ description: 'Text the end user typed.' }),
 );
 
-// Speculative: a placeholder for the ways an end user can respond to an
-// interactive component in a block, such as choosing an option. Each
-// component that allows interaction is expected to have its own schema,
-// with its `responseInputType` and a validated structure for `data`.
-export const ResponseInput = named(
-  'ResponseInput',
-  MessageInputBase.extend({
-    type: z.literal('responseInput'),
-    responseInputType: z.string().meta({
-      description:
-        'The kind of response. Will be the discriminator between the kinds of response.',
-    }),
-    data: z.unknown().meta({
-      description: "The response. Will be constrained by the kind's schema.",
+/**
+ * What every response to an interactive block has. Each kind extends it
+ * with the `dataBlockType` of the block it responds to as
+ * `responseInputType`, and the shape of its `data`, so it isn't named in
+ * the document.
+ */
+export const ResponseInput = MessageInputBase.extend({
+  type: z.literal('responseInput'),
+  responseInputType: z.string(),
+  blockId: z.uuid().meta({
+    description: md`
+      The \`id\` of the block the end user is responding to. It must be on
+      the conversation's latest assistant message, and not already have a
+      response.
+    `,
+  }),
+  data: z.unknown(),
+});
+
+export const SingleSelectResponseInput = named(
+  'SingleSelectResponseInput',
+  ResponseInput.extend({
+    responseInputType: z.literal('singleSelect'),
+    data: z.strictObject({
+      optionId: z.string().min(1).meta({
+        description: 'The `id` of the option the end user chose.',
+      }),
     }),
   }).meta({
-    description: md`
-      Speculative: a placeholder for the end user's response to an
-      interactive component in a block, such as the option they chose. Each
-      component that allows interaction is expected to get its own schema,
-      with its \`responseInputType\` and a validated structure for \`data\`.
-    `,
+    description: "The end user's choice in a single select.",
   }),
 );

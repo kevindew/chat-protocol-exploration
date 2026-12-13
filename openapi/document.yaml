@@ -231,7 +231,7 @@ paths:
             application/vnd.chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/MessagesPageV20261201'
+              $ref: '#/components/mediaTypes/MessagesPageV20270301'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -253,7 +253,13 @@ paths:
         with it and streams the assistant's message as Server-Sent Events.
 
         The message is text the end user typed. From 2027-03-01, it can
-        also be a response to an interactive component.
+        also be a response to an interactive block, such as the option they
+        chose in a single select. The API stores a response as a user
+        message with a text response block, and the agent gets it as text.
+
+        Only blocks on the conversation's latest assistant message take a
+        response, and each takes one. Responding to any other block
+        returns `409`.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -273,10 +279,11 @@ paths:
               followUp:
                 $ref: '#/components/examples/TextInput'
               response:
-                summary: A response to a component
+                summary: A response to a single select
                 dataValue:
                   type: responseInput
                   responseInputType: singleSelect
+                  blockId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
                   data:
                     optionId: employed
       responses:
@@ -288,7 +295,7 @@ paths:
             text/event-stream; version=2026-12-01:
               $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
+              $ref: '#/components/mediaTypes/InvokeStreamV20270301'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -297,7 +304,9 @@ paths:
           $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Conflict
-          description: The agent is still working on an earlier message.
+          description: |
+            The agent is still working on an earlier message, or the block a
+            response is for doesn't take one.
           headers: {}
           content:
             application/vnd.chat+json:
@@ -308,6 +317,10 @@ paths:
                   summary: The agent is still working
                   dataValue:
                     error: An invocation is already in progress on this conversation
+                blockClosed:
+                  summary: The block doesn't take a response
+                  dataValue:
+                    error: Block 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73 isn't on the latest assistant message, or already has a response
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -458,9 +471,15 @@ components:
     MessagesPageV20261201:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
+    MessagesPageV20270301:
+      schema:
+        $ref: '#/components/schemas/MessagesPageV20270301'
     InvokeStreamV20261201:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20261201'
+    InvokeStreamV20270301:
+      itemSchema:
+        $ref: '#/components/schemas/StreamEventV20270301'
   responses:
     Unauthorized:
       summary: Unauthorized

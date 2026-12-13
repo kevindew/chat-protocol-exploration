@@ -235,7 +235,7 @@ paths:
             application/vnd.chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/MessagesPageV20261201'
+              $ref: '#/components/mediaTypes/MessagesPageV20270301'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -257,7 +257,13 @@ paths:
         with it and streams the assistant's message as Server-Sent Events.
 
         The message is text the end user typed. From 2027-03-01, it can
-        also be a response to an interactive component.
+        also be a response to an interactive block, such as the option they
+        chose in a single select. The API stores a response as a user
+        message with a text response block, and the agent gets it as text.
+
+        Only blocks on the conversation's latest assistant message take a
+        response, and each takes one. Responding to any other block
+        returns `409`.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -277,10 +283,11 @@ paths:
               followUp:
                 $ref: '#/components/examples/TextInput'
               response:
-                summary: A response to a component
+                summary: A response to a single select
                 dataValue:
                   type: responseInput
                   responseInputType: singleSelect
+                  blockId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
                   data:
                     optionId: employed
       responses:
@@ -292,7 +299,7 @@ paths:
             text/event-stream; version=2026-12-01:
               $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
+              $ref: '#/components/mediaTypes/InvokeStreamV20270301'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -301,7 +308,9 @@ paths:
           $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Conflict
-          description: The agent is still working on an earlier message.
+          description: |
+            The agent is still working on an earlier message, or the block a
+            response is for doesn't take one.
           headers: {}
           content:
             application/vnd.chat+json:
@@ -312,6 +321,10 @@ paths:
                   summary: The agent is still working
                   dataValue:
                     error: An invocation is already in progress on this conversation
+                blockClosed:
+                  summary: The block doesn't take a response
+                  dataValue:
+                    error: Block 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73 isn't on the latest assistant message, or already has a response
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -462,9 +475,15 @@ components:
     MessagesPageV20261201:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
+    MessagesPageV20270301:
+      schema:
+        $ref: '#/components/schemas/MessagesPageV20270301'
     InvokeStreamV20261201:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20261201'
+    InvokeStreamV20270301:
+      itemSchema:
+        $ref: '#/components/schemas/StreamEventV20270301'
   schemas:
     TextContent:
       type: object
@@ -508,6 +527,34 @@ components:
         - content
       additionalProperties: false
       description: Text, in a user or assistant message.
+    TextResponseBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: textResponseBlock
+        blockId:
+          type: string
+          format: uuid
+          description: The `id` of the block the end user responded to.
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+          description: What the end user chose, as text.
+      required:
+        - id
+        - type
+        - blockId
+        - content
+      additionalProperties: false
+      description: |-
+        The end user's response to an interactive block, in a user message,
+        as text.
     FallbackBlock:
       type: object
       properties:
@@ -645,6 +692,88 @@ components:
         - fallbackContent
       additionalProperties: false
       description: The sources the message is based on.
+    SingleSelectDataBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: dataBlock
+        dataBlockType:
+          type: string
+          const: singleSelect
+        data:
+          type: object
+          properties:
+            prompt:
+              type: string
+              minLength: 1
+            options:
+              minItems: 2
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    minLength: 1
+                    description: Unique within the block.
+                  label:
+                    type: string
+                    minLength: 1
+                  hint:
+                    type: string
+                    minLength: 1
+                required:
+                  - id
+                  - label
+                additionalProperties: false
+          required:
+            - prompt
+            - options
+          additionalProperties: false
+        fallbackContent:
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+          description: |-
+            The block as text, for a client that can't show this kind of data
+            block. Empty if it has no text version.
+      required:
+        - id
+        - type
+        - dataBlockType
+        - data
+        - fallbackContent
+      additionalProperties: false
+      description: |-
+        A question the end user answers by choosing one option. The client
+        sends their choice as a `singleSelect` response input.
+      examples:
+        - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+          type: dataBlock
+          dataBlockType: singleSelect
+          data:
+            prompt: Which of these describes you?
+            options:
+              - id: employed
+                label: Employed
+              - id: selfEmployed
+                label: Self-employed
+                hint: You run your own business
+              - id: notWorking
+                label: Not working
+          fallbackContent:
+            - type: textContent
+              format: markdown
+              text: |-
+                Which of these describes you?
+
+                - Employed
+                - Self-employed: you run your own business
+                - Not working
     Conversation:
       type: object
       properties:
@@ -701,7 +830,7 @@ components:
         - content
       additionalProperties: false
       description: Text the end user typed.
-    ResponseInput:
+    SingleSelectResponseInput:
       type: object
       properties:
         idempotencyKey:
@@ -715,19 +844,31 @@ components:
           const: responseInput
         responseInputType:
           type: string
-          description: The kind of response. Will be the discriminator between the kinds of response.
+          const: singleSelect
+        blockId:
+          type: string
+          format: uuid
+          description: |-
+            The `id` of the block the end user is responding to. It must be on
+            the conversation's latest assistant message, and not already have a
+            response.
         data:
-          description: The response. Will be constrained by the kind's schema.
+          type: object
+          properties:
+            optionId:
+              type: string
+              minLength: 1
+              description: The `id` of the option the end user chose.
+          required:
+            - optionId
+          additionalProperties: false
       required:
         - type
         - responseInputType
+        - blockId
         - data
       additionalProperties: false
-      description: |-
-        Speculative: a placeholder for the end user's response to an
-        interactive component in a block, such as the option they chose. Each
-        component that allows interaction is expected to get its own schema,
-        with its `responseInputType` and a validated structure for `data`.
+      description: The end user's choice in a single select.
     Reaction:
       type: string
       enum:
@@ -1384,19 +1525,319 @@ components:
         - $ref: '#/components/schemas/DataBlockDeltaEvent'
         - $ref: '#/components/schemas/DataBlockEndedEvent'
         - $ref: '#/components/schemas/DataBlockEventV20261201'
+    ResponseInputsV20270301:
+      title: ResponseInputs
+      oneOf:
+        - $ref: '#/components/schemas/SingleSelectResponseInput'
+      description: |-
+        The end user's response to an interactive block, such as the option
+        they chose. `responseInputType` is the `dataBlockType` of the block
+        it responds to.
+      discriminator:
+        propertyName: responseInputType
+        mapping:
+          singleSelect: '#/components/schemas/SingleSelectResponseInput'
     CreateMessageV20270301:
       title: CreateMessage
       oneOf:
         - $ref: '#/components/schemas/TextInput'
-        - $ref: '#/components/schemas/ResponseInput'
+        - $ref: '#/components/schemas/ResponseInputsV20270301'
       description: |-
         A message from the end user: text they typed, or a response to an
-        interactive component.
+        interactive block.
       discriminator:
         propertyName: type
         mapping:
           textInput: '#/components/schemas/TextInput'
-          responseInput: '#/components/schemas/ResponseInput'
+          responseInput: '#/components/schemas/ResponseInputsV20270301'
+    DataBlocksV20270301:
+      title: DataBlocks
+      oneOf:
+        - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
+        - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
+        - $ref: '#/components/schemas/SourcesSummaryDataBlock'
+        - $ref: '#/components/schemas/SingleSelectDataBlock'
+      description: |-
+        The kinds of data block in version 2027-03-01: structured data that a
+        client renders as a component, in an assistant message.
+        `dataBlockType` says which kind it is.
+      discriminator:
+        propertyName: dataBlockType
+        mapping:
+          guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
+          outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
+          sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
+          singleSelect: '#/components/schemas/SingleSelectDataBlock'
+    BlocksV20270301:
+      title: Blocks
+      oneOf:
+        - $ref: '#/components/schemas/TextBlock'
+        - $ref: '#/components/schemas/DataBlocksV20270301'
+        - $ref: '#/components/schemas/FallbackBlock'
+      description: |-
+        A part of an assistant message, of a `type`: text, structured data
+        that a client renders as a component, or text in place of a block
+        that isn't suitable for the client's version.
+      discriminator:
+        propertyName: type
+        mapping:
+          textBlock: '#/components/schemas/TextBlock'
+          dataBlock: '#/components/schemas/DataBlocksV20270301'
+          fallbackBlock: '#/components/schemas/FallbackBlock'
+    UserMessageV20270301:
+      title: UserMessage
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: user
+        receivedAt:
+          type: string
+          format: date-time
+          description: When the message reached the API. Messages are listed in the order they were received.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was stored, once the invocation it started succeeded.
+        blocks:
+          minItems: 1
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/TextBlock'
+              - $ref: '#/components/schemas/TextResponseBlock'
+            discriminator:
+              propertyName: type
+              mapping:
+                textBlock: '#/components/schemas/TextBlock'
+                textResponseBlock: '#/components/schemas/TextResponseBlock'
+          description: |-
+            What the end user sent: one text block with the plain text they
+            typed, or one text response block for a response.
+      required:
+        - id
+        - type
+        - messageType
+        - receivedAt
+        - createdAt
+        - blocks
+      additionalProperties: false
+      description: A message from the end user.
+    AssistantMessageV20270301:
+      title: AssistantMessage
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: message
+        messageType:
+          type: string
+          const: assistant
+        receivedAt:
+          type: string
+          format: date-time
+          description: When the agent started the message. Messages are listed in the order they were received.
+        firstOutputAt:
+          type: string
+          format: date-time
+          description: When the first of the message was sent to the client.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the message was stored, once the invocation succeeded.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlocksV20270301'
+          description: The message, as blocks in the order they're shown.
+        feedback:
+          description: The end user's reaction, or `null` if they haven't reacted.
+          oneOf:
+            - $ref: '#/components/schemas/Feedback'
+            - type: 'null'
+        feedbackUrl:
+          description: The relative path to give feedback on this message, or `null` once it has feedback.
+          type:
+            - string
+            - 'null'
+      required:
+        - id
+        - type
+        - messageType
+        - receivedAt
+        - firstOutputAt
+        - createdAt
+        - updatedAt
+        - blocks
+        - feedback
+        - feedbackUrl
+      additionalProperties: false
+      description: |-
+        A complete message from the assistant. Its blocks are fixed once the
+        invocation succeeds.
+    MessagesV20270301:
+      title: Messages
+      oneOf:
+        - $ref: '#/components/schemas/UserMessageV20270301'
+        - $ref: '#/components/schemas/AssistantMessageV20270301'
+      description: A message in a conversation, from the end user or the assistant.
+      discriminator:
+        propertyName: messageType
+        mapping:
+          user: '#/components/schemas/UserMessageV20270301'
+          assistant: '#/components/schemas/AssistantMessageV20270301'
+    MessagesPageV20270301:
+      title: MessagesPage
+      type: object
+      properties:
+        messages:
+          maxItems: 100
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagesV20270301'
+        earlierMessagesUrl:
+          description: The relative path to the page before this one, or `null` at the start of the conversation.
+          type:
+            - string
+            - 'null'
+        laterMessagesUrl:
+          description: The relative path to the page after this one, or `null` at the latest message.
+          type:
+            - string
+            - 'null'
+      required:
+        - messages
+        - earlierMessagesUrl
+        - laterMessagesUrl
+      additionalProperties: false
+      description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
+    DataBlockStartedEventV20270301:
+      title: DataBlockStartedEvent
+      type: object
+      properties:
+        event:
+          type: string
+          const: dataBlockStartedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: dataBlockStartedEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              dataBlockType:
+                type: string
+                enum:
+                  - guardrailTriggered
+                  - outOfScopeWarning
+                  - sourcesSummary
+                  - singleSelect
+                description: The kind of data block.
+              data: {}
+              fallbackContent:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextContent'
+            required:
+              - type
+              - blockId
+              - dataBlockType
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        A data block has started, after the blocks started before it.
+        `data` and `fallbackContent` are where it starts: an empty object
+        and an empty array if left out. They're built up by
+        `dataBlockDeltaEvent` events until it ends.
+    DataBlockEventV20270301:
+      title: DataBlockEvent
+      type: object
+      properties:
+        event:
+          type: string
+          const: dataBlockEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: dataBlockEvent
+              block:
+                $ref: '#/components/schemas/DataBlocksV20270301'
+            required:
+              - type
+              - block
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        A whole data block, sent at once rather than streamed, after the
+        blocks started before it.
+    StreamEventV20270301:
+      title: StreamEvent
+      description: |-
+        One Server-Sent Event of a stream. `event` names the kind of event
+        and `data` holds a JSON document for it, whose `type` is the same as
+        `event`.
+
+        A stream follows one invocation of the agent with the end user's
+        message. It opens with `invokeStartedEvent`, then the events that
+        build the assistant message, and ends with exactly one of
+        `invokeSucceededEvent` or `invokeFailedEvent`.
+
+        The assistant message's blocks are built in the order they start. A
+        block is either sent whole, in a `textBlockEvent` or
+        `dataBlockEvent`, or streamed: started, changed by deltas, then
+        ended. Several can be open at once, told
+        apart by `blockId`.
+
+        Clients should ignore events with an `event` they don't recognise, so
+        new kinds can be added without breaking them.
+      type: object
+      required:
+        - event
+        - data
+      properties:
+        event:
+          type: string
+        data:
+          type: string
+          contentMediaType: application/json
+      oneOf:
+        - $ref: '#/components/schemas/InvokeStartedEvent'
+        - $ref: '#/components/schemas/InvokeSucceededEvent'
+        - $ref: '#/components/schemas/InvokeFailedEvent'
+        - $ref: '#/components/schemas/TextBlockStartedEvent'
+        - $ref: '#/components/schemas/TextBlockDeltaEvent'
+        - $ref: '#/components/schemas/TextBlockEndedEvent'
+        - $ref: '#/components/schemas/TextBlockEvent'
+        - $ref: '#/components/schemas/DataBlockStartedEventV20270301'
+        - $ref: '#/components/schemas/DataBlockDeltaEvent'
+        - $ref: '#/components/schemas/DataBlockEndedEvent'
+        - $ref: '#/components/schemas/DataBlockEventV20270301'
   responses:
     Unauthorized:
       summary: Unauthorized

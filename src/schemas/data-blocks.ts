@@ -1,7 +1,7 @@
 // The kinds of data block, each extending DataBlock. Which of them a
 // message can have depends on the API version: see v20261201/schemas.ts.
 import { z } from 'zod';
-import { named } from './registry.ts';
+import { named, md } from './registry.ts';
 import { DataBlock } from './blocks.ts';
 
 export const GuardrailTriggeredDataBlock = named(
@@ -33,4 +33,57 @@ export const SourcesSummaryDataBlock = named(
         .min(1),
     }),
   }).meta({ description: 'The sources the message is based on.' }),
+);
+
+export const SingleSelectDataBlock = named(
+  'SingleSelectDataBlock',
+  DataBlock.extend({
+    dataBlockType: z.literal('singleSelect'),
+    data: z.strictObject({
+      prompt: z.string().min(1),
+      options: z
+        .array(
+          z.strictObject({
+            id: z
+              .string()
+              .min(1)
+              .meta({ description: 'Unique within the block.' }),
+            label: z.string().min(1),
+            hint: z.string().min(1).optional(),
+          }),
+        )
+        .min(2),
+    }),
+  }).meta({
+    description: md`
+      A question the end user answers by choosing one option. The client
+      sends their choice as a \`singleSelect\` response input.
+    `,
+    examples: [
+      {
+        id: '7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73',
+        type: 'dataBlock',
+        dataBlockType: 'singleSelect',
+        data: {
+          prompt: 'Which of these describes you?',
+          options: [
+            { id: 'employed', label: 'Employed' },
+            {
+              id: 'selfEmployed',
+              label: 'Self-employed',
+              hint: 'You run your own business',
+            },
+            { id: 'notWorking', label: 'Not working' },
+          ],
+        },
+        fallbackContent: [
+          {
+            type: 'textContent',
+            format: 'markdown',
+            text: 'Which of these describes you?\n\n- Employed\n- Self-employed: you run your own business\n- Not working',
+          },
+        ],
+      },
+    ],
+  }),
 );
