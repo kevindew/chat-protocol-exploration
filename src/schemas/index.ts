@@ -9,11 +9,8 @@ export * from './conversations.ts';
 export * from './message-inputs.ts';
 export * from './messages.ts';
 export * from './feedback.ts';
-// What differs in each API version.
-export * from './v20261201/schemas.ts';
 export * from './json-patch.ts';
 export * from './events.ts';
 export * from './errors.ts';
-// Not yet migrated to the API's current shapes and terms (see NOTES.md).
-export * from './legacy/components.ts';
-export * from './legacy/events.ts';
+// What differs in each API version.
+export * from './v20261201/schemas.ts';

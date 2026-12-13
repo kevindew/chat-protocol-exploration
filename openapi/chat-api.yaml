@@ -97,8 +97,9 @@ paths:
         response streams the assistant's message as Server-Sent Events.
 
         The conversation is only kept if the invocation succeeds. Its id
-        comes at the end of the stream, in a `metadata` event of type
-        `conversation` just before `invokeSucceeded`, once it's stored. If
+        comes at the end of the stream, in a `metadataEvent` with
+        `conversation` metadata just before `invokeSucceededEvent`, once it's
+        stored. If
         the invocation fails, nothing is stored and the stream has no id.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
@@ -463,10 +464,10 @@ components:
         $ref: '#/components/schemas/MessagesPageV20261201'
     InvokeStream:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/StreamEventV20261201'
     InvokeStreamWithConversation:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/StreamEventV20261201'
   schemas:
     TextContent:
       type: object
@@ -816,6 +817,553 @@ components:
         - blocks
       additionalProperties: false
       description: A message from the end user.
+    JsonPatchOperation:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+            - add
+            - remove
+            - replace
+            - move
+            - copy
+            - test
+        path:
+          type: string
+          description: A JSON Pointer (RFC 6901) to the place to change.
+        from:
+          type: string
+          description: A JSON Pointer to the value to move or copy.
+        value: {}
+      required:
+        - op
+        - path
+      additionalProperties: false
+    JsonPatch:
+      minItems: 1
+      type: array
+      items:
+        $ref: '#/components/schemas/JsonPatchOperation'
+      description: A JSON Patch (RFC 6902) document.
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+      additionalProperties: false
+      description: A request the API could not fulfil.
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: object
+          properties:
+            formErrors:
+              type: array
+              items:
+                type: string
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+          required:
+            - formErrors
+            - fieldErrors
+          additionalProperties: false
+          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
+      required:
+        - error
+        - details
+      additionalProperties: false
+      description: A header, parameter or body that failed validation.
+    GatewayMessage:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+      additionalProperties: false
+      description: API Gateway's default error body.
+    InvokeStartedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeStartedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: invokeStartedEvent
+              messageId:
+                type: string
+                format: uuid
+                description: The assistant message's id.
+              receivedAt:
+                type: string
+                format: date-time
+                description: When the agent started the message, its `receivedAt`.
+            required:
+              - type
+              - messageId
+              - receivedAt
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The agent has been invoked with the end user's message and has started
+        the assistant message. The user message is recorded with it if the
+        invocation succeeds.
+    InvokeSucceededEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeSucceededEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: invokeSucceededEvent
+              messageId:
+                type: string
+                format: uuid
+              feedbackUrl:
+                type: string
+                description: The relative path to give feedback on the message.
+              firstOutputAt:
+                type: string
+                format: date-time
+                description: When the first of the assistant message was sent, its `firstOutputAt`.
+              createdAt:
+                type: string
+                format: date-time
+                description: When the messages were stored, their `createdAt`. It's also the assistant message's `updatedAt`.
+            required:
+              - type
+              - messageId
+              - feedbackUrl
+              - firstOutputAt
+              - createdAt
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The invocation succeeded, and the user message and assistant message are
+        stored, with the times in `data`. From here the assistant message can be
+        given feedback, at `feedbackUrl`.
+    InvokeFailedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: invokeFailedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: invokeFailedEvent
+              error:
+                type: string
+            required:
+              - type
+              - error
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The invocation failed, for the reason in `error`. Blocks still open
+        are not ended first, and nothing is stored: neither the user message
+        nor the partial assistant message. The client can offer to send the
+        message again.
+    TextBlockStartedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: textBlockStartedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: textBlockStartedEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              format:
+                type: string
+                enum:
+                  - markdown
+                  - plain
+                description: The format of the text content the deltas add to.
+            required:
+              - type
+              - blockId
+              - format
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        A text block has started, after the blocks started before it. Its text
+        arrives in `textBlockDeltaEvent` events.
+    TextBlockDeltaEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: textBlockDeltaEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: textBlockDeltaEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              delta:
+                type: string
+                minLength: 1
+              format:
+                type: string
+                enum:
+                  - markdown
+                  - plain
+                description: 'How to read `text`: as Markdown, or as plain text without formatting.'
+            required:
+              - type
+              - blockId
+              - delta
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        The next piece of a text block's text, added to the end of its last
+        text content. A `format` different from the last text content's
+        starts a new text content in that format.
+    TextBlockEndedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: textBlockEndedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: textBlockEndedEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+            required:
+              - type
+              - blockId
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: The text block is complete.
+    TextBlockEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: textBlockEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: textBlockEvent
+              block:
+                $ref: '#/components/schemas/TextBlock'
+            required:
+              - type
+              - block
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        A whole text block, sent at once rather than streamed, after the
+        blocks started before it.
+    DataBlockDeltaEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: dataBlockDeltaEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: dataBlockDeltaEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              patch:
+                description: A JSON Patch (RFC 6902) to apply to the block's `data`.
+                $ref: '#/components/schemas/JsonPatch'
+              fallbackContentDelta:
+                description: |-
+                  Text to add to the end of the block's last fallback content,
+                  starting a markdown one if it has none.
+                type: string
+                minLength: 1
+            required:
+              - type
+              - blockId
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: A change to a data block.
+    DataBlockSnapshotEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: dataBlockSnapshotEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: dataBlockSnapshotEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              data: {}
+            required:
+              - type
+              - blockId
+              - data
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: The whole of a data block's `data`, replacing what it had.
+    DataBlockEndedEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: dataBlockEndedEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: dataBlockEndedEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+            required:
+              - type
+              - blockId
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: The data block is complete.
+    StatusActivity:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: status
+        data:
+          oneOf:
+            - type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+              required:
+                - text
+              additionalProperties: false
+            - type: 'null'
+      required:
+        - activityId
+        - type
+        - data
+      additionalProperties: false
+      description: What the agent is doing, in words, such as "Searching guidance".
+      examples:
+        - activityId: 2c8e4f1a-6b3d-4a97-8e25-1f0d9c7b3a64
+          type: status
+          data:
+            text: Searching guidance
+    Activity:
+      oneOf:
+        - $ref: '#/components/schemas/StatusActivity'
+      description: Something the agent is doing, of a `type`.
+      discriminator:
+        propertyName: type
+        mapping:
+          status: '#/components/schemas/StatusActivity'
+    ActivitySnapshotEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: activitySnapshotEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: activitySnapshotEvent
+              activity:
+                $ref: '#/components/schemas/Activity'
+            required:
+              - type
+              - activity
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: |-
+        What the agent is doing, such as searching, for the client to show while
+        it waits. The activity replaces any with the same `activityId`; one with
+        `data` of `null` clears it. Activities aren't part of the assistant
+        message.
+    ActivityDeltaEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: activityDeltaEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: activityDeltaEvent
+              activityId:
+                type: string
+                format: uuid
+              patch:
+                $ref: '#/components/schemas/JsonPatch'
+            required:
+              - type
+              - activityId
+              - patch
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: A change to an activity's `data`, as a JSON Patch (RFC 6902).
+    ConversationMetadata:
+      type: object
+      properties:
+        type:
+          type: string
+          const: conversation
+        data:
+          type: object
+          properties:
+            conversationId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+          required:
+            - conversationId
+            - createdAt
+          additionalProperties: false
+      required:
+        - type
+        - data
+      additionalProperties: false
+      description: |-
+        The conversation was stored. Only sent when starting one, just
+        before `invokeSucceededEvent`.
+    Metadata:
+      oneOf:
+        - $ref: '#/components/schemas/ConversationMetadata'
+      description: Information about a stream, of a `type`.
+      discriminator:
+        propertyName: type
+        mapping:
+          conversation: '#/components/schemas/ConversationMetadata'
+    MetadataEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          const: metadataEvent
+        data:
+          contentMediaType: application/json
+          contentSchema:
+            type: object
+            properties:
+              type:
+                type: string
+                const: metadataEvent
+              metadata:
+                $ref: '#/components/schemas/Metadata'
+            required:
+              - type
+              - metadata
+            additionalProperties: false
+      required:
+        - event
+        - data
+      description: Information about the stream that isn't part of a message.
     DataBlocksV20261201:
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
@@ -938,1857 +1486,97 @@ components:
         - laterMessagesUrl
       additionalProperties: false
       description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
-    JsonPatchOperation:
-      type: object
-      properties:
-        op:
-          type: string
-          enum:
-            - add
-            - remove
-            - replace
-            - move
-            - copy
-            - test
-        path:
-          type: string
-          description: A JSON Pointer (RFC 6901) to the place to change.
-        from:
-          type: string
-          description: A JSON Pointer to the value to move or copy.
-        value: {}
-      required:
-        - op
-        - path
-      additionalProperties: false
-    JsonPatch:
-      minItems: 1
-      type: array
-      items:
-        $ref: '#/components/schemas/JsonPatchOperation'
-      description: A JSON Patch (RFC 6902) document.
-    Error:
-      type: object
-      properties:
-        error:
-          type: string
-      required:
-        - error
-      additionalProperties: false
-      description: A request the API could not fulfil.
-    ValidationError:
-      type: object
-      properties:
-        error:
-          type: string
-        details:
-          type: object
-          properties:
-            formErrors:
-              type: array
-              items:
-                type: string
-            fieldErrors:
-              type: object
-              additionalProperties:
-                type: array
-                items:
-                  type: string
-          required:
-            - formErrors
-            - fieldErrors
-          additionalProperties: false
-          description: The problems, as `formErrors` for the input as a whole and `fieldErrors` keyed by field name.
-      required:
-        - error
-        - details
-      additionalProperties: false
-      description: A header, parameter or body that failed validation.
-    GatewayMessage:
-      type: object
-      properties:
-        message:
-          type: string
-      required:
-        - message
-      additionalProperties: false
-      description: API Gateway's default error body.
-    ComponentId:
-      type: string
-      format: uuid
-      description: Assigned by the server, and unique across conversations.
-    Fallback:
-      minItems: 1
-      type: array
-      items:
-        $ref: '#/components/schemas/TextContent'
-      description: |-
-        The component as text, for a client that can't show it, such as one
-        on a version that doesn't have it.
-    TextComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: textComponent
-        content:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextContent'
-      required:
-        - id
-        - type
-        - content
-      additionalProperties: false
-      description: A block of text.
-      examples:
-        - id: 1c8e4a2f-7b3d-4e9a-8f61-2d5c0b9e7a14
-          type: textComponent
-          content:
-            - type: textContent
-              text: It depends on how you work.
-              format: markdown
-    Source:
-      type: object
-      properties:
-        title:
-          type: string
-        url:
-          type: string
-          format: uri
-      required:
-        - title
-        - url
-      additionalProperties: false
-    SourcesComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: sources
-        data:
-          type: object
-          properties:
-            sources:
-              minItems: 1
-              type: array
-              items:
-                $ref: '#/components/schemas/Source'
-          required:
-            - sources
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: The pages the message drew on, for the end user to read more.
-      examples:
-        - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
-          type: structuredComponent
-          component: sources
-          data:
-            sources:
-              - title: Statutory Sick Pay (SSP)
-                url: https://www.example.org/statutory-sick-pay
-              - title: Taking sick leave
-                url: https://www.example.org/taking-sick-leave
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Sources:
-
-                - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
-                - [Taking sick leave](https://www.example.org/taking-sick-leave)
-    CalloutComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: callout
-        data:
-          type: object
-          properties:
-            variant:
-              type: string
-              enum:
-                - important
-                - warning
-            title:
-              type: string
-            content:
-              type: string
-              description: Plain text.
-          required:
-            - variant
-            - content
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Information the end user mustn't miss, set apart from the message's
-        text. A `warning` is for something that could cost them, such as a
-        deadline that would lose them money.
-      examples:
-        - id: 9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86
-          type: structuredComponent
-          component: callout
-          data:
-            variant: important
-            title: Tell your employer within 7 days
-            content: You might not get sick pay for the days before you tell them.
-          fallback:
-            - type: textContent
-              format: markdown
-              text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
-    UnsupportedComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: unsupportedComponent
-        component:
-          type: string
-          description: The kind of structured component it stands in for.
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - fallback
-      additionalProperties: false
-      description: |-
-        A structured component the client's version doesn't have. Show its
-        `fallback` instead.
-      examples:
-        - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-          type: unsupportedComponent
-          component: singleSelect
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Which of these describes you?
-
-                - Employed
-                - Self-employed
-                - Not working
-    Option:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique within the component.
-        label:
-          type: string
-        hint:
-          type: string
-        exclusive:
-          type: boolean
-          description: In a multiple select, choosing this option clears the others, as with "None of these". A response can't choose it with other options.
-      required:
-        - id
-        - label
-      additionalProperties: false
-    SingleSelectComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: singleSelect
-        data:
-          type: object
-          properties:
-            prompt:
-              type: string
-            options:
-              minItems: 2
-              type: array
-              items:
-                $ref: '#/components/schemas/Option'
-          required:
-            - prompt
-            - options
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: A question the end user answers by choosing one option.
-      examples:
-        - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-          type: structuredComponent
-          component: singleSelect
-          data:
-            prompt: Which of these describes you?
-            options:
-              - id: employed
-                label: Employed
-              - id: selfEmployed
-                label: Self-employed
-              - id: notWorking
-                label: Not working
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Which of these describes you?
-
-                - Employed
-                - Self-employed
-                - Not working
-    MultipleSelectComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: multipleSelect
-        data:
-          type: object
-          properties:
-            prompt:
-              type: string
-            options:
-              minItems: 2
-              type: array
-              items:
-                $ref: '#/components/schemas/Option'
-          required:
-            - prompt
-            - options
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: A question the end user answers by choosing any of the options.
-      examples:
-        - id: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
-          type: structuredComponent
-          component: multipleSelect
-          data:
-            prompt: Which of these apply to you?
-            options:
-              - id: children
-                label: I have children
-              - id: health
-                label: I have a disability or health condition
-              - id: carer
-                label: I care for someone
-              - id: none
-                label: None of these
-                exclusive: true
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Which of these apply to you?
-
-                - I have children
-                - I have a disability or health condition
-                - I care for someone
-                - None of these
-    ConfirmationComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: confirmation
-        data:
-          type: object
-          properties:
-            prompt:
-              type: string
-            confirmLabel:
-              type: string
-            declineLabel:
-              type: string
-          required:
-            - prompt
-            - confirmLabel
-            - declineLabel
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Asks the end user to confirm before the agent goes on, such as before
-        it acts for them: the human in the loop.
-      examples:
-        - id: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
-          type: structuredComponent
-          component: confirmation
-          data:
-            prompt: Send a summary of this conversation to your email address?
-            confirmLabel: Send it
-            declineLabel: Don't send it
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Send a summary of this conversation to your email address?
-
-                Say "Send it" or "Don't send it".
-    GuardrailTriggeredComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: guardrailTriggered
-        data:
-          type: object
-          properties:
-            guardrail:
-              type: string
-              description: |-
-                Which guardrail it was, such as `personalInformation` or
-                `outOfScope`. More can be added without a new version.
-            title:
-              type: string
-            content:
-              type: string
-              description: Plain text.
-          required:
-            - guardrail
-            - content
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Tells the end user that a guardrail stopped the agent answering as it
-        usually would, and what they can do instead. Its text is written in
-        advance, not generated. It can follow a short lead-in, or be the whole
-        message, as when a question is outside what the agent covers.
-      examples:
-        - id: 3d9b6e21-7c4a-4f85-9a12-6e0c8b5d3f47
-          type: structuredComponent
-          component: guardrailTriggered
-          data:
-            guardrail: personalInformation
-            title: Remove personal information
-            content: Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.
-          fallback:
-            - type: textContent
-              format: markdown
-              text: '**Remove personal information.** Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.'
-    AssumptionsComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: assumptions
-        data:
-          type: object
-          properties:
-            prompt:
-              type: string
-            assumptions:
-              minItems: 1
-              type: array
-              items:
-                type: string
-          required:
-            - prompt
-            - assumptions
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        The things the agent assumed in its answer that would change it, for
-        the end user to correct. Choosing one sends its text as an ordinary text
-        message, so the component takes no response.
-      examples:
-        - id: 6a1f4c87-2e9b-4d53-b8a0-4c7e1d9f2b36
-          type: structuredComponent
-          component: assumptions
-          data:
-            prompt: Is any of this true?
-            assumptions:
-              - My name or title has changed
-              - I’m 70 or over
-              - I drive a lorry or a bus
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Is any of this true?
-
-                - My name or title has changed
-                - I’m 70 or over
-                - I drive a lorry or a bus
-    AccordionComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: accordion
-        data:
-          type: object
-          properties:
-            sections:
-              minItems: 1
-              type: array
-              items:
-                type: object
-                properties:
-                  heading:
-                    type: string
-                  content:
-                    type: string
-                    description: Plain text.
-                required:
-                  - heading
-                  - content
-                additionalProperties: false
-          required:
-            - sections
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Sections the end user opens when they want the detail, such as the
-        ways to do something. Which sections are open is up to the client and
-        isn’t recorded.
-      examples:
-        - id: 8c2e5a19-4b7d-4f60-a3e1-9d6b0c4f7a28
-          type: structuredComponent
-          component: accordion
-          data:
-            sections:
-              - heading: Online
-                content: It costs £14 and your new licence should arrive within a week.
-              - heading: By post
-                content: Send a D1 form with a new photo and a £17 cheque. It can take up to 3 weeks.
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                **Online**
-
-                It costs £14 and your new licence should arrive within a week.
-
-                **By post**
-
-                Send a D1 form with a new photo and a £17 cheque. It can take up to 3 weeks.
-    GuidingQuestionComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: guidingQuestion
-        data:
-          type: object
-          properties:
-            prompt:
-              type: string
-            options:
-              minItems: 1
-              type: array
-              items:
-                type: object
-                properties:
-                  label:
-                    type: string
-                  message:
-                    type: string
-                    description: The text sent for the end user when they choose the option.
-                required:
-                  - label
-                  - message
-                additionalProperties: false
-          required:
-            - prompt
-            - options
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        A question at the end of an answer that suggests where to go next.
-        Choosing an option sends its `message` as an ordinary text message, so
-        the component takes no response. The end user can type something else
-        instead, and once the conversation moves on the options no longer apply.
-      examples:
-        - id: 1e7c3b95-6d2a-4f48-8b13-5a9e0d2c6f71
-          type: structuredComponent
-          component: guidingQuestion
-          data:
-            prompt: Would you like to know more about visa applications or entry requirements?
-            options:
-              - label: Visa applications
-                message: Tell me about visa applications
-              - label: Entry requirements
-                message: Tell me about entry requirements
-          fallback:
-            - type: textContent
-              format: markdown
-              text: Would you like to know more about visa applications or entry requirements?
-    Link:
-      type: object
-      properties:
-        label:
-          type: string
-        url:
-          type: string
-          format: uri
-      required:
-        - label
-        - url
-      additionalProperties: false
-    ActionsComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: actions
-        data:
-          type: object
-          properties:
-            primary:
-              $ref: '#/components/schemas/Link'
-            secondary:
-              minItems: 1
-              type: array
-              items:
-                $ref: '#/components/schemas/Link'
-          required:
-            - primary
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Links for the end user to act on, such as starting a service, with one
-        main action.
-      examples:
-        - id: 5f8a2d64-3c1e-4b97-a6d0-2e9b7c4f1a83
-          type: structuredComponent
-          component: actions
-          data:
-            primary:
-              label: Start now
-              url: https://www.example.org/renew-driving-licence
-            secondary:
-              - label: Watch the help video
-                url: https://www.example.org/renew-driving-licence/video
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                [Start now](https://www.example.org/renew-driving-licence)
-
-                [Watch the help video](https://www.example.org/renew-driving-licence/video)
-    WeatherComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: weather
-        data:
-          type: object
-          properties:
-            location:
-              type: string
-            temperatureC:
-              type: number
-            conditions:
-              type: string
-              description: Such as `Sunny` or `Showers`.
-            windKph:
-              type: number
-            forecast:
-              type: array
-              items:
-                type: object
-                properties:
-                  date:
-                    type: string
-                    format: date
-                  highC:
-                    type: number
-                  lowC:
-                    type: number
-                  conditions:
-                    type: string
-                required:
-                  - date
-                  - highC
-                  - lowC
-                  - conditions
-                additionalProperties: false
-          required:
-            - location
-            - temperatureC
-            - conditions
-            - windKph
-            - forecast
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: The weather now and the forecast for the next few days, for a place.
-      examples:
-        - id: 2b6d9f13-8e4c-4a71-b5f2-7c0a3e8d1b64
-          type: structuredComponent
-          component: weather
-          data:
-            location: Edinburgh
-            temperatureC: 7
-            conditions: Showers
-            windKph: 31
-            forecast:
-              - date: 2026-12-13
-                highC: 6
-                lowC: 1
-                conditions: Cloudy
-              - date: 2026-12-14
-                highC: 9
-                lowC: 4
-                conditions: Sunny
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Edinburgh: 7°C and showers, wind 31 km/h.
-
-                - Sunday 13 December: cloudy, 1°C to 6°C
-                - Monday 14 December: sunny, 4°C to 9°C
-    BookingComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: booking
-        data:
-          type: object
-          properties:
-            title:
-              type: string
-            start:
-              type: string
-              format: date-time
-            end:
-              type: string
-              format: date-time
-            status:
-              type: string
-              enum:
-                - requested
-                - confirmed
-            reference:
-              type: string
-          required:
-            - title
-            - start
-            - status
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        Something booked for the end user, or asked for on their behalf, such
-        as an appointment or a table at a restaurant.
-      examples:
-        - id: 9a3c7e51-2d8b-4f16-a4e9-0b5d2c7f8e63
-          type: structuredComponent
-          component: booking
-          data:
-            title: Call with Sam
-            start: 2026-12-15T10:00:00Z
-            end: 2026-12-15T10:30:00Z
-            status: confirmed
-          fallback:
-            - type: textContent
-              format: markdown
-              text: '**Call with Sam**, Tuesday 15 December, 10:00 to 10:30. Confirmed.'
-    RefundComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: refund
-        data:
-          type: object
-          properties:
-            orderId:
-              type: string
-            item:
-              type: string
-            amount:
-              type: number
-            currency:
-              type: string
-              description: An ISO 4217 code, such as `GBP`.
-            status:
-              type: string
-              enum:
-                - proposed
-                - issued
-                - cancelled
-          required:
-            - orderId
-            - item
-            - amount
-            - currency
-            - status
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        A refund of an order: one the agent proposes, one it has issued, or one
-        the end user decided against.
-      examples:
-        - id: 4e8b1d72-6a3f-4c95-b0d7-3f2a9e6c1b58
-          type: structuredComponent
-          component: refund
-          data:
-            orderId: '4821'
-            item: Ceramic table lamp
-            amount: 64
-            currency: GBP
-            status: proposed
-          fallback:
-            - type: textContent
-              format: markdown
-              text: 'Refund for order 4821, Ceramic table lamp: £64.00. Proposed.'
-    ItineraryComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: itinerary
-        data:
-          type: object
-          properties:
-            title:
-              type: string
-            days:
-              type: array
-              items:
-                type: object
-                properties:
-                  title:
-                    type: string
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        time:
-                          type: string
-                          pattern: ^[0-2][0-9]:[0-5][0-9]$
-                        title:
-                          type: string
-                      required:
-                        - time
-                        - title
-                      additionalProperties: false
-                required:
-                  - title
-                  - items
-                additionalProperties: false
-          required:
-            - title
-            - days
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: A plan for a trip, day by day.
-      examples:
-        - id: 7d4a2f86-1b9e-4c37-8e50-6a3c0f9b2d14
-          type: structuredComponent
-          component: itinerary
-          data:
-            title: 3 days in Lisbon
-            days:
-              - title: Alfama and the castle
-                items:
-                  - time: 09:30
-                    title: Tram 28 to Graça
-                  - time: 10:30
-                    title: Castelo de São Jorge
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                **3 days in Lisbon**
-
-                Day 1, Alfama and the castle:
-
-                - 09:30 Tram 28 to Graça
-                - 10:30 Castelo de São Jorge
-    TableComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: table
-        data:
-          type: object
-          properties:
-            caption:
-              type: string
-            columns:
-              minItems: 1
-              type: array
-              items:
-                type: string
-            rows:
-              type: array
-              items:
-                type: array
-                items:
-                  type: string
-              description: Each row has a cell for each column.
-          required:
-            - caption
-            - columns
-            - rows
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: Facts or figures to compare, as a table of text.
-      examples:
-        - id: 0c5e8a37-9f2d-4b64-a1c8-5e7b3d0f9a42
-          type: structuredComponent
-          component: table
-          data:
-            caption: Unit rates
-            columns:
-              - Tariff
-              - Unit rate
-            rows:
-              - - Fixed 12
-                - 24.1p
-              - - Tracker
-                - Varies
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Unit rates:
-
-                - Fixed 12: 24.1p
-                - Tracker: varies
-    BarChartComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: barChart
-        data:
-          type: object
-          properties:
-            title:
-              type: string
-              description: Says what the values are, and their unit.
-            bars:
-              minItems: 1
-              type: array
-              items:
-                type: object
-                properties:
-                  label:
-                    type: string
-                  value:
-                    type: number
-                required:
-                  - label
-                  - value
-                additionalProperties: false
-          required:
-            - title
-            - bars
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: Values to compare, as a bar chart.
-      examples:
-        - id: 6b9d3f28-4a7c-4e15-9d82-1c6e0a5b8f37
-          type: structuredComponent
-          component: barChart
-          data:
-            title: Monthly sales in 2026 (£ thousands)
-            bars:
-              - label: Jan
-                value: 42
-              - label: Feb
-                value: 38
-          fallback:
-            - type: textContent
-              format: markdown
-              text: |-
-                Monthly sales in 2026 (£ thousands):
-
-                - Jan: 42
-                - Feb: 38
-    MortgageCalculatorComponent:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/ComponentId'
-        type:
-          type: string
-          const: structuredComponent
-        component:
-          type: string
-          const: mortgageCalculator
-        data:
-          type: object
-          properties:
-            price:
-              type: number
-              description: The price of the home.
-            deposit:
-              type: number
-            ratePercent:
-              type: number
-              description: The yearly interest rate.
-            years:
-              type: integer
-              minimum: 1
-            currency:
-              type: string
-              description: An ISO 4217 code, such as `GBP`.
-          required:
-            - price
-            - deposit
-            - ratePercent
-            - years
-            - currency
-          additionalProperties: false
-        fallback:
-          $ref: '#/components/schemas/Fallback'
-      required:
-        - id
-        - type
-        - component
-        - data
-        - fallback
-      additionalProperties: false
-      description: |-
-        A calculator for the monthly repayment on a mortgage, starting from the
-        numbers in `data`. The end user changes the numbers and the client works
-        out the repayment, without the agent. To ask the agent about the
-        numbers, the client sends them in a text message.
-      examples:
-        - id: 3f7a1c94-8d5e-4b26-a0f3-9b2e6d4c7a15
-          type: structuredComponent
-          component: mortgageCalculator
-          data:
-            price: 325000
-            deposit: 40000
-            ratePercent: 4.2
-            years: 25
-            currency: GBP
-          fallback:
-            - type: textContent
-              format: markdown
-              text: Borrowing £285,000 over 25 years at 4.2%, the repayment is about £1,536 a month.
-    StructuredComponent:
-      oneOf:
-        - $ref: '#/components/schemas/SourcesComponent'
-        - $ref: '#/components/schemas/CalloutComponent'
-        - $ref: '#/components/schemas/SingleSelectComponent'
-        - $ref: '#/components/schemas/MultipleSelectComponent'
-        - $ref: '#/components/schemas/ConfirmationComponent'
-        - $ref: '#/components/schemas/GuardrailTriggeredComponent'
-        - $ref: '#/components/schemas/AssumptionsComponent'
-        - $ref: '#/components/schemas/AccordionComponent'
-        - $ref: '#/components/schemas/GuidingQuestionComponent'
-        - $ref: '#/components/schemas/ActionsComponent'
-        - $ref: '#/components/schemas/WeatherComponent'
-        - $ref: '#/components/schemas/BookingComponent'
-        - $ref: '#/components/schemas/RefundComponent'
-        - $ref: '#/components/schemas/ItineraryComponent'
-        - $ref: '#/components/schemas/TableComponent'
-        - $ref: '#/components/schemas/BarChartComponent'
-        - $ref: '#/components/schemas/MortgageCalculatorComponent'
-      description: |-
-        A structured component: one to read, one the end user responds to or
-        acts on, or one for a particular task, such as a weather forecast.
-        Every structured component has a `fallback`, so any client can show it
-        as text.
-      discriminator:
-        propertyName: component
-        mapping:
-          sources: '#/components/schemas/SourcesComponent'
-          callout: '#/components/schemas/CalloutComponent'
-          singleSelect: '#/components/schemas/SingleSelectComponent'
-          multipleSelect: '#/components/schemas/MultipleSelectComponent'
-          confirmation: '#/components/schemas/ConfirmationComponent'
-          guardrailTriggered: '#/components/schemas/GuardrailTriggeredComponent'
-          assumptions: '#/components/schemas/AssumptionsComponent'
-          accordion: '#/components/schemas/AccordionComponent'
-          guidingQuestion: '#/components/schemas/GuidingQuestionComponent'
-          actions: '#/components/schemas/ActionsComponent'
-          weather: '#/components/schemas/WeatherComponent'
-          booking: '#/components/schemas/BookingComponent'
-          refund: '#/components/schemas/RefundComponent'
-          itinerary: '#/components/schemas/ItineraryComponent'
-          table: '#/components/schemas/TableComponent'
-          barChart: '#/components/schemas/BarChartComponent'
-          mortgageCalculator: '#/components/schemas/MortgageCalculatorComponent'
-    TextComponentStartedEvent:
+    DataBlockStartedEventV20261201:
       type: object
       properties:
         event:
           type: string
-          const: textComponentStarted
+          const: dataBlockStartedEvent
         data:
           contentMediaType: application/json
           contentSchema:
             type: object
             properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              format:
+              type:
+                type: string
+                const: dataBlockStartedEvent
+              blockId:
+                type: string
+                format: uuid
+                description: The block's `id`.
+              dataBlockType:
                 type: string
                 enum:
-                  - markdown
-                description: The format of the text content the deltas add to.
-            required:
-              - componentId
-              - format
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A text component has started, after the components started before it.
-        Its text arrives in `textComponentDelta` events.
-    TextComponentDeltaEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: textComponentDelta
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              delta:
-                type: string
-                minLength: 1
-              format:
-                type: string
-                enum:
-                  - markdown
-            required:
-              - componentId
-              - delta
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        The next piece of a text component's text, added to the end of its last
-        text content. A `format` different from the last text content's
-        starts a new text content in that format.
-    TextComponentEndedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: textComponentEnded
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-            required:
-              - componentId
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: The text component is complete.
-    TextComponentEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: textComponent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              component:
-                $ref: '#/components/schemas/TextComponent'
-            required:
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A whole text component, sent at once rather than streamed, after the
-        components started before it.
-    StructuredComponentStartedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponentStarted
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              component:
-                type: string
-                enum:
-                  - sources
-                  - callout
-                  - singleSelect
-                  - multipleSelect
-                  - confirmation
                   - guardrailTriggered
-                  - assumptions
-                  - accordion
-                  - guidingQuestion
-                  - actions
-                  - weather
-                  - booking
-                  - refund
-                  - itinerary
-                  - table
-                  - barChart
-                  - mortgageCalculator
-                description: The kind of structured component.
-              data:
-                type: object
-              fallback:
-                $ref: '#/components/schemas/Fallback'
+                  - outOfScopeWarning
+                  - sourcesSummary
+                description: The kind of data block.
+              data: {}
+              fallbackContent:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextContent'
             required:
-              - componentId
-              - component
+              - type
+              - blockId
+              - dataBlockType
             additionalProperties: false
       required:
         - event
         - data
       description: |-
-        A structured component has started, after the components started before
-        it. `data` and `fallback` are where it starts, empty if left out. They
-        are built up by `structuredComponentDelta` and
-        `structuredComponentSnapshot` events until it ends.
-    StructuredComponentDeltaEvent:
+        A data block has started, after the blocks started before it.
+        `data` and `fallbackContent` are where it starts: an empty object
+        and an empty array if left out. They're built up by
+        `dataBlockDeltaEvent` and `dataBlockSnapshotEvent` events until it
+        ends.
+    DataBlockEventV20261201:
       type: object
       properties:
         event:
           type: string
-          const: structuredComponentDelta
+          const: dataBlockEvent
         data:
           contentMediaType: application/json
           contentSchema:
             type: object
             properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              patch:
-                $ref: '#/components/schemas/JsonPatch'
-              fallback:
+              type:
                 type: string
-                minLength: 1
+                const: dataBlockEvent
+              block:
+                $ref: '#/components/schemas/DataBlocksV20261201'
             required:
-              - componentId
+              - type
+              - block
             additionalProperties: false
       required:
         - event
         - data
       description: |-
-        A change to a structured component. `patch` is a JSON Patch (RFC 6902) to
-        apply to its `data`. `fallback` is text to add to the end of its
-        fallback's last text content.
-    StructuredComponentSnapshotEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponentSnapshot
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              data:
-                type: object
-            required:
-              - componentId
-              - data
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: The whole of a structured component's `data`, replacing what it had.
-    StructuredComponentEndedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponentEnded
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-            required:
-              - componentId
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: The structured component is complete.
-    StructuredComponentEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: structuredComponent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              component:
-                $ref: '#/components/schemas/StructuredComponent'
-            required:
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A whole structured component, sent at once rather than streamed, after
-        the components started before it.
-    UnsupportedComponentStartedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: unsupportedComponentStarted
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              component:
-                type: string
-                description: The kind of component, which the version doesn't have.
-              fallback:
-                $ref: '#/components/schemas/Fallback'
-            required:
-              - componentId
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A component the API version doesn't have has started, after the
-        components started before it. Only its fallback is streamed, as
-        `unsupportedComponentDelta` events.
-    UnsupportedComponentDeltaEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: unsupportedComponentDelta
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-              fallback:
-                type: string
-                minLength: 1
-            required:
-              - componentId
-              - fallback
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: Text to add to the end of an unsupported component's fallback.
-    UnsupportedComponentEndedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: unsupportedComponentEnded
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              componentId:
-                $ref: '#/components/schemas/ComponentId'
-            required:
-              - componentId
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: The unsupported component is complete.
-    UnsupportedComponentEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: unsupportedComponent
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              component:
-                $ref: '#/components/schemas/UnsupportedComponent'
-            required:
-              - component
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        A whole unsupported component, sent at once rather than streamed, after
-        the components started before it.
-    InvokeStartedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeStarted
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              messageId:
-                type: string
-                format: uuid
-                description: The assistant message's id.
-              receivedAt:
-                type: string
-                format: date-time
-                description: When the agent started the message, its `receivedAt`.
-            required:
-              - messageId
-              - receivedAt
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        The agent has been invoked with the end user's message and has started
-        the assistant message. The user message is recorded with it if the
-        invocation succeeds.
-    InvokeSucceededEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeSucceeded
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              messageId:
-                type: string
-                format: uuid
-              feedbackUrl:
-                type: string
-                description: The relative path to give feedback on the message.
-              firstOutputAt:
-                type: string
-                format: date-time
-                description: When the first of the assistant message was sent, its `firstOutputAt`.
-              createdAt:
-                type: string
-                format: date-time
-                description: When the messages were stored, their `createdAt`. It's also the assistant message's `updatedAt`.
-            required:
-              - messageId
-              - feedbackUrl
-              - firstOutputAt
-              - createdAt
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: |-
-        The invocation succeeded, and the user message and assistant message are
-        stored, with the times in `data`. From here the assistant message can be
-        given feedback, at `feedbackUrl`.
-    InvokeFailedEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: invokeFailed
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            $ref: '#/components/schemas/Error'
-      required:
-        - event
-        - data
-      description: |-
-        The invocation failed. Components still open are not ended first, and
-        nothing is stored: neither the user message nor the partial assistant
-        message. The client can offer to send the message again.
-    StatusActivity:
-      type: object
-      properties:
-        activityId:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: status
-        data:
-          oneOf:
-            - type: object
-              properties:
-                text:
-                  type: string
-                  minLength: 1
-              required:
-                - text
-              additionalProperties: false
-            - type: 'null'
-      required:
-        - activityId
-        - type
-        - data
-      additionalProperties: false
-      description: What the agent is doing, in words, such as "Searching guidance".
-      examples:
-        - activityId: 2c8e4f1a-6b3d-4a97-8e25-1f0d9c7b3a64
-          type: status
-          data:
-            text: Searching guidance
-    Activity:
-      oneOf:
-        - $ref: '#/components/schemas/StatusActivity'
-      description: Something the agent is doing, of a `type`.
-      discriminator:
-        propertyName: type
-        mapping:
-          status: '#/components/schemas/StatusActivity'
-    ActivitySnapshotEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: activitySnapshot
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            $ref: '#/components/schemas/Activity'
-      required:
-        - event
-        - data
-      description: |-
-        What the agent is doing, such as searching, for the client to show while
-        it waits. The activity replaces any with the same `activityId`; one with
-        `data` of `null` clears it. Activities aren't part of the assistant
-        message.
-    ActivityDeltaEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: activityDelta
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            type: object
-            properties:
-              activityId:
-                type: string
-                format: uuid
-              patch:
-                $ref: '#/components/schemas/JsonPatch'
-            required:
-              - activityId
-              - patch
-            additionalProperties: false
-      required:
-        - event
-        - data
-      description: A change to an activity's `data`, as a JSON Patch (RFC 6902).
-    ConversationMetadata:
-      type: object
-      properties:
-        type:
-          type: string
-          const: conversation
-        data:
-          type: object
-          properties:
-            conversationId:
-              type: string
-              format: uuid
-            createdAt:
-              type: string
-              format: date-time
-          required:
-            - conversationId
-            - createdAt
-          additionalProperties: false
-      required:
-        - type
-        - data
-      additionalProperties: false
-      description: |-
-        The conversation was stored. Only sent when starting one, just
-        before `invokeSucceeded`.
-    Metadata:
-      oneOf:
-        - $ref: '#/components/schemas/ConversationMetadata'
-      description: Information about a stream, of a `type`.
-      discriminator:
-        propertyName: type
-        mapping:
-          conversation: '#/components/schemas/ConversationMetadata'
-    MetadataEvent:
-      type: object
-      properties:
-        event:
-          type: string
-          const: metadata
-        data:
-          contentMediaType: application/json
-          contentSchema:
-            $ref: '#/components/schemas/Metadata'
-      required:
-        - event
-        - data
-      description: Information about the stream that isn't part of a message, of a `type`.
-    StreamEvent:
+        A whole data block, sent at once rather than streamed, after the
+        blocks started before it.
+    StreamEventV20261201:
       description: |-
         One Server-Sent Event of a stream. `event` names the kind of event
-        and `data` holds a JSON document for it.
+        and `data` holds a JSON document for it, whose `type` is the same as
+        `event`.
 
         A stream follows one invocation of the agent with the end user's
-        message. It opens with `invokeStarted`, then the events that build
-        the assistant message and show the agent's activity, and ends with
-        exactly one of `invokeSucceeded` or `invokeFailed`. `metadata`
-        events can come just before `invokeSucceeded`, such as the new
-        conversation when starting one.
+        message. It opens with `invokeStartedEvent`, then the events that
+        build the assistant message and show the agent's activity, and ends
+        with exactly one of `invokeSucceededEvent` or `invokeFailedEvent`.
+        `metadataEvent` events can come just before `invokeSucceededEvent`,
+        such as the new conversation when starting one.
 
-        The assistant message's components are built in the order they
-        start. A component is either sent whole, in an event named after
-        its type, or streamed: started, changed by deltas and snapshots,
-        then ended. Several can be open at once, told apart by
-        `componentId`.
+        The assistant message's blocks are built in the order they start. A
+        block is either sent whole, in a `textBlockEvent` or
+        `dataBlockEvent`, or streamed: started, changed by deltas (and, for a
+        data block, snapshots), then ended. Several can be open at once, told
+        apart by `blockId`.
 
-        Clients should ignore events with an `event` they don't recognise,
-        so new kinds can be added without breaking them.
+        Clients should ignore events with an `event` they don't recognise, so
+        new kinds can be added without breaking them.
       type: object
       required:
         - event
@@ -2803,19 +1591,15 @@ components:
         - $ref: '#/components/schemas/InvokeStartedEvent'
         - $ref: '#/components/schemas/InvokeSucceededEvent'
         - $ref: '#/components/schemas/InvokeFailedEvent'
-        - $ref: '#/components/schemas/TextComponentStartedEvent'
-        - $ref: '#/components/schemas/TextComponentDeltaEvent'
-        - $ref: '#/components/schemas/TextComponentEndedEvent'
-        - $ref: '#/components/schemas/TextComponentEvent'
-        - $ref: '#/components/schemas/StructuredComponentStartedEvent'
-        - $ref: '#/components/schemas/StructuredComponentDeltaEvent'
-        - $ref: '#/components/schemas/StructuredComponentSnapshotEvent'
-        - $ref: '#/components/schemas/StructuredComponentEndedEvent'
-        - $ref: '#/components/schemas/StructuredComponentEvent'
-        - $ref: '#/components/schemas/UnsupportedComponentStartedEvent'
-        - $ref: '#/components/schemas/UnsupportedComponentDeltaEvent'
-        - $ref: '#/components/schemas/UnsupportedComponentEndedEvent'
-        - $ref: '#/components/schemas/UnsupportedComponentEvent'
+        - $ref: '#/components/schemas/TextBlockStartedEvent'
+        - $ref: '#/components/schemas/TextBlockDeltaEvent'
+        - $ref: '#/components/schemas/TextBlockEndedEvent'
+        - $ref: '#/components/schemas/TextBlockEvent'
+        - $ref: '#/components/schemas/DataBlockStartedEventV20261201'
+        - $ref: '#/components/schemas/DataBlockDeltaEvent'
+        - $ref: '#/components/schemas/DataBlockSnapshotEvent'
+        - $ref: '#/components/schemas/DataBlockEndedEvent'
+        - $ref: '#/components/schemas/DataBlockEventV20261201'
         - $ref: '#/components/schemas/ActivitySnapshotEvent'
         - $ref: '#/components/schemas/ActivityDeltaEvent'
         - $ref: '#/components/schemas/MetadataEvent'

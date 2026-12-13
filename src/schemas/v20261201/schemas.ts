@@ -1,6 +1,7 @@
 // The schemas that differ in API version 2026-12-01: what a message can be
-// made of, and the messages and pages that hold them, extending the bases
-// in blocks.ts and messages.ts. Each version has its own union of the kinds
+// made of, the messages and pages that hold them, and the stream events
+// that build them, extending the bases in blocks.ts, messages.ts and
+// events.ts. Each version has its own union of the kinds
 // of data block it supports, so a later version can add kinds without
 // changing what an earlier version's clients are sent: the server sends
 // them a fallback block in place of a kind their version doesn't have.
@@ -13,6 +14,7 @@ import {
   SourcesSummaryDataBlock,
 } from '../data-blocks.ts';
 import { AssistantMessage, MessagesPage, UserMessage } from '../messages.ts';
+import * as events from '../events.ts';
 
 export const DataBlocksV20261201 = named(
   'DataBlocksV20261201',
@@ -68,4 +70,43 @@ export const MessagesPageV20261201 = named(
   MessagesPage.extend({
     messages: z.array(MessagesV20261201).max(100),
   }).meta({ description: MessagesPage.description }),
+);
+
+export const DataBlockStartedEventV20261201 = named(
+  'DataBlockStartedEventV20261201',
+  events.dataBlockStartedEvent(
+    z.enum(
+      DataBlocksV20261201.options.map(
+        (option) => option.shape.dataBlockType.value,
+      ),
+    ),
+  ),
+);
+
+export const DataBlockEventV20261201 = named(
+  'DataBlockEventV20261201',
+  events.dataBlockEvent(DataBlocksV20261201),
+);
+
+export const StreamEventV20261201 = named(
+  'StreamEventV20261201',
+  z
+    .union([
+      events.InvokeStartedEvent,
+      events.InvokeSucceededEvent,
+      events.InvokeFailedEvent,
+      events.TextBlockStartedEvent,
+      events.TextBlockDeltaEvent,
+      events.TextBlockEndedEvent,
+      events.TextBlockEvent,
+      DataBlockStartedEventV20261201,
+      events.DataBlockDeltaEvent,
+      events.DataBlockSnapshotEvent,
+      events.DataBlockEndedEvent,
+      DataBlockEventV20261201,
+      events.ActivitySnapshotEvent,
+      events.ActivityDeltaEvent,
+      events.MetadataEvent,
+    ])
+    .meta(events.streamEventMeta),
 );

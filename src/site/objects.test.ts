@@ -25,17 +25,17 @@ describe('objectSections', () => {
     },
   );
 
-  it('lists every structured component', () => {
-    const components = objectSections(spec, version)
-      .find((s) => s.key === 'components')!
+  it('lists every kind of data block', () => {
+    const blocks = objectSections(spec, version)
+      .find((s) => s.key === 'blocks')!
       .entries.map((e) => e.title);
     const { mapping } = (
-      lookup(spec, '#/components/schemas/StructuredComponent') as {
+      lookup(spec, '#/components/schemas/DataBlocksV20261201') as {
         discriminator: { mapping: Record<string, string> };
       }
     ).discriminator;
 
-    expect(components).toEqual(expect.arrayContaining(Object.keys(mapping)));
+    expect(blocks).toEqual(expect.arrayContaining(Object.keys(mapping)));
   });
 
   it('names events by the event', () => {
@@ -43,7 +43,7 @@ describe('objectSections', () => {
       (s) => s.key === 'events',
     )!;
 
-    expect(events.entries.map((e) => e.title)).toContain('invokeStarted');
+    expect(events.entries.map((e) => e.title)).toContain('invokeStartedEvent');
   });
 
   it('says which fields an object has exactly one of', () => {
@@ -62,16 +62,16 @@ describe('objectSections', () => {
   });
 
   it('lists the fields of inline objects and arrays after their own', () => {
-    const weather = objectSections(spec, version)
-      .find((s) => s.key === 'components')!
-      .entries.find((e) => e.title === 'weather')!;
-    const fields = weather.fields.map((f) => f.name);
+    const sources = objectSections(spec, version)
+      .find((s) => s.key === 'blocks')!
+      .entries.find((e) => e.title === 'sourcesSummary')!;
+    const fields = sources.fields.map((f) => f.name);
 
     expect(fields).toEqual(
-      expect.arrayContaining(['data', 'data.forecast', 'data.forecast[].date']),
+      expect.arrayContaining(['data', 'data.sources', 'data.sources[].url']),
     );
-    expect(fields.indexOf('data.forecast[].date')).toBeGreaterThan(
-      fields.indexOf('data.forecast'),
+    expect(fields.indexOf('data.sources[].url')).toBeGreaterThan(
+      fields.indexOf('data.sources'),
     );
   });
 });
@@ -87,7 +87,7 @@ describe('typeOf', () => {
   } as unknown as OpenApiDocument;
   const links = {
     documented: new Set(['Thing']),
-    components: new Map([['sources', 'SourcesComponent']]),
+    dataBlocks: new Map([['sourcesSummary', 'SourcesSummaryDataBlock']]),
   };
   const text = (schema: Schema, field?: string) =>
     typeOf(fake, schema, links, field)
@@ -128,12 +128,12 @@ describe('typeOf', () => {
     expect(text(schema)).toBe(expected);
   });
 
-  it('links the kinds of component it has, in a component field', () => {
-    const schema = { enum: ['sources', 'callout'] };
+  it('links the kinds of data block it has, in a dataBlockType field', () => {
+    const schema = { enum: ['sourcesSummary', 'callout'] };
 
-    expect(text(schema, 'component')).toBe(
-      'one of ["sources"](#SourcesComponent), "callout"',
+    expect(text(schema, 'dataBlockType')).toBe(
+      'one of ["sourcesSummary"](#SourcesSummaryDataBlock), "callout"',
     );
-    expect(text(schema, 'other')).toBe('one of "sources", "callout"');
+    expect(text(schema, 'other')).toBe('one of "sourcesSummary", "callout"');
   });
 });

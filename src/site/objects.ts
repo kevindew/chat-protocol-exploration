@@ -48,8 +48,7 @@ export type Entry = {
   exactlyOneOf: string[];
 };
 
-export type SectionKey =
-  'input' | 'events' | 'messages' | 'blocks' | 'components';
+export type SectionKey = 'input' | 'events' | 'messages' | 'blocks';
 
 export type Section = { key: SectionKey; entries: Entry[] };
 
@@ -62,30 +61,10 @@ type MediaTypeObject = { schema?: Schema; itemSchema?: Schema };
 
 const MESSAGES_PATH = '/agentic-chat/conversations/{conversationId}/messages';
 
-// The order sections claim the objects they share. Blocks and components
-// come first so text and fallbacks are documented with what's made of them.
-const CLAIM_ORDER: SectionKey[] = [
-  'blocks',
-  'components',
-  'input',
-  'messages',
-  'events',
-];
-const DISPLAY_ORDER: SectionKey[] = [
-  'input',
-  'events',
-  'messages',
-  'blocks',
-  'components',
-];
-
-// The components the stream events still carry, until they're migrated to
-// blocks (see NOTES.md).
-const LEGACY_COMPONENTS = [
-  'TextComponent',
-  'StructuredComponent',
-  'UnsupportedComponent',
-];
+// The order sections claim the objects they share. Blocks come first so
+// text is documented with what's made of it.
+const CLAIM_ORDER: SectionKey[] = ['blocks', 'input', 'messages', 'events'];
+const DISPLAY_ORDER: SectionKey[] = ['input', 'events', 'messages', 'blocks'];
 
 const schemaName = (ref: string) => ref.split('/').at(-1)!;
 
@@ -109,13 +88,8 @@ function roots(spec: OpenApiDocument, version: string) {
   const assistant = resolve<Schema>(message).discriminator!.mapping!.assistant!;
   const blocks = resolve<Schema>({ $ref: assistant }).properties!.blocks!
     .items!;
-  const components: Schema = {
-    oneOf: LEGACY_COMPONENTS.map((name) => ({
-      $ref: `#/components/schemas/${name}`,
-    })).filter((ref) => lookup(spec, ref.$ref) !== undefined),
-  };
 
-  return { input, events, messages: message, blocks, components };
+  return { input, events, messages: message, blocks };
 }
 
 const isDocumented = (schema: Schema) =>
@@ -170,7 +144,7 @@ const joined = (parts: TypePart[][], separator: string) =>
 export function typeOf(
   spec: OpenApiDocument,
   schema: Schema,
-  links: { documented: Set<string>; components: Map<string, string> },
+  links: { documented: Set<string>; dataBlocks: Map<string, string> },
   fieldName?: string,
 ): TypePart[] {
   if (schema.$ref) {
@@ -181,9 +155,10 @@ export function typeOf(
   if (schema.contentSchema) return typeOf(spec, schema.contentSchema, links);
   if (schema.const !== undefined) return [code(schema.const)];
   if (schema.enum) {
-    // A component's kind links to the component, where the page has it.
+    // A data block's kind links to the data block, where the page has it.
     const value = (v: unknown): TypePart => {
-      const id = fieldName === 'component' && links.components.get(String(v));
+      const id =
+        fieldName === 'dataBlockType' && links.dataBlocks.get(String(v));
       return id ? { ...code(v), href: `#${id}` } : code(v);
     };
     return [
@@ -253,12 +228,10 @@ const titleOf = (name: string, schema: Schema, key: SectionKey) => {
   const kind =
     key === 'events'
       ? schema.properties?.event?.const
-      : key === 'components'
-        ? schema.properties?.component?.const
-        : key === 'blocks'
-          ? (schema.properties?.dataBlockType?.const ??
-            schema.properties?.type?.const)
-          : undefined;
+      : key === 'blocks'
+        ? (schema.properties?.dataBlockType?.const ??
+          schema.properties?.type?.const)
+        : undefined;
   return typeof kind === 'string' ? kind : name;
 };
 
@@ -268,15 +241,16 @@ export function objectSections(
   version: string,
 ): Section[] {
   const { owner, order } = claim(spec, version);
-  const components = new Map(
+  const dataBlocks = new Map(
     order
-      .filter((ref) => owner.get(schemaName(ref)) === 'components')
+      .filter((ref) => owner.get(schemaName(ref)) === 'blocks')
       .flatMap((ref) => {
-        const kind = (lookup(spec, ref) as Schema).properties?.component?.const;
+        const kind = (lookup(spec, ref) as Schema).properties?.dataBlockType
+          ?.const;
         return typeof kind === 'string' ? [[kind, schemaName(ref)]] : [];
       }),
   );
-  const links = { documented: new Set(owner.keys()), components };
+  const links = { documented: new Set(owner.keys()), dataBlocks };
 
   const entry = (ref: string): Entry => {
     const id = schemaName(ref);

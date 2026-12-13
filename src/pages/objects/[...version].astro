@@ -32,7 +32,7 @@ const SECTIONS: Record<SectionKey, { title: string; intro: string }> = {
   events: {
     title: 'Streamed events',
     intro:
-      'The events that stream the assistant message while the agent writes it. Events that carry a component link to it under components.',
+      'The events that stream the assistant message while the agent writes it. Events that carry a block link to it under blocks.',
   },
   messages: {
     title: 'Stored messages',
@@ -43,11 +43,6 @@ const SECTIONS: Record<SectionKey, { title: string; intro: string }> = {
     title: 'Blocks',
     intro:
       'What user and assistant messages are made of: text, structured data that a client renders as a component, and text in place of a block that isn’t suitable for the client’s version.',
-  },
-  components: {
-    title: 'Components',
-    intro:
-      'What the streamed events still carry, until they’re migrated to blocks. A structured component from a later version arrives as an unsupportedComponent, to show by its fallback.',
   },
 };
 ---

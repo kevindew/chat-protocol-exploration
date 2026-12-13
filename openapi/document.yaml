@@ -93,8 +93,9 @@ paths:
         response streams the assistant's message as Server-Sent Events.
 
         The conversation is only kept if the invocation succeeds. Its id
-        comes at the end of the stream, in a `metadata` event of type
-        `conversation` just before `invokeSucceeded`, once it's stored. If
+        comes at the end of the stream, in a `metadataEvent` with
+        `conversation` metadata just before `invokeSucceededEvent`, once it's
+        stored. If
         the invocation fails, nothing is stored and the stream has no id.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
@@ -459,10 +460,10 @@ components:
         $ref: '#/components/schemas/MessagesPageV20261201'
     InvokeStream:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/StreamEventV20261201'
     InvokeStreamWithConversation:
       itemSchema:
-        $ref: '#/components/schemas/StreamEvent'
+        $ref: '#/components/schemas/StreamEventV20261201'
   responses:
     Unauthorized:
       summary: Unauthorized

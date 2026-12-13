@@ -7,10 +7,6 @@ to make the API quicker to change. Update this as the work happens.
 
 - Types are Zod schemas in `src/schemas`. Change them, then run
   `pnpm build:openapi`.
-- Schemas not yet migrated to the API's current shapes and terms are in
-  `src/schemas/legacy`: components, which become blocks, and the events
-  that stream components. Move a schema out
-  of `legacy` once it's migrated.
 - Paths, responses, headers and hand-written examples are in
   `openapi/document.yaml`. Run `pnpm build:openapi` after changing it too.
 - `openapi/chat-api.yaml`, the objects page, the overview's list of requests
@@ -58,33 +54,20 @@ Still to do, each as a block with a `type` of its own:
 
 - **Kinds of data block**: each of the other structured components becomes
   a kind of data block, or is dropped, with its text version as
-  `fallbackContent`.
-- **Events**: the stream still builds components. Its events become events
-  for blocks, and `componentId` becomes `blockId`. Decided: every event's
-  data has a `type`, and every event's name ends in `Event`, such as
-  `textBlockDeltaEvent`, to tell events apart from other types (a
-  whole-block event would otherwise share the name `textBlock` with the
-  block). The SSE `event` name and the data's `type` are always the same.
-  The draft list, before the suffix:
-  - invocation: `invokeStarted`, `invokeSucceeded`, `invokeFailed`
-  - text blocks: `textBlockStarted`, `textBlockDelta`, `textBlockEnded`,
-    `textBlock`
-  - data blocks: `dataBlockStarted`, `dataBlockDelta`, `dataBlockSnapshot`,
-    `dataBlockEnded`, `dataBlock`, with `dataBlockType` in the started
-    event and `fallbackContentDelta` in the delta
-  - fallback blocks: `fallbackBlockStarted`, `fallbackBlockDelta`,
-    `fallbackBlockEnded`, `fallbackBlock`, with `reason` in the started
-    event
-  - `activitySnapshot`, `activityDelta` and `metadata`, as now
+  `fallbackContent`. The components were removed with the events that
+  streamed them: they're in `src/schemas/legacy/components.ts` at commit
+  ae78e7f.
 
-  Events that carry a data block, and the union of events, are versioned,
-  such as `DataBlockStartedEventV20261201`. Not yet decided: whether to
-  keep the whole-block events, whether fallback blocks stream, whether to
-  keep `dataBlockSnapshot`, and whether activity and metadata move to
-  `activityType` and `metadataType`.
-
-- The legacy components, and the concept page's section on them, go once
-  nothing uses them.
+The stream builds blocks, in `src/schemas/events.ts`. Every event's `data`
+has a `type`, the same as the SSE `event` name, and every name ends in
+`Event`, to tell events apart from the objects they carry (a whole-block
+event would otherwise share the name `textBlock` with the block). Text and
+data blocks are each sent whole (`textBlockEvent`, `dataBlockEvent`) or
+streamed: started, changed by deltas (and, for data, snapshots) and ended,
+named by `blockId`. The events that carry a data block, and the union of
+events, are versioned, such as `DataBlockStartedEventV20261201`. The
+activity and metadata events wrap their object, as `activity` and
+`metadata`, since each has a `type` of its own.
 
 ## Open questions
 
@@ -106,6 +89,13 @@ Still to do, each as a block with a `type` of its own:
   as fallback blocks, which means each version's schemas list exactly the
   blocks it has, or it sends them unchanged and clients show the
   `fallbackContent` of any `dataBlockType` they don't know.
+- **Fallback blocks in the stream.** There are no events for fallback
+  blocks, so the stream can't deliver one, such as in place of a kind of
+  data block the client's version doesn't have. They're only in stored
+  messages for now.
+- **Activity and metadata types.** Whether `Activity` and `Metadata` move
+  from `type` to `activityType` and `metadataType`, following the
+  modelling philosophy.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.

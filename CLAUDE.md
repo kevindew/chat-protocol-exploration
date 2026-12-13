@@ -40,12 +40,11 @@ precedent before inventing something new.
   `type` of its own: `textBlock`; `dataBlock` for structured data a client
   renders as a component, with a `dataBlockType` and `fallbackContent`;
   and `fallbackBlock`, text in place of a block that isn't suitable for the
-  client's version, with a `reason`. Blocks never change once sent. The stream still
-  carries **components** (`textComponent`, `structuredComponent` with a
-  `component` name, `data` and a `fallback`, and `unsupportedComponent`)
-  until they're migrated to blocks.
+  client's version, with a `reason`. Blocks never change once sent. A data
+  block is rendered as a **component**, but the API's objects are blocks.
 - A user message **invokes** the agent, and the stream follows that
-  invocation (`invokeStarted`, `invokeSucceeded`, `invokeFailed`), as
+  invocation (`invokeStartedEvent`, `invokeSucceededEvent`,
+  `invokeFailedEvent`), as
   AgentCore names it. Don't call assistant messages replies.
 - The API doesn't use AG-UI's terms (thread, run, turn, `RUN_STARTED` and
   so on). Flag any that creep in.
@@ -56,10 +55,10 @@ precedent before inventing something new.
   a schema in `src/schemas`, and anything else in `openapi/document.yaml`,
   then run `pnpm build:openapi`. Never edit `openapi/chat-api.yaml` by
   hand.
-- Names are camelCase throughout: fields, `type` and `component` values,
-  and event names, which are single words in the past tense
-  (`invokeSucceeded`). HTTP headers are the exception, and stay kebab-case
-  (`end-user-id`).
+- Names are camelCase throughout: fields, `type` values and event names.
+  An event's name ends in `Event` (`invokeSucceededEvent`), and its `data`
+  has a `type` of the same name. HTTP headers are the exception, and stay
+  kebab-case (`end-user-id`).
 - Every example must be valid against its schema. `pnpm check:examples`
   checks them all, including each Server-Sent Event in a stream example,
   which Redocly doesn't check.
@@ -72,9 +71,9 @@ precedent before inventing something new.
   (as `src/lib/spec.ts` does for Scalar) or in the tool's config, with a
   comment saying why, rather than avoiding the feature in the document. Note
   each gap in the README's tooling notes.
-- The stream builds the assistant message a component at a time: each
-  component is sent whole, or started, changed by deltas (JSON Patch for
-  structured data) and ended. Activities and metadata in the stream aren't
+- The stream builds the assistant message a block at a time: each block
+  is sent whole, or started, changed by deltas (JSON Patch for a data
+  block's `data`) and ended. Activities and metadata in the stream aren't
   part of the message, and the stream doesn't repeat the user message.
 
 ### Versions
@@ -89,12 +88,13 @@ because clients live in an app that end users don't always update.
   new version instead.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.
-- A new structured component goes in `src/schemas/legacy/components.ts`, in the
-  `StructuredComponent` union, and in the component enum of the
-  `structuredComponentStarted` event.
+- A new kind of data block goes in `src/schemas/data-blocks.ts`, extending
+  `DataBlock`, and in the union of each version that has it, such as
+  `DataBlocksV20261201`. The version's stream events take their kinds from
+  that union.
 - Only components that show the answer take responses. A component that
   suggests what to say has the client send it as ordinary text.
-- Design for extension. New kinds of input, events and components are
+- Design for extension. New kinds of input, events and blocks are
   added as new `type`s, and clients ignore event types they don't know.
 
 ## The site
