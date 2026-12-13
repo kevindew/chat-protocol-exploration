@@ -861,7 +861,7 @@ components:
               invokeId:
                 type: string
                 format: uuid
-                description: The invocation's id.
+                description: The invocation's id, as the agent gives it.
             required:
               - type
               - invokeId

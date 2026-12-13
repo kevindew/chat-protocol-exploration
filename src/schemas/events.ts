@@ -30,7 +30,11 @@ export const InvokeStartedEvent = named(
   'InvokeStartedEvent',
   streamEvent(
     'invokeStartedEvent',
-    { invokeId: z.uuid().meta({ description: "The invocation's id." }) },
+    {
+      invokeId: z.uuid().meta({
+        description: "The invocation's id, as the agent gives it.",
+      }),
+    },
     md`
       The agent has been invoked with the end user's message, and the events
       that build the assistant message follow.

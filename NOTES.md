@@ -68,7 +68,7 @@ events that carry a data block, and the union of events, are versioned,
 such as `DataBlockStartedEventV20261201`.
 
 The invocation events are kept small: `invokeStartedEvent` has only an
-`invokeId`, `invokeSucceededEvent` has nothing, and `invokeFailedEvent`
+`invokeId`, which comes from the agent, `invokeSucceededEvent` has nothing, and `invokeFailedEvent`
 has an optional `reason` and optional `content`, text to show the end
 user. `dataBlockSnapshotEvent` was dropped for simplicity, and activity
 and metadata events for now.
@@ -97,12 +97,11 @@ and metadata events for now.
   blocks, so the stream can't deliver one, such as in place of a kind of
   data block the client's version doesn't have. They're only in stored
   messages for now.
-- **What the stream no longer says.** With activity and metadata dropped,
-  and the invocation events slimmed, a stream doesn't give the new
-  conversation's id when starting one, the assistant message's id, its
-  `feedbackUrl` or its times, or what the agent is doing. Not yet decided:
-  which of these come back, and how. Nor how `invokeId` relates to the
-  messages it stores.
+- **Feedback and metadata in the stream**, to sort out later. With
+  activity and metadata dropped, and the invocation events slimmed, a
+  stream doesn't give the new conversation's id when starting one, the
+  assistant message's id, its `feedbackUrl` or its times, or what the agent
+  is doing.
 - **Sending again safely.** `CreateConversation` and message inputs have
   an optional `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
