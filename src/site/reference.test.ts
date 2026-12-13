@@ -112,27 +112,6 @@ describe('referenceFor', () => {
     expect(fieldsOf(list.nested).map((f) => f.name)).toEqual(['url', 'title']);
   });
 
-  it('has nothing to drill into for an empty object', () => {
-    const body = operation('listMessages').responses.find(
-      (r) => r.status === '200',
-    )!.body!;
-    const messages = fieldsOf(body.view).find((f) => f.name === 'messages')!;
-    const assistant = variantsOf(messages.nested).find(
-      (v) => v.label === 'assistant',
-    )!;
-    const blocks = fieldsOf(assistant.view).find((f) => f.name === 'blocks')!;
-    const data = variantsOf(blocks.nested).find(
-      (v) => v.label === 'dataBlock',
-    )!;
-    const guardrail = variantsOf(data.view).find(
-      (v) => v.label === 'guardrailTriggered',
-    )!;
-
-    expect(
-      fieldsOf(guardrail.view).find((f) => f.name === 'data')!.nested,
-    ).toEqual({ kind: 'none' });
-  });
-
   it('makes a curl command from the first example', () => {
     const { curl } = operation('addMessage');
 

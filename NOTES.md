@@ -38,8 +38,10 @@ discriminator of the version's union of blocks, such as
   messages. `DataBlock` is an unnamed base that each kind extends with its
   `dataBlockType` and the shape of its `data`. Each version has a union of
   the kinds it supports on `dataBlockType`, such as `DataBlocksV20261201`:
-  - `guardrailTriggered`: `data` is an empty object.
-  - `outOfScopeWarning`: `data` is an empty object.
+  - `guardrailTriggered`: `data` is `{ content }`, an array of
+    `TextContent` saying what to tell the end user.
+  - `outOfScopeWarning`: `data` is `{ content }`, as for
+    `guardrailTriggered`.
   - `sourcesSummary`: `data` is `{ sources }`, an array of `{ url, title }`.
 - **Fallback** (`fallbackBlock`): text the server sends in place of a
   block whose data isn't suitable for the client's version. `content` is

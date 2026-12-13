@@ -730,8 +730,8 @@ main {
   gap: 10px;
   align-items: flex-start;
 }
-.notice-component p {
-  margin: 0;
+.notice-component__text > :last-child {
+  margin-bottom: 0;
 }
 .notice-component__icon {
   flex: none;

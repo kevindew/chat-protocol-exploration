@@ -103,7 +103,7 @@ const outOfScopeWarning = (() => {
     dataBlockType: 'outOfScopeWarning',
     version: '2026-12-01',
     summary:
-      'Warns that the end user’s question is outside what the assistant covers. It has no data: the client has its own wording.',
+      'Warns that the end user’s question is outside what the assistant covers.',
     conversationId: id('conversation'),
     exchanges: [
       {
@@ -115,7 +115,11 @@ const outOfScopeWarning = (() => {
             id: id('warning'),
             type: 'dataBlock',
             dataBlockType: 'outOfScopeWarning',
-            data: {},
+            data: {
+              content: markdown(
+                'I can only help with questions about public services.',
+              ),
+            },
             fallbackContent: markdown(
               'I can only help with questions about public services.',
             ),
@@ -138,7 +142,7 @@ const guardrailTriggered = (() => {
     dataBlockType: 'guardrailTriggered',
     version: '2026-12-01',
     summary:
-      'Shows that a guardrail stopped the assistant answering, such as when the end user shares personal details. It has no data: the client has its own wording.',
+      'Shows that a guardrail stopped the assistant answering, such as when the end user shares personal details.',
     conversationId: id('conversation'),
     exchanges: [
       {
@@ -154,7 +158,11 @@ const guardrailTriggered = (() => {
             id: id('guardrail'),
             type: 'dataBlock',
             dataBlockType: 'guardrailTriggered',
-            data: {},
+            data: {
+              content: markdown(
+                'I can’t help with that. Don’t share personal details, such as your National Insurance number.',
+              ),
+            },
             fallbackContent: markdown(
               'I can’t help with that. Don’t share personal details, such as your National Insurance number.',
             ),

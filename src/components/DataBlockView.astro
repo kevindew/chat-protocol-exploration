@@ -3,6 +3,7 @@
 // end user's answer once they've given one: `answer` is what they sent,
 // or `null` when the client only knows the block was answered.
 import type { Answers, DataBlock } from '../demos/conversation.ts';
+import TextContentView from './TextContentView.astro';
 
 type Props = {
   block: DataBlock;
@@ -38,7 +39,9 @@ const confirmed =
     <span class="notice-component__icon" aria-hidden="true">
       i
     </span>
-    <p>I can only answer questions about public services.</p>
+    <div class="notice-component__text">
+      <TextContentView content={block.data.content} />
+    </div>
   </div>
 )}
 {block.dataBlockType === 'guardrailTriggered' && (
@@ -46,10 +49,9 @@ const confirmed =
     <span class="notice-component__icon" aria-hidden="true">
       !
     </span>
-    <p>
-      I can’t answer that. Don’t share personal details, such as your name,
-      address or National Insurance number.
-    </p>
+    <div class="notice-component__text">
+      <TextContentView content={block.data.content} />
+    </div>
   </div>
 )}
 {(block.dataBlockType === 'singleSelect' ||

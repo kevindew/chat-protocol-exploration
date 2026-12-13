@@ -617,7 +617,15 @@ components:
           const: guardrailTriggered
         data:
           type: object
-          properties: {}
+          properties:
+            content:
+              minItems: 1
+              type: array
+              items:
+                $ref: '#/components/schemas/TextContent'
+              description: What to tell the end user.
+          required:
+            - content
           additionalProperties: false
         fallbackContent:
           type: array
@@ -648,7 +656,15 @@ components:
           const: outOfScopeWarning
         data:
           type: object
-          properties: {}
+          properties:
+            content:
+              minItems: 1
+              type: array
+              items:
+                $ref: '#/components/schemas/TextContent'
+              description: What to tell the end user.
+          required:
+            - content
           additionalProperties: false
         fallbackContent:
           type: array

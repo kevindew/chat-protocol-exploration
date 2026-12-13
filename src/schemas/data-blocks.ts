@@ -3,12 +3,17 @@
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { DataBlock } from './blocks.ts';
+import { TextContent } from './text.ts';
 
 export const GuardrailTriggeredDataBlock = named(
   'GuardrailTriggeredDataBlock',
   DataBlock.extend({
     dataBlockType: z.literal('guardrailTriggered'),
-    data: z.strictObject({}),
+    data: z.strictObject({
+      content: z.array(TextContent).min(1).meta({
+        description: 'What to tell the end user.',
+      }),
+    }),
   }).meta({ description: 'Shows that a guardrail was triggered.' }),
 );
 
@@ -16,7 +21,11 @@ export const OutOfScopeWarningDataBlock = named(
   'OutOfScopeWarningDataBlock',
   DataBlock.extend({
     dataBlockType: z.literal('outOfScopeWarning'),
-    data: z.strictObject({}),
+    data: z.strictObject({
+      content: z.array(TextContent).min(1).meta({
+        description: 'What to tell the end user.',
+      }),
+    }),
   }).meta({
     description:
       "Warns that the end user's question is outside what the assistant covers.",
