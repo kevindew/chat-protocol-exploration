@@ -2168,7 +2168,7 @@ components:
         lastActivityAt:
           type: string
           format: date-time
-          description: When a message was last added, or when the conversation started if it has none.
+          description: When someone last interacted with the conversation, or when it started if no one has.
         messagesUrl:
           type: string
           description: The relative path to the conversation's latest messages.

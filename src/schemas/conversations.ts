@@ -19,7 +19,7 @@ export const Conversation = named(
       createdAt: z.iso.datetime(),
       lastActivityAt: z.iso.datetime().meta({
         description:
-          'When a message was last added, or when the conversation started if it has none.',
+          'When someone last interacted with the conversation, or when it started if no one has.',
       }),
       messagesUrl: z.string().meta({
         description: "The relative path to the conversation's latest messages.",
