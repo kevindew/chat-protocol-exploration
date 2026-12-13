@@ -74,21 +74,33 @@ has an optional `reason` and optional `content`, text to show the end
 user. `dataBlockSnapshotEvent` was dropped for simplicity, and activity
 and metadata events for now.
 
+### Input components in 2027-03-01
+
+Responding to components is what the speculative version 2027-03-01
+explores. Decided, with `singleSelect` to be done first:
+
+- Three kinds of data block take a response: `singleSelect`,
+  `multipleSelect` and `confirmation`, based on the legacy components
+  at commit ae78e7f. They're ordinary kinds of data block, so a client
+  on 2026-12-01 shows their `fallbackContent`, and the end user answers
+  by typing.
+- A response is a `ResponseInput` whose `responseInputType` is the
+  `dataBlockType` of the block it answers, with that block's id as a
+  top-level `blockId`. Each kind has its own schema for `data`, such as
+  `{ optionId }` for a single select.
+- The API stores a response as a user message with a
+  `textResponseBlock`: text saying what the end user chose, with the
+  `blockId` of the block it answers.
+- Only blocks on the conversation's latest assistant message take a
+  response, or the API returns `409 Conflict`. A block takes one
+  response, and a message is text or a response, never both.
+- The agent gets a response as text, as if the end user had typed it.
+  It makes an input component with a tool that returns straight away,
+  saying the component was shown, so the invocation ends as usual and
+  the answer comes as the next message. Tools whose result comes from
+  the end user are kept for interrupts, which come later.
+
 ## Open questions
-
-- **The shape of responses.** A sketch:
-
-  ```text
-  type="response"
-  responseType=string
-  id=uuid
-  data=json object
-  ```
-
-  `responseType` would be the discriminator. Not yet decided: whether `id`
-  is the response's own id, where the id of the block it answers goes
-  (perhaps a top-level `blockId`), and whether `responseType` names the kind
-  of block it answers (`singleSelect`, `multipleSelect`, `confirmation`).
 
 - **Blocks a client's version doesn't have.** Either the API rewrites them
   as fallback blocks, which means each version's schemas list exactly the
@@ -105,13 +117,10 @@ and metadata events for now.
 - **Sending again safely.** Message inputs have an optional
   `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
-- **Responding to components.** Only the speculative version 2027-03-01
-  accepts responses, in `CreateMessageV20270301`; 2026-12-01 only takes
-  text. `ResponseInput` is a speculative placeholder: `type` is `responseInput`, with a `responseInputType` and
-  `data` that can be anything. Each component that takes a response is
-  expected to get its own schema, discriminated by `responseInputType`,
-  with its `data` validated. Not yet decided: how a response says which
-  block it answers, and how it's recorded and read back.
+- **What a text response block holds.** Whether a `textResponseBlock`
+  keeps the response's `data` as well as its text, so a client can show
+  which option was chosen without matching labels, and whether the
+  server or the client writes the text.
 - **State.** Nothing is stored beyond the messages. AG-UI's shared state has
   no counterpart yet.
 
