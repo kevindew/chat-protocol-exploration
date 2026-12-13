@@ -1161,6 +1161,7 @@ components:
       additionalProperties: false
       description: API Gateway's default error body.
     DataBlocksV20261201:
+      title: DataBlocks
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
         - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
@@ -1176,6 +1177,7 @@ components:
           outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
           sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
     BlocksV20261201:
+      title: Blocks
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
         - $ref: '#/components/schemas/DataBlocksV20261201'
@@ -1191,6 +1193,7 @@ components:
           dataBlock: '#/components/schemas/DataBlocksV20261201'
           fallbackBlock: '#/components/schemas/FallbackBlock'
     AssistantMessageV20261201:
+      title: AssistantMessage
       type: object
       properties:
         id:
@@ -1249,6 +1252,7 @@ components:
         A complete message from the assistant. Its blocks are fixed once the
         invocation succeeds.
     MessagesV20261201:
+      title: Messages
       oneOf:
         - $ref: '#/components/schemas/UserMessage'
         - $ref: '#/components/schemas/AssistantMessageV20261201'
@@ -1259,6 +1263,7 @@ components:
           user: '#/components/schemas/UserMessage'
           assistant: '#/components/schemas/AssistantMessageV20261201'
     MessagesPageV20261201:
+      title: MessagesPage
       type: object
       properties:
         messages:
@@ -1283,6 +1288,7 @@ components:
       additionalProperties: false
       description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
     DataBlockStartedEventV20261201:
+      title: DataBlockStartedEvent
       type: object
       properties:
         event:
@@ -1326,6 +1332,7 @@ components:
         and an empty array if left out. They're built up by
         `dataBlockDeltaEvent` events until it ends.
     DataBlockEventV20261201:
+      title: DataBlockEvent
       type: object
       properties:
         event:
@@ -1352,6 +1359,7 @@ components:
         A whole data block, sent at once rather than streamed, after the
         blocks started before it.
     StreamEventV20261201:
+      title: StreamEvent
       description: |-
         One Server-Sent Event of a stream. `event` names the kind of event
         and `data` holds a JSON document for it, whose `type` is the same as

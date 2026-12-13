@@ -102,9 +102,19 @@ function schemaObjects() {
   return Object.fromEntries(
     Object.entries(built).map(([id, { $schema: _, $id: __, ...schema }]) => [
       id,
-      schema,
+      { ...titleOf(id), ...schema },
     ]),
   );
+}
+
+/**
+ * A title for a schema with a version suffix, such as `DataBlocks` for
+ * `DataBlocksV20261201`, so a reader sees what it is without the version
+ * it first appeared in.
+ */
+function titleOf(id: string) {
+  const unversioned = id.replace(/V\d{8}$/, '');
+  return unversioned === id ? {} : { title: unversioned };
 }
 
 const document = parseDocument(readFileSync(sourcePath, 'utf8'));
