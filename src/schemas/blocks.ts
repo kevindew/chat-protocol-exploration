@@ -60,8 +60,11 @@ export const FallbackBlock = named(
     type: z.literal('fallbackBlock'),
     content: z.array(TextContent).min(1),
     reason: z.string().meta({
-      description:
-        'Why the server sent a fallback block in place of the block.',
+      description: md`
+        Why the server sent a fallback block in place of the block, for
+        people rather than code, such as \`singleSelect dataBlockType not
+available in version 2026-12-01\`.
+      `,
     }),
   }).meta({
     description: md`

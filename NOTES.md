@@ -69,7 +69,9 @@ A conversation can still be read by a client on an older version than
 the one it was written for, such as an end user with the app on two
 devices. Then the API gives that client a fallback block in place of
 any kind of data block its version doesn't have, with the block's
-`fallbackContent`.
+`fallbackContent`, and a `reason` such as `singleSelect dataBlockType not
+available in version 2026-12-01`. The reason is free text, for people
+debugging rather than for clients to act on.
 
 The stream builds blocks, in `src/schemas/events.ts`. Every event's `data`
 has a `type`, the same as the SSE `event` name, and every name ends in
@@ -118,9 +120,6 @@ are still to do. Decided:
 
 ## Open questions
 
-- **A fallback block's `reason`.** It's free text for now. Not yet
-  decided whether it should be a fixed set of values, such as one for a
-  kind of data block the client's version doesn't have.
 - **Feedback and metadata in the stream**, to sort out later. With
   activity and metadata dropped, and the invocation events slimmed, a
   stream doesn't give the assistant message's id, its `feedbackUrl` or its
