@@ -546,18 +546,49 @@ components:
       description: |-
         Structured data that a client renders as a component, such as a
         weather forecast, in an assistant message.
+    FallbackBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: fallbackBlock
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+        reason:
+          type: string
+          description: Why the server sent a fallback block in place of the block.
+      required:
+        - id
+        - type
+        - content
+        - reason
+      additionalProperties: false
+      description: |-
+        Text the server sends in place of a block whose data isn't suitable
+        for the client's version, such as a kind of data block the version
+        doesn't have.
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
         - $ref: '#/components/schemas/DataBlock'
+        - $ref: '#/components/schemas/FallbackBlock'
       description: |-
-        A part of a message, of a `type`: text, or structured data that a
-        client renders as a component.
+        A part of a message, of a `type`: text, structured data that a
+        client renders as a component, or text in place of a block that isn't
+        suitable for the client's version.
       discriminator:
         propertyName: type
         mapping:
           textBlock: '#/components/schemas/TextBlock'
           dataBlock: '#/components/schemas/DataBlock'
+          fallbackBlock: '#/components/schemas/FallbackBlock'
     TextInput:
       type: object
       properties:

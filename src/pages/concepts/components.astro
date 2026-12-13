@@ -23,6 +23,11 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       <code>fallbackContent</code> gives it as text, for a client that can’t
       show that kind.
     </li>
+    <li>
+      <strong>Fallback</strong> (<code>fallbackBlock</code>): text the server
+      sends in place of a block whose data isn’t suitable for the client’s
+      version, in assistant messages. Its <code>reason</code> says why.
+    </li>
   </ul>
   <p class="measure">
     Every block has an id the server gives it, and a <code>type</code> that says

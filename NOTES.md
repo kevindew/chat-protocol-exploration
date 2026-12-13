@@ -36,6 +36,10 @@ discriminator of the `Block` union:
   `fallbackContent`, the block as an array of `TextContent`. Allowed in
   assistant messages. Each kind is expected to get its own schema,
   discriminated by `dataBlockType`, with its `data` validated.
+- **Fallback** (`fallbackBlock`): text the server sends in place of a
+  block whose data isn't suitable for the client's version. `content` is
+  an array of `TextContent`, and `reason` says why the server made it.
+  Allowed in assistant messages.
 
 User and assistant messages carry `blocks` in place of `components`.
 Neither holds responses any more: the user message's `response` and the
@@ -44,9 +48,6 @@ schemas. User messages only have text blocks.
 
 Still to do, each as a block with a `type` of its own:
 
-- **Fallback**: stands in for a block a client's version doesn't have,
-  naming the block it replaces, with its text as an array of
-  `TextContent`.
 - **Kinds of data block**: each structured component becomes a kind of
   data block, with its data as now and its text version as
   `fallbackContent`.
