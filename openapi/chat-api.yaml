@@ -1409,7 +1409,7 @@ components:
         receivedAt:
           type: string
           format: date-time
-          description: When the agent started the message, as `invokeStarted` says. Messages are listed in the order they were received.
+          description: When the agent started the message, as `invokeStartedEvent` says. Messages are listed in the order they were received.
         firstOutputAt:
           type: string
           format: date-time
