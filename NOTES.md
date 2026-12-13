@@ -90,7 +90,8 @@ explores. Decided, with `singleSelect` to be done first:
   `{ optionId }` for a single select.
 - The API stores a response as a user message with a
   `textResponseBlock`: text saying what the end user chose, with the
-  `blockId` of the block it answers.
+  `blockId` of the block it answers. It doesn't keep the response's
+  `data`.
 - Only blocks on the conversation's latest assistant message take a
   response, or the API returns `409 Conflict`. A block takes one
   response, and a message is text or a response, never both.
@@ -117,10 +118,10 @@ explores. Decided, with `singleSelect` to be done first:
 - **Sending again safely.** Message inputs have an optional
   `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
-- **What a text response block holds.** Whether a `textResponseBlock`
-  keeps the response's `data` as well as its text, so a client can show
-  which option was chosen without matching labels, and whether the
-  server or the client writes the text.
+- **Showing which option was chosen.** A `textResponseBlock` only holds
+  text, for the user message. To show the choice on the component, such
+  as when the conversation is opened again, the assistant message will
+  need state that can be added to after it's sent. Not yet decided how.
 - **State.** Nothing is stored beyond the messages. AG-UI's shared state has
   no counterpart yet.
 
