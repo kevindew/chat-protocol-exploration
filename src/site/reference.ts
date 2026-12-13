@@ -24,6 +24,7 @@ export type Schema = {
   oneOf?: Schema[];
   contentSchema?: Schema;
   discriminator?: { mapping?: Record<string, string> };
+  additionalProperties?: unknown;
   default?: unknown;
 };
 
@@ -186,6 +187,14 @@ export function typeOf(spec: OpenApiDocument, schema: Schema): TypePart[] {
     return [{ text: 'JSON text: ' }, ...typeOf(spec, schema.contentSchema)];
   }
   if (schema.const !== undefined) return [code(schema.const)];
+  // An object that can't have any properties has only one value.
+  if (
+    schema.properties &&
+    Object.keys(schema.properties).length === 0 &&
+    schema.additionalProperties === false
+  ) {
+    return [code({})];
+  }
   if (schema.enum) {
     return [
       { text: 'one of ' },

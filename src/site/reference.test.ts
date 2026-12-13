@@ -175,6 +175,11 @@ describe('typeOf', () => {
       'string (uuid)',
     ],
     ['gives a constant', { const: 'user' }, '"user"'],
+    [
+      'gives an object that is always empty as its value',
+      { type: 'object', properties: {}, additionalProperties: false },
+      '{}',
+    ],
     ['gives choices', { enum: ['a', 'b'] }, 'one of "a", "b"'],
     [
       'joins alternatives',
