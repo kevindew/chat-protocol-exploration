@@ -70,4 +70,18 @@ import Page from '../layouts/Page.astro';
     version in the media type of <code>Accept</code> and{' '}
     <code>Content-Type</code>.
   </p>
+
+  <h3>A schema’s name has a version suffix when versions differ</h3>
+  <p class="measure">
+    When a schema has a variant for each of several versions, each variant’s
+    name has a version suffix, such as <code>MessagesPageV20261201</code>, to
+    tell them apart. A schema with only one variant doesn’t need a suffix.
+    Because the data never refers to a version, a suffix can be added later
+    without breaking any client.
+  </p>
+  <p class="measure">
+    The suffix is the earliest version the variant appeared in. A newer version
+    doesn’t get a variant of its own if the data structure stays the same: it
+    uses the earlier one.
+  </p>
 </Page>
