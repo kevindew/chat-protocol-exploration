@@ -2,11 +2,15 @@
 import { z } from 'zod';
 import { named } from './registry.ts';
 import { TextMessageInput } from './messages.ts';
+import { idempotencyKey } from './message-inputs.ts';
 
 export const CreateConversation = named(
   'CreateConversation',
   z
-    .strictObject({ message: TextMessageInput.optional() })
+    .strictObject({
+      idempotencyKey: idempotencyKey.optional(),
+      message: TextMessageInput.optional(),
+    })
     .meta({ description: 'The conversation to start.' }),
 );
 

@@ -4,6 +4,7 @@
 export { schemas } from './registry.ts';
 export * from './text.ts';
 export * from './conversations.ts';
+export * from './message-inputs.ts';
 export * from './messages.ts';
 export * from './feedback.ts';
 export * from './json-patch.ts';

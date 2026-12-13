@@ -2145,9 +2145,43 @@ components:
         - laterMessagesUrl
       additionalProperties: false
       description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
+    TextInput:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
+        type:
+          type: string
+          const: textInput
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        format:
+          default: plain
+          description: 'How to read `content`: as plain text without formatting, or as Markdown.'
+          type: string
+          enum:
+            - plain
+            - markdown
+      required:
+        - type
+        - content
+      additionalProperties: false
+      description: Text the end user typed.
     CreateConversation:
       type: object
       properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
         message:
           $ref: '#/components/schemas/TextMessageInput'
       additionalProperties: false
