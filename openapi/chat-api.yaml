@@ -511,6 +511,32 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
+    Reaction:
+      type: string
+      enum:
+        - positive
+        - negative
+    NewFeedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+      required:
+        - reaction
+      additionalProperties: false
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+      description: The end user's reaction to an assistant message.
     ComponentId:
       type: string
       format: uuid
@@ -1952,13 +1978,6 @@ components:
         - content
       additionalProperties: false
       description: Text the end user typed.
-    CreateConversation:
-      type: object
-      properties:
-        message:
-          $ref: '#/components/schemas/TextMessageInput'
-      additionalProperties: false
-      description: The conversation to start.
     ResponseMessageInput:
       type: object
       properties:
@@ -1978,52 +1997,6 @@ components:
       oneOf:
         - $ref: '#/components/schemas/TextMessageInput'
         - $ref: '#/components/schemas/ResponseMessageInput'
-    Conversation:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Assigned by the server.
-        type:
-          type: string
-          const: conversation
-        createdAt:
-          type: string
-          format: date-time
-        lastActivityAt:
-          type: string
-          format: date-time
-          description: When a message was last added, or when the conversation started if it has none.
-        messagesUrl:
-          type: string
-          description: The relative path to the conversation's latest messages.
-      required:
-        - id
-        - type
-        - createdAt
-        - lastActivityAt
-        - messagesUrl
-      additionalProperties: false
-      description: An end user's conversation with the chat agent.
-    Reaction:
-      type: string
-      enum:
-        - positive
-        - negative
-    Feedback:
-      type: object
-      properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - reaction
-        - createdAt
-      additionalProperties: false
-      description: The end user's reaction to an assistant message.
     UserMessage:
       type: object
       properties:
@@ -2172,14 +2145,41 @@ components:
         - laterMessagesUrl
       additionalProperties: false
       description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
-    NewFeedback:
+    CreateConversation:
       type: object
       properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-      required:
-        - reaction
+        message:
+          $ref: '#/components/schemas/TextMessageInput'
       additionalProperties: false
+      description: The conversation to start.
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: conversation
+        createdAt:
+          type: string
+          format: date-time
+        lastActivityAt:
+          type: string
+          format: date-time
+          description: When a message was last added, or when the conversation started if it has none.
+        messagesUrl:
+          type: string
+          description: The relative path to the conversation's latest messages.
+      required:
+        - id
+        - type
+        - createdAt
+        - lastActivityAt
+        - messagesUrl
+      additionalProperties: false
+      description: An end user's conversation with the chat agent.
     JsonPatchOperation:
       type: object
       properties:

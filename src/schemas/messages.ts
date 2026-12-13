@@ -1,7 +1,9 @@
-// Conversations, the messages in them and what clients send.
+// The messages in a conversation: what the end user sends, and the
+// messages read back.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';
+import { Feedback } from './feedback.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
@@ -15,13 +17,6 @@ export const TextMessageInput = named(
         .meta({ description: 'What the end user said.' }),
     })
     .meta({ description: 'Text the end user typed.' }),
-);
-
-export const CreateConversation = named(
-  'CreateConversation',
-  z
-    .strictObject({ message: TextMessageInput.optional() })
-    .meta({ description: 'The conversation to start.' }),
 );
 
 export const ResponseMessageInput = named(
@@ -43,33 +38,6 @@ export const MessageInput = named(
       a component. A message is one or the other, never both.
     `,
   }),
-);
-
-export const Conversation = named(
-  'Conversation',
-  z
-    .strictObject({
-      id: z.uuid().meta({ description: 'Assigned by the server.' }),
-      type: z.literal('conversation'),
-      createdAt: z.iso.datetime(),
-      lastActivityAt: z.iso.datetime().meta({
-        description:
-          'When a message was last added, or when the conversation started if it has none.',
-      }),
-      messagesUrl: z.string().meta({
-        description: "The relative path to the conversation's latest messages.",
-      }),
-    })
-    .meta({ description: "An end user's conversation with the chat agent." }),
-);
-
-export const Reaction = named('Reaction', z.enum(['positive', 'negative']));
-
-export const Feedback = named(
-  'Feedback',
-  z
-    .strictObject({ reaction: Reaction, createdAt: z.iso.datetime() })
-    .meta({ description: "The end user's reaction to an assistant message." }),
 );
 
 export const UserMessage = named(
@@ -190,9 +158,4 @@ export const MessagesPage = named(
       description:
         "Up to 100 of a conversation's messages, oldest first by `receivedAt`.",
     }),
-);
-
-export const NewFeedback = named(
-  'NewFeedback',
-  z.strictObject({ reaction: Reaction }),
 );
