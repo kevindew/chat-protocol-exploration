@@ -61,4 +61,13 @@ import Page from '../layouts/Page.astro';
     avoid relying on it: many versions of the same object make the API complex
     to build, document and use.
   </p>
+
+  <h3>The version is only ever in the headers</h3>
+  <p class="measure">
+    The version can be part of an identifier, such as a schema’s name, but never
+    part of the data itself. No request or response body has a field for it. The
+    only thing the client and server share about versions is in the headers: the
+    version in the media type of <code>Accept</code> and{' '}
+    <code>Content-Type</code>.
+  </p>
 </Page>
