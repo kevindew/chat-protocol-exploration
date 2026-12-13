@@ -26,31 +26,11 @@ Then open <http://localhost:4321>.
 ## Versions
 
 The API is versioned by date, in the media type:
-`application/vnd.chat+json; version=2027-06-01` for JSON and
-`text/event-stream; version=2027-06-01` for streams, in `Accept` and
-`Content-Type`. Plain `application/json` is the default version. One
-document describes every version: where a body differs, the operation has a
-media type for each version, with `Display`, `Interactive` and `Extended`
-schemas, and a media type without a version is the same in every version.
-
-- `2026-12-01`, the default: text messages, and assistant messages made of
-  text and components to read, such as sources and callouts.
-- `2027-03-01`, proposed: more components for the conversation, such as
-  questions with options, confirmations, guardrail notices and guiding
-  questions, and messages that respond to questions and confirmations.
-- `2027-06-01`, proposed: components for particular tasks, such as a
-  weather forecast, a booking or a chart.
-
-An app on an older version gets a newer component as an unsupported
-component, with its fallback text.
-
-## Component demos
-
-The site's Components section replays each of the AG-UI prototypes' 18
-scenarios with this API. The demos are scripted conversations in
-`src/demos/demos.ts`, and `src/demos/demos.test.ts` checks every event and
-stored message against the document, in the demo's version and the
-versions before it.
+`application/vnd.chat+json; version=2026-12-01` for JSON and
+`text/event-stream; version=2026-12-01` for streams, in `Accept` and
+`Content-Type`. Plain `application/json` is the default version. While the
+design is changing, the document has a single version, which changes in
+place.
 
 ## Checking the document
 
@@ -61,8 +41,6 @@ pnpm check
 This checks formatting, lints the code, type checks it and runs the unit
 tests. It also lints the document with Redocly and checks every example against its
 schema, including the Server-Sent Event streams, which Redocly doesn't check.
-Each example is checked against its own media type's schema, so an example
-can't use something its version doesn't have.
 
 The document is built, so change its schemas in `src/schemas` and the rest
 of it in `openapi/document.yaml`, then run:
@@ -71,8 +49,6 @@ of it in `openapi/document.yaml`, then run:
 pnpm build:openapi
 ```
 
-The message and stream examples are generated too, from
-`scripts/examples.ts`, so each stream and the messages built from it agree.
 `pnpm check` fails if `openapi/chat-api.yaml` is out of date.
 
 ## Tooling notes

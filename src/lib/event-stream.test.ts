@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createEventStreamParser,
-  formatServerSentEvent,
-  parseEventStream,
-} from './event-stream.ts';
+import { parseEventStream } from './event-stream.ts';
 
 describe('parseEventStream', () => {
   it('joins data lines and ignores comments and unknown fields', () => {
@@ -34,22 +30,5 @@ describe('parseEventStream', () => {
     expect(parseEventStream('data: whole\n\ndata: cut off')).toEqual([
       { data: 'whole' },
     ]);
-  });
-});
-
-describe('createEventStreamParser', () => {
-  it('completes an event split across chunks', () => {
-    const parser = createEventStreamParser();
-
-    expect(parser.push('event: a\r\nda')).toEqual([]);
-    expect(parser.push('ta: x\r\n\r\n')).toEqual([{ event: 'a', data: 'x' }]);
-  });
-});
-
-describe('formatServerSentEvent', () => {
-  it('writes text the parser reads back as the same event', () => {
-    const event = { event: 'note', data: 'line one\nline two' };
-
-    expect(parseEventStream(formatServerSentEvent(event))).toEqual([event]);
   });
 });

@@ -25,7 +25,7 @@ export function createSpecValidator(spec: OpenApiDocument) {
 
   /**
    * Validates a stream event against a stream's item schema, such as
-   * `/components/schemas/InteractiveStreamEvent`: its fields against the
+   * `/components/schemas/StreamEvent`: its fields against the
    * event schema, then its JSON `data` against the schema for its kind of
    * event.
    */

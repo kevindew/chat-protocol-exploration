@@ -4,9 +4,7 @@ import { named, md, jsonText } from './registry.ts';
 import { ApiError } from './errors.ts';
 import {
   ComponentId,
-  DisplayStructuredComponent,
-  ExtendedStructuredComponent,
-  InteractiveStructuredComponent,
+  StructuredComponent,
   TextComponent,
   UnsupportedComponent,
 } from './components.ts';
@@ -155,32 +153,6 @@ export const TextComponentEvent = named(
     }),
 );
 
-export const DisplayStructuredComponentStartedEvent = named(
-  'DisplayStructuredComponentStartedEvent',
-  z
-    .object({
-      event: z.literal('structuredComponentStarted'),
-      data: jsonText(
-        z.strictObject({
-          componentId: ComponentId,
-          component: z
-            .enum(['sources', 'callout'])
-            .meta({ description: 'The kind of structured component.' }),
-          data: z.looseObject({}).optional(),
-          fallback: Fallback.optional(),
-        }),
-      ),
-    })
-    .meta({
-      description: md`
-        A structured component has started, after the components started before
-        it. \`data\` and \`fallback\` are where it starts, empty if left out. They
-        are built up by \`structuredComponentDelta\` and
-        \`structuredComponentSnapshot\` events until it ends.
-      `,
-    }),
-);
-
 export const JsonPatchOperation = named(
   'JsonPatchOperation',
   z.strictObject({
@@ -252,21 +224,6 @@ export const StructuredComponentEndedEvent = named(
     .meta({
       description: md`
 The structured component is complete.
-      `,
-    }),
-);
-
-export const DisplayStructuredComponentEvent = named(
-  'DisplayStructuredComponentEvent',
-  z
-    .object({
-      event: z.literal('structuredComponent'),
-      data: jsonText(z.strictObject({ component: DisplayStructuredComponent })),
-    })
-    .meta({
-      description: md`
-        A whole structured component, sent at once rather than streamed, after
-        the components started before it.
       `,
     }),
 );
@@ -433,168 +390,8 @@ export const MetadataEvent = named(
   }),
 );
 
-export const DisplayStreamEvent = named(
-  'DisplayStreamEvent',
-  z
-    .union([
-      InvokeStartedEvent,
-      InvokeSucceededEvent,
-      InvokeFailedEvent,
-      TextComponentStartedEvent,
-      TextComponentDeltaEvent,
-      TextComponentEndedEvent,
-      TextComponentEvent,
-      DisplayStructuredComponentStartedEvent,
-      StructuredComponentDeltaEvent,
-      StructuredComponentSnapshotEvent,
-      StructuredComponentEndedEvent,
-      DisplayStructuredComponentEvent,
-      UnsupportedComponentStartedEvent,
-      UnsupportedComponentDeltaEvent,
-      UnsupportedComponentEndedEvent,
-      UnsupportedComponentEvent,
-      ActivitySnapshotEvent,
-      ActivityDeltaEvent,
-      MetadataEvent,
-    ])
-    .meta({
-      description: md`
-        One Server-Sent Event of a stream. \`event\` names the kind of event
-        and \`data\` holds a JSON document for it.
-
-        A stream follows one invocation of the agent with the end user's
-        message. It may open with \`metadata\` events, such as the new
-        conversation when starting one. Then comes \`invokeStarted\`, the
-        events that build the assistant message and show the agent's
-        activity, and exactly one of \`invokeSucceeded\` or \`invokeFailed\`.
-
-        The assistant message's components are built in the order they
-        start. A component is either sent whole, in an event named after
-        its type, or streamed: started, changed by deltas and snapshots,
-        then ended. Several can be open at once, told apart by
-        \`componentId\`.
-
-        Clients should ignore events with an \`event\` they don't recognise,
-        so new kinds can be added without breaking them.
-      `,
-      type: 'object',
-      required: ['event', 'data'],
-      properties: {
-        event: { type: 'string' },
-        data: { type: 'string', contentMediaType: 'application/json' },
-      },
-    }),
-);
-
-export const InteractiveStructuredComponentStartedEvent = named(
-  'InteractiveStructuredComponentStartedEvent',
-  z
-    .object({
-      event: z.literal('structuredComponentStarted'),
-      data: jsonText(
-        z.strictObject({
-          componentId: ComponentId,
-          component: z
-            .enum([
-              'sources',
-              'callout',
-              'singleSelect',
-              'multipleSelect',
-              'confirmation',
-              'guardrailTriggered',
-              'assumptions',
-              'accordion',
-              'guidingQuestion',
-              'actions',
-            ])
-            .meta({ description: 'The kind of structured component.' }),
-          data: z.looseObject({}).optional(),
-          fallback: Fallback.optional(),
-        }),
-      ),
-    })
-    .meta({
-      description: md`
-        A structured component has started, after the components started before
-        it. \`data\` and \`fallback\` are where it starts, empty if left out. They
-        are built up by \`structuredComponentDelta\` and
-        \`structuredComponentSnapshot\` events until it ends.
-      `,
-    }),
-);
-
-export const InteractiveStructuredComponentEvent = named(
-  'InteractiveStructuredComponentEvent',
-  z
-    .object({
-      event: z.literal('structuredComponent'),
-      data: jsonText(
-        z.strictObject({ component: InteractiveStructuredComponent }),
-      ),
-    })
-    .meta({
-      description: md`
-        A whole structured component, sent at once rather than streamed, after
-        the components started before it.
-      `,
-    }),
-);
-
-export const InteractiveStreamEvent = named(
-  'InteractiveStreamEvent',
-  z
-    .union([
-      InvokeStartedEvent,
-      InvokeSucceededEvent,
-      InvokeFailedEvent,
-      TextComponentStartedEvent,
-      TextComponentDeltaEvent,
-      TextComponentEndedEvent,
-      TextComponentEvent,
-      InteractiveStructuredComponentStartedEvent,
-      StructuredComponentDeltaEvent,
-      StructuredComponentSnapshotEvent,
-      StructuredComponentEndedEvent,
-      InteractiveStructuredComponentEvent,
-      UnsupportedComponentStartedEvent,
-      UnsupportedComponentDeltaEvent,
-      UnsupportedComponentEndedEvent,
-      UnsupportedComponentEvent,
-      ActivitySnapshotEvent,
-      ActivityDeltaEvent,
-      MetadataEvent,
-    ])
-    .meta({
-      description: md`
-        One Server-Sent Event of a stream. \`event\` names the kind of event
-        and \`data\` holds a JSON document for it.
-
-        A stream follows one invocation of the agent with the end user's
-        message. It may open with \`metadata\` events, such as the new
-        conversation when starting one. Then comes \`invokeStarted\`, the
-        events that build the assistant message and show the agent's
-        activity, and exactly one of \`invokeSucceeded\` or \`invokeFailed\`.
-
-        The assistant message's components are built in the order they
-        start. A component is either sent whole, in an event named after
-        its type, or streamed: started, changed by deltas and snapshots,
-        then ended. Several can be open at once, told apart by
-        \`componentId\`.
-
-        Clients should ignore events with an \`event\` they don't recognise,
-        so new kinds can be added without breaking them.
-      `,
-      type: 'object',
-      required: ['event', 'data'],
-      properties: {
-        event: { type: 'string' },
-        data: { type: 'string', contentMediaType: 'application/json' },
-      },
-    }),
-);
-
-export const ExtendedStructuredComponentStartedEvent = named(
-  'ExtendedStructuredComponentStartedEvent',
+export const StructuredComponentStartedEvent = named(
+  'StructuredComponentStartedEvent',
   z
     .object({
       event: z.literal('structuredComponentStarted'),
@@ -637,14 +434,12 @@ export const ExtendedStructuredComponentStartedEvent = named(
     }),
 );
 
-export const ExtendedStructuredComponentEvent = named(
-  'ExtendedStructuredComponentEvent',
+export const StructuredComponentEvent = named(
+  'StructuredComponentEvent',
   z
     .object({
       event: z.literal('structuredComponent'),
-      data: jsonText(
-        z.strictObject({ component: ExtendedStructuredComponent }),
-      ),
+      data: jsonText(z.strictObject({ component: StructuredComponent })),
     })
     .meta({
       description: md`
@@ -654,8 +449,8 @@ export const ExtendedStructuredComponentEvent = named(
     }),
 );
 
-export const ExtendedStreamEvent = named(
-  'ExtendedStreamEvent',
+export const StreamEvent = named(
+  'StreamEvent',
   z
     .union([
       InvokeStartedEvent,
@@ -665,11 +460,11 @@ export const ExtendedStreamEvent = named(
       TextComponentDeltaEvent,
       TextComponentEndedEvent,
       TextComponentEvent,
-      ExtendedStructuredComponentStartedEvent,
+      StructuredComponentStartedEvent,
       StructuredComponentDeltaEvent,
       StructuredComponentSnapshotEvent,
       StructuredComponentEndedEvent,
-      ExtendedStructuredComponentEvent,
+      StructuredComponentEvent,
       UnsupportedComponentStartedEvent,
       UnsupportedComponentDeltaEvent,
       UnsupportedComponentEndedEvent,

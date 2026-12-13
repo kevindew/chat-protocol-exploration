@@ -128,17 +128,6 @@ export const CalloutComponent = named(
     }),
 );
 
-export const DisplayStructuredComponent = named(
-  'DisplayStructuredComponent',
-  z.discriminatedUnion('component', [SourcesComponent, CalloutComponent]).meta({
-    description: md`
-      A structured component to read, in versions with components to read
-      only: sources or a callout. Every structured component has a
-      \`fallback\`, so any client can show it as text.
-    `,
-  }),
-);
-
 export const UnsupportedComponent = named(
   'UnsupportedComponent',
   z
@@ -170,24 +159,6 @@ export const UnsupportedComponent = named(
           ],
         },
       ],
-    }),
-);
-
-export const DisplayComponent = named(
-  'DisplayComponent',
-  z
-    .discriminatedUnion('type', [
-      TextComponent,
-      DisplayStructuredComponent,
-      UnsupportedComponent,
-    ])
-    .meta({
-      description: md`
-        A part of an assistant message, in versions with components to read
-        only: a block of text, or a structured component such as a list of
-        sources. A structured component the version doesn't have is sent as an
-        \`unsupportedComponent\`, with the same \`id\` and \`fallback\`.
-      `,
     }),
 );
 
@@ -604,50 +575,6 @@ export const ActionsComponent = named(
     }),
 );
 
-export const InteractiveStructuredComponent = named(
-  'InteractiveStructuredComponent',
-  z
-    .discriminatedUnion('component', [
-      SourcesComponent,
-      CalloutComponent,
-      SingleSelectComponent,
-      MultipleSelectComponent,
-      ConfirmationComponent,
-      GuardrailTriggeredComponent,
-      AssumptionsComponent,
-      AccordionComponent,
-      GuidingQuestionComponent,
-      ActionsComponent,
-    ])
-    .meta({
-      description: md`
-        A structured component in versions with interactive components: one to
-        read, or one the end user responds to or acts on, such as a question
-        with options. Every structured component has a \`fallback\`, so any client
-        can show it as text.
-      `,
-    }),
-);
-
-export const InteractiveComponent = named(
-  'InteractiveComponent',
-  z
-    .discriminatedUnion('type', [
-      TextComponent,
-      InteractiveStructuredComponent,
-      UnsupportedComponent,
-    ])
-    .meta({
-      description: md`
-        A part of an assistant message, in versions with interactive
-        components: a block of text, or a structured component such as a list of
-        sources or a question with options. A structured component the version
-        doesn't have is sent as an \`unsupportedComponent\`, with the same \`id\` and
-        \`fallback\`.
-      `,
-    }),
-);
-
 export const WeatherComponent = named(
   'WeatherComponent',
   z
@@ -991,8 +918,8 @@ export const MortgageCalculatorComponent = named(
     }),
 );
 
-export const ExtendedStructuredComponent = named(
-  'ExtendedStructuredComponent',
+export const StructuredComponent = named(
+  'StructuredComponent',
   z
     .discriminatedUnion('component', [
       SourcesComponent,
@@ -1015,29 +942,28 @@ export const ExtendedStructuredComponent = named(
     ])
     .meta({
       description: md`
-        A structured component in versions with components for particular
-        tasks, such as a weather forecast or a booking, as well as the
-        interactive ones. Every structured component has a \`fallback\`, so any
-        client can show it as text.
+        A structured component: one to read, one the end user responds to or
+        acts on, or one for a particular task, such as a weather forecast.
+        Every structured component has a \`fallback\`, so any client can show it
+        as text.
       `,
     }),
 );
 
-export const ExtendedComponent = named(
-  'ExtendedComponent',
+export const Component = named(
+  'Component',
   z
     .discriminatedUnion('type', [
       TextComponent,
-      ExtendedStructuredComponent,
+      StructuredComponent,
       UnsupportedComponent,
     ])
     .meta({
       description: md`
-        A part of an assistant message, in versions with components for
-        particular tasks: a block of text, or a structured component such as a
-        question with options or a weather forecast. A structured component the
-        version doesn’t have is sent as an \`unsupportedComponent\`, with the same
-        \`id\` and \`fallback\`.
+        A part of an assistant message: a block of text, or a structured
+        component such as a question with options or a weather forecast. A
+        structured component a client doesn’t have is sent as an
+        \`unsupportedComponent\`, with the same \`id\` and \`fallback\`.
       `,
     }),
 );

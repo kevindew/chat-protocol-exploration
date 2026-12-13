@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ApiVersion } from '../lib/api-types.ts';
 import { loadSpec } from '../lib/spec.ts';
-import { supportsComponent, COMPONENT_SINCE } from '../lib/versioned.ts';
-import { apiVersions, type OpenApiDocument } from '../lib/versions.ts';
+import { apiVersions, lookup, type OpenApiDocument } from '../lib/versions.ts';
 import { objectSections, typeOf, type Schema } from './objects.ts';
 
 const spec = loadSpec();
-const versions = apiVersions(spec).map((v) => v.version as ApiVersion);
+const versions = apiVersions(spec).map((v) => v.version);
+const version = versions[0]!;
 
 describe('objectSections', () => {
   it.each(versions)(
@@ -26,21 +25,21 @@ describe('objectSections', () => {
     },
   );
 
-  it.each(versions)('lists the structured components of %s', (version) => {
+  it('lists every structured component', () => {
     const components = objectSections(spec, version)
       .find((s) => s.key === 'components')!
       .entries.map((e) => e.title);
-    const expected = Object.keys(COMPONENT_SINCE).filter((name) =>
-      supportsComponent(name, version),
-    );
+    const { mapping } = (
+      lookup(spec, '#/components/schemas/StructuredComponent') as {
+        discriminator: { mapping: Record<string, string> };
+      }
+    ).discriminator;
 
-    for (const name of Object.keys(COMPONENT_SINCE)) {
-      expect(components.includes(name)).toBe(expected.includes(name));
-    }
+    expect(components).toEqual(expect.arrayContaining(Object.keys(mapping)));
   });
 
   it('names events by the event', () => {
-    const events = objectSections(spec, versions[0]!).find(
+    const events = objectSections(spec, version).find(
       (s) => s.key === 'events',
     )!;
 
@@ -48,16 +47,16 @@ describe('objectSections', () => {
   });
 
   it('says which fields an object has exactly one of', () => {
-    const user = objectSections(spec, '2027-03-01')
+    const user = objectSections(spec, version)
       .find((s) => s.key === 'messages')!
-      .entries.find((e) => e.id === 'InteractiveUserMessage')!;
+      .entries.find((e) => e.id === 'UserMessage')!;
 
     expect(user.exactlyOneOf).toEqual(['components', 'response']);
     expect(user.fields.map((f) => f.name)).toContain('response');
   });
 
   it('lists the fields of inline objects and arrays after their own', () => {
-    const weather = objectSections(spec, '2027-06-01')
+    const weather = objectSections(spec, version)
       .find((s) => s.key === 'components')!
       .entries.find((e) => e.title === 'weather')!;
     const fields = weather.fields.map((f) => f.name);

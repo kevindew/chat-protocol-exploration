@@ -5,7 +5,7 @@ openapi: 3.2.0
 $self: https://chat-protocol-exploration.example/openapi.yaml
 info:
   title: Chat API
-  version: '2027-06-01'
+  version: '2026-12-01'
   summary: Converse with the chat agent on behalf of an end user, without AG-UI.
   description: |
     An exploration of the Chat API with the AG-UI protocol taken out.
@@ -32,26 +32,11 @@ info:
     version it was built for in `Accept`, and sends a body in that version
     with `Content-Type`:
 
-    - `application/vnd.chat+json; version=2027-03-01` for JSON
-    - `text/event-stream; version=2027-03-01` for a stream
+    - `application/vnd.chat+json; version=2026-12-01` for JSON
+    - `text/event-stream; version=2026-12-01` for a stream
 
-    It gets requests and responses in that version's shape for as long as the
-    version is supported, even after newer versions are released. A response's
-    `Content-Type` says the version it's in. Without a version, as with plain
-    `application/json`, the API uses the default version, `2026-12-01`.
-
-    | Version | Status | What it adds |
-    | --- | --- | --- |
-    | `2026-12-01` | Current, default | Text messages, and assistant messages made of text and components to read, such as the sources a message drew on. |
-    | `2027-03-01` | Proposed | More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations. |
-    | `2027-06-01` | Proposed | Components for particular tasks, such as a weather forecast, a booking or a chart. |
-
-    Where a shape differs between versions, the operation has a media type for
-    each version, and its schemas are named for what they hold: `Display`
-    schemas for versions with components to read only, `Interactive` schemas
-    for versions with components the end user responds to, and `Extended`
-    schemas for versions with components for particular tasks too. A media
-    type without a version is the same in every version.
+    Without a version, as with plain `application/json`, the API uses the
+    default version. While the design is changing, there's one version.
   license:
     name: MIT
     identifier: MIT
@@ -59,15 +44,7 @@ x-api-versions:
   - version: '2026-12-01'
     status: current
     default: true
-    summary: Text messages, and assistant messages made of text and components to read, such as sources.
-  - version: '2027-03-01'
-    status: proposed
-    default: false
-    summary: 'More components for the conversation: questions with options, confirmations, guardrail notices and guiding questions. Messages that respond to questions and confirmations.'
-  - version: '2027-06-01'
-    status: proposed
-    default: false
-    summary: Components for particular tasks, such as a weather forecast, a booking or a chart.
+    summary: Everything designed so far.
 servers:
   - name: aws
     url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
@@ -153,11 +130,7 @@ paths:
                 empty:
                   $ref: '#/components/examples/EmptyConversation'
             text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/DisplayInvokeStreamWithConversation'
-            text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InteractiveInvokeStreamWithConversation'
-            text/event-stream; version=2027-06-01:
-              $ref: '#/components/mediaTypes/ExtendedInvokeStreamWithConversation'
+              $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '406':
@@ -264,9 +237,6 @@ paths:
         a client shows when it reopens a conversation. Follow
         `earlierMessagesUrl` to load older ones as the user scrolls up, and
         `laterMessagesUrl` to come back down.
-
-        Messages are given in the requested version's shape, whichever
-        version the client used when they were sent.
       parameters:
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -278,11 +248,7 @@ paths:
               $ref: '#/components/headers/VaryAccept'
           content:
             application/vnd.chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/DisplayMessagesPage'
-            application/vnd.chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InteractiveMessagesPage'
-            application/vnd.chat+json; version=2027-06-01:
-              $ref: '#/components/mediaTypes/ExtendedMessagesPage'
+              $ref: '#/components/mediaTypes/MessagesPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -303,8 +269,8 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed or, from `2027-03-01`, a
-        response to a component. The response is also recorded in the
+        The message is text the end user typed or a response to a
+        component. The response is also recorded in the
         `responses` of the assistant message the component is on.
 
         A conversation invokes the agent for one message at a time. Adding a
@@ -314,38 +280,7 @@ paths:
         content:
           application/vnd.chat+json; version=2026-12-01:
             schema:
-              $ref: '#/components/schemas/TextMessageInput'
-            examples:
-              followUp:
-                summary: A text message
-                dataValue:
-                  content:
-                    - type: textContent
-                      format: plain
-                      content: How do I claim it?
-          application/vnd.chat+json; version=2027-03-01:
-            schema:
-              $ref: '#/components/schemas/InteractiveMessageInput'
-            examples:
-              followUp:
-                summary: A text message
-                dataValue:
-                  content:
-                    - type: textContent
-                      format: plain
-                      content: How do I claim it?
-              response:
-                summary: A response to a component
-                dataValue:
-                  response:
-                    type: componentResponse
-                    component: singleSelect
-                    componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-                    data:
-                      optionId: employed
-          application/vnd.chat+json; version=2027-06-01:
-            schema:
-              $ref: '#/components/schemas/InteractiveMessageInput'
+              $ref: '#/components/schemas/MessageInput'
             examples:
               followUp:
                 summary: A text message
@@ -370,11 +305,7 @@ paths:
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/DisplayInvokeStream'
-            text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InteractiveInvokeStream'
-            text/event-stream; version=2027-06-01:
-              $ref: '#/components/mediaTypes/ExtendedInvokeStream'
+              $ref: '#/components/mediaTypes/InvokeStream'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -401,7 +332,6 @@ paths:
                   summary: The component can't be responded to
                   dataValue:
                     error: The component doesn't accept responses now
-                  description: Only in versions with interactive components.
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -545,33 +475,15 @@ components:
         type: string
         const: Accept
   mediaTypes:
-    DisplayMessagesPage:
+    MessagesPage:
       schema:
-        $ref: '#/components/schemas/DisplayMessagesPage'
-    InteractiveMessagesPage:
-      schema:
-        $ref: '#/components/schemas/InteractiveMessagesPage'
-    ExtendedMessagesPage:
-      schema:
-        $ref: '#/components/schemas/ExtendedMessagesPage'
-    DisplayInvokeStream:
+        $ref: '#/components/schemas/MessagesPage'
+    InvokeStream:
       itemSchema:
-        $ref: '#/components/schemas/DisplayStreamEvent'
-    InteractiveInvokeStream:
+        $ref: '#/components/schemas/StreamEvent'
+    InvokeStreamWithConversation:
       itemSchema:
-        $ref: '#/components/schemas/InteractiveStreamEvent'
-    ExtendedInvokeStream:
-      itemSchema:
-        $ref: '#/components/schemas/ExtendedStreamEvent'
-    DisplayInvokeStreamWithConversation:
-      itemSchema:
-        $ref: '#/components/schemas/DisplayStreamEvent'
-    InteractiveInvokeStreamWithConversation:
-      itemSchema:
-        $ref: '#/components/schemas/InteractiveStreamEvent'
-    ExtendedInvokeStreamWithConversation:
-      itemSchema:
-        $ref: '#/components/schemas/ExtendedStreamEvent'
+        $ref: '#/components/schemas/StreamEvent'
   responses:
     Unauthorized:
       summary: Unauthorized
@@ -604,13 +516,12 @@ components:
             unsupportedVersion:
               summary: A version that isn't supported
               dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01, 2027-06-01"
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01"
     InvalidBody:
       summary: Invalid request
       description: |
-        The body failed validation, including a kind of message the version
-        doesn't have. A body that isn't valid JSON gets an error without
-        `details`.
+        The body failed validation. A body that isn't valid JSON gets an
+        error without `details`.
       content:
         application/vnd.chat+json:
           schema:
@@ -627,15 +538,6 @@ components:
                   fieldErrors:
                     content/0/content:
                       - content/0/content must not be empty
-            typeNotInVersion:
-              summary: A kind of message the version doesn't support
-              dataValue:
-                error: Invalid request
-                details:
-                  formErrors: []
-                  fieldErrors:
-                    response:
-                      - response needs version 2027-03-01 or later
             notJson:
               summary: A body that isn't JSON
               dataValue:
@@ -704,7 +606,7 @@ components:
             unsupportedVersion:
               summary: A version that isn't supported
               dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01, 2027-06-01"
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01"
             differentVersions:
               summary: Versions that differ
               dataValue:

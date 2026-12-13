@@ -22,7 +22,7 @@ export function parseEventStream(text: string): ServerSentEvent[] {
  * Parses a stream as it arrives: `push` each chunk and get back the events
  * it completed, then `end` when the stream closes.
  */
-export function createEventStreamParser() {
+function createEventStreamParser() {
   let buffer = '';
   let fields: EventFields = {};
   let dataLines: string[] = [];
@@ -83,11 +83,4 @@ export function createEventStreamParser() {
       return events;
     },
   };
-}
-
-/** Serialises one event, ending with the blank line that dispatches it. */
-export function formatServerSentEvent({ event, data }: ServerSentEvent) {
-  const lines = event ? [`event: ${event}`] : [];
-  for (const line of data.split('\n')) lines.push(`data: ${line}`);
-  return `${lines.join('\n')}\n\n`;
 }
