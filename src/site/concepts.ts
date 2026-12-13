@@ -14,12 +14,12 @@ export const concepts = [
   {
     href: '/concepts/components/',
     title: 'Blocks',
-    text: 'What messages are made of: blocks of text, replacing components.',
+    text: 'What messages are made of: blocks of text and structured data.',
   },
   {
     href: '/concepts/streaming/',
     title: 'Streaming',
-    text: 'How the assistant’s message arrives as events, a component at a time.',
+    text: 'How the assistant’s message arrives as events, a block at a time.',
   },
   {
     href: '/concepts/versions/',

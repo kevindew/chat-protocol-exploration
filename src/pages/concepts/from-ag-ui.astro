@@ -22,32 +22,36 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
   },
   {
     agui: ['RUN_STARTED', 'RUN_FINISHED', 'RUN_ERROR'],
-    here: ['invokeStarted', 'invokeSucceeded', 'invokeFailed'],
+    here: ['invokeStartedEvent', 'invokeSucceededEvent', 'invokeFailedEvent'],
     note: 'Named for an AgentCore invocation. Nothing is stored if it fails.',
   },
   {
     agui: ['TEXT_MESSAGE_START', 'TEXT_MESSAGE_CONTENT', 'TEXT_MESSAGE_END'],
-    here: ['textComponentStarted', 'textComponentDelta', 'textComponentEnded'],
-    note: 'Text is one kind of component in a message, rather than the message.',
+    here: [
+      'textBlockStartedEvent',
+      'textBlockDeltaEvent',
+      'textBlockEndedEvent',
+    ],
+    note: 'Text is one kind of block in a message, rather than the message.',
   },
   {
     agui: ['TEXT_MESSAGE_CHUNK'],
-    here: ['textComponent'],
-    note: 'A component sent whole, for a producer that doesn’t stream it.',
+    here: ['textBlockEvent'],
+    note: 'A block sent whole, for a producer that doesn’t stream it.',
   },
   {
     agui: ['TOOL_CALL_START', 'TOOL_CALL_ARGS', 'TOOL_CALL_END'],
     here: [
-      'structuredComponentStarted',
-      'structuredComponentDelta',
-      'structuredComponentEnded',
+      'dataBlockStartedEvent',
+      'dataBlockDeltaEvent',
+      'dataBlockEndedEvent',
     ],
-    note: 'A component with typed data and a text fallback, instead of a tool call the app knows how to draw.',
+    note: 'A block of typed data with fallback text, instead of a tool call the app knows how to draw.',
   },
   {
     agui: ['STATE_DELTA'],
-    here: ['structuredComponentDelta'],
-    note: 'JSON Patch, applied to a component’s data rather than shared state.',
+    here: ['dataBlockDeltaEvent'],
+    note: 'JSON Patch, applied to a data block’s data rather than shared state.',
   },
   {
     agui: ['tool message'],
@@ -56,12 +60,12 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
   },
   {
     agui: ['ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA'],
-    here: ['activitySnapshot', 'activityDelta'],
+    here: ['activitySnapshotEvent', 'activityDeltaEvent'],
     note: 'What the agent is doing, which isn’t part of the message.',
   },
   {
     agui: ['CUSTOM'],
-    here: ['metadata'],
+    here: ['metadataEvent'],
     note: 'Typed, starting with the new conversation’s id.',
   },
 ];
@@ -147,17 +151,16 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
     </li>
     <li>
       <strong>Messages made of blocks.</strong> A message became a list of
-      blocks, starting with text. The stream still builds assistant messages
-      from components: text, and structured components such as sources or a
-      question, each with a text fallback, so a version that doesn’t have it
-      shows the text instead. Answers to components are messages of their own.
+      blocks: text, and data blocks such as sources or a warning, each with
+      fallback text, so a client that can’t show it shows the text instead.
+      Answers to components are messages of their own.
     </li>
     <li>
       <strong>Streaming an invocation.</strong> The stream follows one
-      invocation of the agent. Components are streamed or sent whole, the agent
-      says what it’s doing as activity, and metadata carries the rest. We
-      stopped calling assistant messages replies, as an assistant message
-      needn’t answer one.
+      invocation of the agent. Blocks are streamed or sent whole, the agent says
+      what it’s doing as activity, and metadata carries the rest. We stopped
+      calling assistant messages replies, as an assistant message needn’t answer
+      one.
     </li>
     <li>
       <strong>The version in the media type.</strong> The version moved from a
@@ -231,8 +234,8 @@ const mapping: { agui: string[]; here: string[]; note: string }[] = [
   <ul class="measure">
     <li>Versions, asked for in the media type.</li>
     <li>
-      A fallback for every structured component, and unsupported components for
-      versions that don’t have them.
+      Fallback text for every data block, and fallback blocks for versions that
+      don’t have a kind of data block.
     </li>
     <li>
       Feedback on assistant messages, paging through messages, and a way back to

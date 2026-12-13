@@ -8,30 +8,32 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <p class="lede">
     A user message invokes the agent, and the assistant message it writes
     arrives as a stream of events, so the end user sees it being written. The
-    events build the message up a component at a time.
+    events build the message up a block at a time.
   </p>
 
   <h2>The shape of a stream</h2>
   <p class="measure">
     Adding a message, or starting a conversation with one, responds with
-    Server-Sent Events. Each event has a name, and its data is JSON. A stream
-    follows one invocation of the agent:
+    Server-Sent Events. Each event has a name ending in <code>Event</code>, and
+    its data is JSON with a <code>type</code> of the same name, so the data can
+    be handled on its own. A stream follows one invocation of the agent:
   </p>
   <ol class="list list--number measure">
     <li>
-      <code>invokeStarted</code>, which gives the assistant message its id
+      <code>invokeStartedEvent</code>, which gives the assistant message its id
     </li>
     <li>
-      the events that build the assistant message’s components, and
-      <code>activitySnapshot</code> and <code>activityDelta</code> events about
-      what the agent is doing
+      the events that build the assistant message’s blocks, and
+      <code>activitySnapshotEvent</code> and <code>activityDeltaEvent</code>
+      events about what the agent is doing
     </li>
     <li>
-      if the invocation succeeds, any <code>metadata</code>, such as the new
-      conversation’s id when starting one
+      if the invocation succeeds, any <code>metadataEvent</code>, such as the
+      new conversation’s id when starting one
     </li>
     <li>
-      exactly one of <code>invokeSucceeded</code> or <code>invokeFailed</code>
+      exactly one of <code>invokeSucceededEvent</code> or{' '}
+      <code>invokeFailedEvent</code>
     </li>
   </ol>
   <p class="measure">
@@ -42,63 +44,69 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
   <h2>Streamed, or sent whole</h2>
   <p class="measure">
-    A component either streams or arrives whole. Streaming suits text the agent
-    is writing, and a component that’s filled in a piece at a time, such as a
-    list of sources. A component the agent has all at once, such as a callout,
-    comes in a single event named after its type:
-    <code>textComponent</code>, <code>structuredComponent</code> or
-    <code>unsupportedComponent</code>, holding the whole component.
+    A text or data block either streams or arrives whole. Streaming suits text
+    the agent is writing, and data that’s filled in a piece at a time, such as a
+    list of sources. A block the agent has all at once, such as a warning, comes
+    in a single <code>textBlockEvent</code> or <code>dataBlockEvent</code>,
+    holding the whole block.
   </p>
-  <p class="measure">A streamed component is:</p>
+  <p class="measure">A streamed block is:</p>
   <ul class="list list--bullet measure">
     <li>
-      <strong>started</strong>, with its id and, for a structured component, its
-      kind and the <code>data</code> and <code>fallback</code> it starts with
+      <strong>started</strong>, with its id and, for a data block, its
+      <code>dataBlockType</code> and the <code>data</code> and{' '}
+      <code>fallbackContent</code> it starts with
     </li>
     <li>
-      <strong>changed</strong> by deltas: text added to the end of a text
-      component, or a JSON Patch to a structured component’s
-      <code>data</code> with text to add to its fallback. A snapshot replaces a
-      structured component’s <code>data</code> whole.
+      <strong>changed</strong> by deltas: text added to the end of a text block,
+      or a JSON Patch to a data block’s <code>data</code> with text to add to
+      its fallback content. A snapshot replaces a data block’s
+      <code>data</code> whole.
     </li>
     <li>
       <strong>ended</strong>, when it’s complete
     </li>
   </ul>
   <p class="measure">
-    Every component event names its component by <code>componentId</code>, so
-    several components can be open at once. Components are shown in the order
-    they start, whatever order they end in.
+    Every block event names its block by <code>blockId</code>, so several blocks
+    can be open at once. Blocks are shown in the order they start, whatever
+    order they end in.
   </p>
+  <div class="inset">
+    <p>
+      <strong>Open question:</strong> there are no events for fallback blocks,
+      so the stream can’t send one in place of a block the client’s version
+      doesn’t have. How it should isn’t decided yet.
+    </p>
+  </div>
 
   <h3>Why start and end</h3>
   <p class="measure">
-    A component could start with its first delta, and end with the stream. The
+    A block could start with its first delta, and end with the stream. The
     separate events are there because each tells the client something it can act
     on.
   </p>
   <ul class="list list--bullet measure">
     <li>
-      <strong>Started</strong> says what the component is once, so its deltas
-      stay small, and the client can show a placeholder before any content
-      arrives.
+      <strong>Started</strong> says what the block is once, so its deltas stay
+      small, and the client can show a placeholder before any content arrives.
     </li>
     <li>
-      <strong>Ended</strong> says the component is complete before the rest of
-      the stream is. The client can then let the end user answer a question,
-      check the data against its schema, render the finished text, and announce
-      the block to a screen reader once rather than word by word.
+      <strong>Ended</strong> says the block is complete before the rest of the
+      stream is. The client can then let the end user answer a question, check
+      the data against its schema, render the finished text, and announce the
+      block to a screen reader once rather than word by word.
     </li>
   </ul>
   <p class="measure">
-    A producer that doesn’t need to stream a component sends it whole instead,
-    in one event.
+    A producer that doesn’t need to stream a block sends it whole instead, in
+    one event.
   </p>
 
   <h2>Activity</h2>
   <p class="measure">
     While the agent works, it can say what it’s doing, such as searching
-    guidance, for the client to show. An activity has an id, a<code>type</code>{' '}
+    guidance, for the client to show. An activity has an id, a <code>type</code>{' '}
     and JSON <code>data</code> for that type. A snapshot sets it, a delta
     patches its data, and a snapshot with <code>data</code> of
     <code>null</code> clears it. Activities aren’t part of the assistant
@@ -111,17 +119,17 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     Metadata is information about the stream that isn’t part of a message, of a
     <code>type</code>. For now the only type is <code>conversation</code>, sent
     when a message starts a conversation, just before{' '}
-    <code>invokeSucceeded</code>. It comes at the end because the conversation
-    is only stored once the invocation succeeds.
+    <code>invokeSucceededEvent</code>. It comes at the end because the
+    conversation is only stored once the invocation succeeds.
   </p>
 
   <h2>When an invocation fails</h2>
   <p class="measure">
-    If the agent can’t finish, the stream ends with <code>invokeFailed</code>.
-    Components still open aren’t ended first. Neither message is stored, so the
-    conversation is as it was before, and the client can offer to send the
-    message again. A conversation that this message would have started isn’t
-    stored either.
+    If the agent can’t finish, the stream ends with{' '}
+    <code>invokeFailedEvent</code>. Blocks still open aren’t ended first.
+    Neither message is stored, so the conversation is as it was before, and the
+    client can offer to send the message again. A conversation that this message
+    would have started isn’t stored either.
   </p>
 
   <h2>Adding new events</h2>

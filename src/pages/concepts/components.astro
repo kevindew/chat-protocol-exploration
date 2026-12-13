@@ -42,31 +42,10 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     are fixed.
   </p>
 
-  <h2>Components, before blocks</h2>
-  <div class="inset">
-    <p>
-      The stream still builds the assistant message from components, until
-      they’re migrated to blocks. This section is how components work.
-    </p>
-  </div>
-  <ul class="measure">
-    <li>
-      <strong>Text</strong>: a list of pieces of text, each as Markdown or plain
-      text.
-    </li>
-    <li>
-      <strong>Structured</strong>: a named kind of component, such as sources, a
-      callout or a question, with data whose shape depends on the kind.
-    </li>
-    <li>
-      <strong>Unsupported</strong>: a structured component the client doesn’t
-      know, given as text instead.
-    </li>
-  </ul>
+  <h2>Blocks in the stream</h2>
   <p class="measure">
-    Every structured component carries itself as text, its fallback. A client
-    that can’t show a component gets an unsupported component instead, with the
-    same id and fallback, so a new kind of component never leaves a gap in an
-    older app.
+    The stream builds an assistant message a block at a time. A text or data
+    block is sent whole, or started, changed and ended, as{' '}
+    <a href="/concepts/streaming/">streaming</a> explains.
   </p>
 </Page>
