@@ -5,7 +5,8 @@ repository.
 
 ## What this repo is
 
-An exploration of the Chat API with the AG-UI protocol taken out. It holds:
+An exploration of the Chat API with the AG-UI protocol taken out, named the
+Agentic Chat API, with its paths under `/agentic-chat`. It holds:
 
 - `openapi/chat-api.yaml`: an OpenAPI 3.2 description of the API, the
   source of truth for everything else here. It's built from the schemas,

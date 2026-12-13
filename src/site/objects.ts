@@ -59,7 +59,7 @@ type Paths = Record<
 type Content = { content: Record<string, { schema?: Schema; $ref?: string }> };
 type MediaTypeObject = { schema?: Schema; itemSchema?: Schema };
 
-const MESSAGES_PATH = '/conversations/{conversationId}/messages';
+const MESSAGES_PATH = '/agentic-chat/conversations/{conversationId}/messages';
 
 // The order sections claim the objects they share. Components come first so
 // text and fallbacks are documented with the components made of them.

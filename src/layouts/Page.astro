@@ -26,7 +26,9 @@ const navigation = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title === 'Chat API' ? title : `${title} – Chat API`}</title>
+    <title>
+      {title === 'Agentic Chat API' ? title : `${title} – Agentic Chat API`}
+    </title>
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b0c0c'/><rect y='27' width='32' height='5' fill='%231d70b8'/><text x='16' y='21' font-family='Helvetica Neue,Arial' font-weight='700' font-size='16' fill='white' text-anchor='middle'>API</text></svg>"
@@ -39,7 +41,7 @@ const navigation = [
     <header class="header">
       <div class="width-container header__inner">
         <a class="header__name" href="/">
-          Chat API
+          Agentic Chat API
         </a>
         <nav class="header__nav" aria-label="Site">
           <ul>
@@ -82,7 +84,7 @@ const navigation = [
     {!wide && (
       <footer class="footer">
         <div class="width-container">
-          An exploration of the Chat API without AG-UI, described in{' '}
+          An exploration of today’s Chat API without AG-UI, described in{' '}
           <a href="/openapi.yaml">OpenAPI 3.2</a>.
         </div>
       </footer>

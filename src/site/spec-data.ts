@@ -25,7 +25,7 @@ export const versions = apiVersions(spec);
 export const theDefaultVersion = defaultVersion(spec);
 
 /** The document's name in the reference, which Scalar makes its anchors from. */
-export const REFERENCE_TITLE = 'Chat API';
+export const REFERENCE_TITLE = 'Agentic Chat API';
 
 // As Scalar makes them: lower case, with hyphens for spaces.
 const slug = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');

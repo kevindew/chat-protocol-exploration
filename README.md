@@ -1,7 +1,8 @@
 # Chat protocol exploration
 
 An exploration of the [Chat API](https://github.com/govuk-once/govuk-chat-v2/tree/main/services/chat-api)
-with the AG-UI protocol taken out, described as an OpenAPI 3.2 document,
+with the AG-UI protocol taken out, named the Agentic Chat API, described as
+an OpenAPI 3.2 document,
 with a site to present it.
 
 - [`openapi/chat-api.yaml`](openapi/chat-api.yaml): the OpenAPI 3.2 document,

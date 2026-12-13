@@ -8,11 +8,14 @@
 openapi: 3.2.0
 $self: https://chat-protocol-exploration.example/openapi.yaml
 info:
-  title: Chat API
+  title: Agentic Chat API
   version: '2026-12-01'
   summary: Converse with the chat agent on behalf of an end user, without AG-UI.
   description: |
-    An exploration of the Chat API with the AG-UI protocol taken out.
+    An exploration of today's Chat API with the AG-UI protocol taken out,
+    named the Agentic Chat API to tell it apart from APIs that may follow
+    it. Its paths are under `/agentic-chat`, so a successor can have its
+    own.
 
     A client (such as a mobile app) calls the API on behalf of its end
     users. Each end user has **conversations**, and each conversation is an
@@ -82,7 +85,7 @@ security:
   - cognito:
       - chat-api/invoke
 paths:
-  /conversations:
+  /agentic-chat/conversations:
     post:
       operationId: createConversation
       tags: [Conversations, Streaming]
@@ -135,7 +138,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-  /conversations/latest:
+  /agentic-chat/conversations/latest:
     get:
       operationId: getLatestConversation
       tags: [Conversations]
@@ -145,7 +148,7 @@ paths:
         message to.
 
         This is a fixed path, so it takes precedence over
-        `/conversations/{conversationId}`.
+        `/agentic-chat/conversations/{conversationId}`.
 
         Clients send the same `Accept` header when they follow the redirect, as
         with any request: the version is never part of a URL.
@@ -180,7 +183,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-  /conversations/{conversationId}:
+  /agentic-chat/conversations/{conversationId}:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
@@ -214,7 +217,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-  /conversations/{conversationId}/messages:
+  /agentic-chat/conversations/{conversationId}/messages:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
@@ -320,7 +323,7 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-  /conversations/{conversationId}/messages/{messageId}/feedback:
+  /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
       - $ref: '#/components/parameters/ConversationId'
@@ -447,7 +450,7 @@ components:
       required: true
       schema:
         type: string
-      example: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+      example: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
     VaryAccept:
       description: The response depends on the version in the `Accept` header, so caches must key on it.
       required: true
@@ -3010,7 +3013,7 @@ components:
         type: conversation
         createdAt: '2026-12-12T10:15:02.114Z'
         lastMessageAt: '2026-12-12T10:15:07.112Z'
-        messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
+        messagesUrl: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
   securitySchemes:
     cognito:
       type: oauth2
