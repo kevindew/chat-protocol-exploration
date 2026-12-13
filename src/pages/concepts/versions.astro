@@ -13,8 +13,9 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     <p>
       While the design is changing, <code>2026-12-01</code> changes in place,
       and <code>2027-03-01</code> is speculative: it explores what may come
-      next, and is the same as <code>2026-12-01</code> for now. This page is how
-      versions will work once they’re released.
+      next, adding{' '}
+      <a href="/concepts/user-input/">components the end user responds to</a>.
+      This page is how versions will work once they’re released.
     </p>
   </div>
 
@@ -67,7 +68,21 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     A version’s shape doesn’t change while it’s supported. Anything a client
     built for it might not cope with needs a new version, such as a new kind of
     message, block or event, or a field removed, renamed or given a new meaning.
-    A client on an older version gets a data block its version doesn’t have as
-    text, in a fallback block.
+  </p>
+
+  <h2>Blocks a version doesn’t have</h2>
+  <p class="measure">
+    The agent is told the client’s version, and only makes the kinds of data
+    block that version has. A client on <code>2026-12-01</code> never gets a
+    single select in a stream, for example. The agent asks its question in text
+    instead.
+  </p>
+  <p class="measure">
+    An end user can still read a conversation on an older version than the one
+    it was written for, such as with the app on two devices. Then the API gives
+    the older client a fallback block in place of each data block its version
+    doesn’t have. The fallback block holds the data block’s fallback text, and a
+    reason for people debugging, such as “singleSelect dataBlockType not
+    available in version 2026-12-01”.
   </p>
 </Page>
