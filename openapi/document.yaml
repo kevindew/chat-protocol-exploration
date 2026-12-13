@@ -18,7 +18,7 @@ info:
     ordered list of **messages**: a user message, then the assistant's
     message, and so on.
 
-    - Start a conversation, optionally with the user's first message.
+    - Start a conversation, then add the user's messages to it.
     - Add a message to a conversation and receive the assistant's message as
       a stream of Server-Sent Events.
     - Read a conversation and page through its messages.
@@ -89,53 +89,36 @@ paths:
   /agentic-chat/conversations:
     post:
       operationId: createConversation
-      tags: [Conversations, Streaming]
+      tags: [Conversations]
       summary: Start a conversation
       description: |
-        Starts a new conversation for the end user.
+        Starts a new, empty conversation for the end user. Add the end user's
+        first message to it, at its `messagesUrl`, to stream the assistant's
+        message.
 
-        The conversation starts with the end user's first message, and the
-        response streams the assistant's message as Server-Sent Events.
-
-        The conversation is only kept if the invocation succeeds. If the
-        invocation fails, nothing is stored. How the stream gives the client
-        the new conversation's id isn't decided yet.
+        A client can start the conversation as soon as the end user opens a
+        new chat, so it's ready by the time they send their first message.
+        Conversations that never get a message expire.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
-      requestBody:
-        required: true
-        content:
-          application/vnd.chat+json:
-            schema:
-              $ref: '#/components/schemas/CreateConversation'
-            examples:
-              withMessage:
-                summary: Start with a message
-                dataValue:
-                  message:
-                    type: textInput
-                    content: Tell me about Statutory Sick Pay
       responses:
-        '200':
-          summary: The stream
-          description: |
-            The assistant's message, as a stream of events. It's `200`, not
-            `201`, and has no `Location` header, because the conversation
-            isn't known to be kept until the end of the stream.
-          headers: {}
+        '201':
+          summary: The conversation
+          description: The new conversation, with no messages yet.
+          headers:
+            Location:
+              $ref: '#/components/headers/ConversationLocation'
           content:
-            text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
-            text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
+            application/vnd.chat+json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+              examples:
+                empty:
+                  $ref: '#/components/examples/EmptyConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '406':
           $ref: '#/components/responses/NotAcceptable'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/InvalidBody'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -146,8 +129,9 @@ paths:
       tags: [Conversations]
       summary: Go to the end user's latest conversation
       description: |
-        Redirects to the conversation the end user most recently added a
-        message to.
+        Redirects to the end user's conversation with the most recent
+        message, by `lastMessageAt`. Conversations without messages are
+        skipped.
 
         This is a fixed path, so it takes precedence over
         `/agentic-chat/conversations/{conversationId}`.
@@ -167,7 +151,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           summary: No conversations
-          description: The end user has no conversations, or they have all expired.
+          description: The end user has no conversations with messages, or they have all expired.
           headers: {}
           content:
             application/vnd.chat+json:
@@ -477,9 +461,6 @@ components:
     InvokeStream:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20261201'
-    InvokeStreamWithConversation:
-      itemSchema:
-        $ref: '#/components/schemas/StreamEventV20261201'
   responses:
     Unauthorized:
       summary: Unauthorized
@@ -608,6 +589,14 @@ components:
               dataValue:
                 error: Accept and Content-Type must ask for the same version
   examples:
+    EmptyConversation:
+      summary: A new conversation
+      dataValue:
+        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
+        type: conversation
+        createdAt: '2026-12-12T10:15:02.114Z'
+        lastMessageAt: null
+        messagesUrl: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
     TextInput:
       summary: A text message
       dataValue:

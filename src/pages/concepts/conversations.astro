@@ -29,7 +29,7 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <h2>A conversation</h2>
   <p class="measure">
     A conversation has an id, when it started, when its latest message was
-    received, and a path to its messages.
+    received (<code>null</code> until it has one), and a path to its messages.
   </p>
   <p class="measure">
     The server gives conversations and messages their ids. The client doesn’t
@@ -38,28 +38,17 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
   <h2>Starting a conversation</h2>
   <p class="measure">
-    A client starts a conversation with the end user’s first message. The
-    response is <code>200 OK</code>, and streams the assistant’s message.
+    A client starts a conversation first, then adds the end user’s messages to
+    it. Starting one takes no body, and returns <code>201 Created</code> with
+    the new, empty conversation and its path in <code>Location</code>.
   </p>
   <p class="measure">
-    The conversation is only kept if the agent succeeds with that first message,
-    so every conversation has at least one message. If the agent fails, nothing
-    is stored. For the same reason, the response isn’t <code>201 Created</code>{' '}
-    and has no <code>Location</code> header: when it starts, the conversation
-    isn’t known to be kept.
+    Adding a message is then the only request that streams, so the client has
+    the conversation’s id before the agent starts. A client can start the
+    conversation as soon as the end user opens a new chat, so it’s ready by the
+    time they send their first message. Conversations that never get a message
+    expire.
   </p>
-  <div class="inset">
-    <p>
-      <strong>Open question:</strong> how the stream gives the client the new
-      conversation’s id isn’t decided yet.
-    </p>
-    <p>
-      <strong>Open question:</strong> if a client’s request to start a
-      conversation times out, it can’t tell whether the conversation was made.
-      The request can have an idempotency key, but what the API returns when
-      it’s sent again isn’t decided yet.
-    </p>
-  </div>
 
   <h2>Reading messages</h2>
   <p class="measure">
@@ -105,9 +94,10 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <h2>Returning to the latest conversation</h2>
   <p class="measure">
     <code>GET /agentic-chat/conversations/latest</code> redirects, with
-    <code>303 See Other</code>, to the conversation the end user most recently
-    added a message to. If they have no conversations, it returns
-    <code>404</code>, and the app can start one.
+    <code>303 See Other</code>, to the end user’s conversation with the most
+    recent message. Conversations without messages are skipped. If they have no
+    conversations with messages, it returns <code>404</code>, and the app can
+    start one.
   </p>
 
   <h2>One message at a time</h2>

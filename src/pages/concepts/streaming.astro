@@ -13,10 +13,10 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
   <h2>The shape of a stream</h2>
   <p class="measure">
-    Adding a message, or starting a conversation with one, responds with
-    Server-Sent Events. Each event has a name ending in <code>Event</code>, and
-    its data is JSON with a <code>type</code> of the same name, so the data can
-    be handled on its own. A stream follows one invocation of the agent:
+    Adding a message responds with Server-Sent Events. Each event has a name
+    ending in <code>Event</code>, and its data is JSON with a <code>type</code>{' '}
+    of the same name, so the data can be handled on its own. A stream follows
+    one invocation of the agent:
   </p>
   <ol class="list list--number measure">
     <li>
@@ -100,8 +100,7 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     <code>invokeFailedEvent</code>, which can say why, and give text to show the
     end user. Blocks still open aren’t ended first. Neither message is stored,
     so the conversation is as it was before, and the client can offer to send
-    the message again. A conversation that this message would have started isn’t
-    stored either.
+    the message again.
   </p>
 
   <h2>Adding new events</h2>

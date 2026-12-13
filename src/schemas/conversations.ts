@@ -1,17 +1,6 @@
 // An end user's conversations with the chat agent.
 import { z } from 'zod';
 import { named } from './registry.ts';
-import { idempotencyKey, TextInput } from './message-inputs.ts';
-
-export const CreateConversation = named(
-  'CreateConversation',
-  z
-    .strictObject({
-      idempotencyKey: idempotencyKey.optional(),
-      message: TextInput,
-    })
-    .meta({ description: 'The conversation to start.' }),
-);
 
 export const Conversation = named(
   'Conversation',
@@ -20,8 +9,9 @@ export const Conversation = named(
       id: z.uuid().meta({ description: 'Assigned by the server.' }),
       type: z.literal('conversation'),
       createdAt: z.iso.datetime(),
-      lastMessageAt: z.iso.datetime().meta({
-        description: "The `receivedAt` of the conversation's latest message.",
+      lastMessageAt: z.iso.datetime().nullable().meta({
+        description:
+          "The `receivedAt` of the conversation's latest message, or `null` before it has one.",
       }),
       messagesUrl: z.string().meta({
         description: "The relative path to the conversation's latest messages.",

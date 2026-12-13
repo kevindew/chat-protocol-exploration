@@ -100,11 +100,10 @@ and metadata events for now.
   messages for now.
 - **Feedback and metadata in the stream**, to sort out later. With
   activity and metadata dropped, and the invocation events slimmed, a
-  stream doesn't give the new conversation's id when starting one, the
-  assistant message's id, its `feedbackUrl` or its times, or what the agent
-  is doing.
-- **Sending again safely.** `CreateConversation` and message inputs have
-  an optional `idempotencyKey`. Not yet decided: what the API returns when
+  stream doesn't give the assistant message's id, its `feedbackUrl` or its
+  times, or what the agent is doing.
+- **Sending again safely.** Message inputs have an optional
+  `idempotencyKey`. Not yet decided: what the API returns when
   a key is sent again, and how long it keeps keys.
 - **Responding to components.** Only the speculative version 2027-03-01
   accepts responses, in `CreateMessageV20270301`; 2026-12-01 only takes
