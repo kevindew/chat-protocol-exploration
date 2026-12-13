@@ -82,6 +82,17 @@ const participants = [
     it awkward to use for our service, which keeps state. This is a protocol of
     our own, which borrows heavily from AG-UI.
   </p>
+  <p class="measure">
+    To show how versions would work, it describes two versions of the API:{' '}
+    {versions.map((v, i) => (
+      <>
+        {i > 0 && ' and '}
+        <code>{v.version}</code>
+      </>
+    ))}
+    . The second adds components the end user can respond to.{' '}
+    <a href="#versions">Versions</a> explains how a client asks for one.
+  </p>
 
   <h2>Key ideas</h2>
   <ul class="measure">
