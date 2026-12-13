@@ -1,0 +1,18 @@
+---
+// Text content as a client shows it: Markdown rendered, plain text as it is.
+import type { z } from 'zod';
+import type { TextContent } from '../schemas/index.ts';
+import { markdown } from '../site/spec-data.ts';
+
+type Props = { content: z.infer<typeof TextContent>[] };
+
+const { content } = Astro.props;
+---
+
+{content.map((c) =>
+  c.format === 'markdown' ? (
+    <Fragment set:html={markdown(c.text)} />
+  ) : (
+    <p class="chat__plain">{c.text}</p>
+  ),
+)}

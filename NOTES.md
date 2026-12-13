@@ -152,7 +152,9 @@ API as it is by then.
   (`.python-version`, `.tool-versions`, and `UV_PYTHON_PREFERENCE` in
   `mise.toml`).
 - **The component demos**, `src/demos` and `src/pages/components`: the
-  AG-UI prototypes' scenarios, done with this API.
+  AG-UI prototypes' scenarios, done with this API, with a replay of each
+  stream in the browser. The components page has since come back with a
+  demo for each kind of data block, without the replay or the scenarios.
 - **Generated examples**, `scripts/examples.ts`: messages and streams built
   from scripted events, with the stream builder (`src/lib/exchange.ts`) and
   JSON Patch (`src/lib/json-patch.ts`) they used.

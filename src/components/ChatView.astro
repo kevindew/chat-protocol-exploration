@@ -1,0 +1,41 @@
+---
+// Messages as a client might show a conversation, the latest last.
+import type { Answers, Message } from '../demos/conversation.ts';
+import DataBlockView from './DataBlockView.astro';
+import TextContentView from './TextContentView.astro';
+
+type Props = {
+  messages: Message[];
+  /**
+   * The end user's answers to interactive blocks, by block id: what they
+   * sent, or `null` when the client only knows the block was answered.
+   */
+  answers: Answers;
+};
+
+const { messages, answers } = Astro.props;
+---
+
+<div class="chat">
+  {messages.map((message) => (
+    <div
+      class:list={[
+        'chat__message',
+        { 'chat__message--user': message.messageType === 'user' },
+      ]}
+    >
+      <span class="chat__role">
+        {message.messageType === 'user' ? 'You' : 'Assistant'}
+      </span>
+      {message.blocks.map((block) =>
+        block.type === 'dataBlock' ? (
+          <DataBlockView block={block} answer={answers.get(block.id)} />
+        ) : (
+          <div class="chat__text">
+            <TextContentView content={block.content} />
+          </div>
+        ),
+      )}
+    </div>
+  ))}
+</div>

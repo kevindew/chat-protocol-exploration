@@ -1,0 +1,112 @@
+---
+// A data block as a client might show it. An interactive block shows the
+// end user's answer once they've given one: `answer` is what they sent,
+// or `null` when the client only knows the block was answered.
+import type { Answers, DataBlock } from '../demos/conversation.ts';
+
+type Props = {
+  block: DataBlock;
+  answer?: ReturnType<Answers['get']>;
+};
+
+const { block, answer } = Astro.props;
+const answered = answer !== undefined;
+
+const chosen = (optionId: string) =>
+  !!answer &&
+  (('optionId' in answer && answer.optionId === optionId) ||
+    ('optionIds' in answer && answer.optionIds.includes(optionId)));
+
+const confirmed =
+  answer && 'confirmed' in answer ? answer.confirmed : undefined;
+---
+
+{block.dataBlockType === 'sourcesSummary' && (
+  <div class="component">
+    <p class="component__heading">Sources</p>
+    <ul>
+      {block.data.sources.map((source) => (
+        <li>
+          <a href={source.url}>{source.title}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
+{block.dataBlockType === 'outOfScopeWarning' && (
+  <div class="component notice-component">
+    <span class="notice-component__icon" aria-hidden="true">
+      i
+    </span>
+    <p>I can only answer questions about public services.</p>
+  </div>
+)}
+{block.dataBlockType === 'guardrailTriggered' && (
+  <div class="component notice-component">
+    <span class="notice-component__icon" aria-hidden="true">
+      !
+    </span>
+    <p>
+      I can’t answer that. Don’t share personal details, such as your name,
+      address or National Insurance number.
+    </p>
+  </div>
+)}
+{(block.dataBlockType === 'singleSelect' ||
+  block.dataBlockType === 'multipleSelect') && (
+  <div class="component">
+    <p class="component__prompt">{block.data.prompt}</p>
+    {block.data.options.map((option) => (
+      <>
+        {'exclusive' in option && option.exclusive && (
+          <p class="component__divider">or</p>
+        )}
+        <div
+          class:list={[
+            'component__option',
+            { 'component__option--chosen': chosen(option.id) },
+          ]}
+        >
+          <span
+            class:list={[
+              'component__control',
+              block.dataBlockType === 'singleSelect'
+                ? 'component__control--radio'
+                : 'component__control--checkbox',
+            ]}
+          />
+          <span>
+            {option.label}
+            {option.hint && <span class="component__hint">{option.hint}</span>}
+          </span>
+        </div>
+      </>
+    ))}
+    {answered ? (
+      <p class="component__answered">Answered</p>
+    ) : (
+      <span class="button">Continue</span>
+    )}
+  </div>
+)}
+{block.dataBlockType === 'confirmation' && (
+  <div class="component">
+    <p class="component__prompt">{block.data.prompt}</p>
+    <div class="component__buttons">
+      <span class:list={['button', { 'button--disabled': answered }]}>
+        {block.data.confirmLabel}
+        {confirmed === true && ' ✓'}
+      </span>
+      <span
+        class:list={[
+          'button button--secondary',
+          { 'button--disabled': answered },
+        ]}
+      >
+        {block.data.declineLabel}
+        {confirmed === false && ' ✓'}
+      </span>
+    </div>
+    {answered && <p class="component__answered">Answered</p>}
+  </div>
+)}

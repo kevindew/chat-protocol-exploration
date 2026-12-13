@@ -4,7 +4,8 @@ import '../styles/site.css';
 type Props = {
   title: string;
   /** The section of the site the page is in, for the navigation. */
-  section?: 'overview' | 'concepts' | 'reference' | 'philosophies';
+  section?:
+    'overview' | 'concepts' | 'components' | 'reference' | 'philosophies';
   wide?: boolean;
   /** Wider than a page of prose, for a page with a column beside it. */
   broad?: boolean;
@@ -23,6 +24,7 @@ const {
 const navigation = [
   { key: 'overview', href: '/', text: 'Overview' },
   { key: 'concepts', href: '/concepts/', text: 'Concepts' },
+  { key: 'components', href: '/components/', text: 'Components' },
   { key: 'reference', href: '/reference/', text: 'API reference' },
   { key: 'scalar', href: '/scalar/', text: 'Scalar API docs' },
   { key: 'philosophies', href: '/philosophies/', text: 'Philosophies' },

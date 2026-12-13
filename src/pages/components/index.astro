@@ -1,0 +1,153 @@
+---
+import ChatView from '../../components/ChatView.astro';
+import Page from '../../layouts/Page.astro';
+import {
+  answersSent,
+  answersStored,
+  serverSentEvent,
+  storedMessages,
+  type Demo,
+  type StreamEvent,
+} from '../../demos/conversation.ts';
+import { demos } from '../../demos/demos.ts';
+import {
+  JSON_MEDIA_TYPE,
+  STREAM_MEDIA_TYPE,
+  withVersion,
+} from '../../lib/media-types.ts';
+
+const messagesPath = (demo: Demo) =>
+  `/agentic-chat/conversations/${demo.conversationId}/messages`;
+
+const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** A stream event as it goes over the wire, with its name picked out. */
+const highlightedEvent = (event: StreamEvent) =>
+  `<span class="stream__event">${escapeHtml(
+    serverSentEvent(event).trimEnd(),
+  ).replace(
+    /^event: (.*)$/m,
+    'event: <span class="stream__name">$1</span>',
+  )}</span>`;
+
+const interactive = (demo: Demo) =>
+  demo.exchanges.some((e) => e.input.type === 'responseInput');
+---
+
+<Page title="Components" section="components" broad>
+  <h1>Components</h1>
+  <p class="lede">
+    Each kind of data block, in a conversation as a client might show it, beside
+    the requests and streams that build it.
+  </p>
+  <p class="measure">
+    Each demo then reloads the conversation, as an app does when it’s opened
+    again, and shows the messages the API lists and how a client draws them.
+    Every request, event and message here is checked against its version’s
+    schemas. How blocks stream is in{' '}
+    <a href="/concepts/streaming/">Streaming</a>, and how the end user responds
+    to a component is in{' '}
+    <a href="/concepts/user-input/">Messages from the end user</a>.
+  </p>
+
+  <ul class="contents">
+    {demos.map((demo) => (
+      <li>
+        <a href={`#${demo.slug}`}>{demo.title}</a>{' '}
+        <code>{demo.dataBlockType}</code>
+      </li>
+    ))}
+  </ul>
+
+  {demos.map((demo) => {
+    const messages = storedMessages(demo);
+    const version = demo.version;
+    return (
+      <section class="demo" id={demo.slug}>
+        <h2>{demo.title}</h2>
+        <p class="measure">
+          <code>{demo.dataBlockType}</code>, from version{' '}
+          <strong class="tag tag--grey">{version}</strong>
+        </p>
+        <p class="measure">{demo.summary}</p>
+
+        {demo.exchanges.map((exchange, i) => (
+          <>
+            <h3>
+              {i + 1}. {exchange.heading}
+            </h3>
+            <div class="columns">
+              <div>
+                <h4 class="panel-heading">What the client shows</h4>
+                <ChatView
+                  messages={messages.slice(0, (i + 1) * 2)}
+                  answers={answersSent(demo.exchanges.slice(0, i + 1))}
+                />
+              </div>
+              <div>
+                <h4 class="panel-heading">What the client sends</h4>
+                <pre
+                  class="request"
+                  set:text={[
+                    `POST ${messagesPath(demo)}`,
+                    `Content-Type: ${withVersion(JSON_MEDIA_TYPE, version)}`,
+                    `Accept: ${withVersion(STREAM_MEDIA_TYPE, version)}`,
+                    '',
+                    json(exchange.input),
+                  ].join('\n')}
+                />
+                <h4 class="panel-heading">The stream it gets back</h4>
+                <pre
+                  class="stream"
+                  set:html={exchange.events.map(highlightedEvent).join('')}
+                />
+              </div>
+            </div>
+          </>
+        ))}
+
+        <h3>{demo.exchanges.length + 1}. The conversation is reloaded</h3>
+        <p class="measure">
+          The client lists the conversation’s messages, and draws them from what
+          the API returns.
+          {interactive(demo) && (
+            <>
+              {' '}
+              The text response block’s <code>blockId</code> tells the client
+              the {demo.title.toLowerCase()} was answered, so it switches it
+              off. Nothing yet says which option was chosen: that needs state on
+              the assistant message, which isn’t designed yet.
+            </>
+          )}
+        </p>
+        <div class="columns">
+          <div>
+            <h4 class="panel-heading">What the client shows</h4>
+            <ChatView messages={messages} answers={answersStored(messages)} />
+          </div>
+          <div>
+            <h4 class="panel-heading">What the client gets</h4>
+            <pre
+              class="request"
+              set:text={[
+                `GET ${messagesPath(demo)}`,
+                `Accept: ${withVersion(JSON_MEDIA_TYPE, version)}`,
+              ].join('\n')}
+            />
+            <pre
+              class="response-body"
+              set:text={json({
+                messages,
+                earlierMessagesUrl: null,
+                laterMessagesUrl: null,
+              })}
+            />
+          </div>
+        </div>
+      </section>
+    );
+  })}
+</Page>

@@ -11,6 +11,8 @@ with a site to present it.
 - `src/`: the site, built with Astro as static files. Its API reference is
   generated from the document for each version, and the Scalar API docs
   render the whole document with [Scalar](https://github.com/scalar/scalar).
+  Its components page shows a demo conversation for each kind of data
+  block, from `src/demos`, checked against its version's schemas.
 - [`NOTES.md`](NOTES.md): what's decided but not done, what's still open,
   and what was taken out while the design settles.
 
