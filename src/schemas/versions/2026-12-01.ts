@@ -11,8 +11,8 @@ import {
   SourcesSummaryDataBlock,
 } from '../data-blocks.ts';
 
-export const DataBlock20261201 = named(
-  'DataBlock-2026-12-01',
+export const DataBlocksV20261201 = named(
+  'DataBlocksV20261201',
   z
     .discriminatedUnion('dataBlockType', [
       GuardrailTriggeredDataBlock,
@@ -31,7 +31,7 @@ export const DataBlock20261201 = named(
 export const Block = named(
   'Block',
   z
-    .discriminatedUnion('type', [TextBlock, DataBlock20261201, FallbackBlock])
+    .discriminatedUnion('type', [TextBlock, DataBlocksV20261201, FallbackBlock])
     .meta({
       description: md`
         A part of a message, of a \`type\`: text, structured data that a

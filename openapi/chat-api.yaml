@@ -647,7 +647,7 @@ components:
         - fallbackContent
       additionalProperties: false
       description: The sources the message is based on.
-    DataBlock-2026-12-01:
+    DataBlocksV20261201:
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
         - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
@@ -665,7 +665,7 @@ components:
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
-        - $ref: '#/components/schemas/DataBlock-2026-12-01'
+        - $ref: '#/components/schemas/DataBlocksV20261201'
         - $ref: '#/components/schemas/FallbackBlock'
       description: |-
         A part of a message, of a `type`: text, structured data that a
@@ -675,7 +675,7 @@ components:
         propertyName: type
         mapping:
           textBlock: '#/components/schemas/TextBlock'
-          dataBlock: '#/components/schemas/DataBlock-2026-12-01'
+          dataBlock: '#/components/schemas/DataBlocksV20261201'
           fallbackBlock: '#/components/schemas/FallbackBlock'
     TextInput:
       type: object

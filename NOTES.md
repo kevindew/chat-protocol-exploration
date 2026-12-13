@@ -39,7 +39,7 @@ discriminator of the `Block` union:
   array of `TextContent`, which can be empty. Allowed in assistant
   messages. `DataBlock` is an unnamed base that each kind extends with its
   `dataBlockType` and the shape of its `data`. Each version has a union of
-  the kinds it supports on `dataBlockType`, such as `DataBlock-2026-12-01`:
+  the kinds it supports on `dataBlockType`, such as `DataBlocksV20261201`:
   - `guardrailTriggered`: `data` is an empty object.
   - `outOfScopeWarning`: `data` is an empty object.
   - `sourcesSummary`: `data` is `{ sources }`, an array of `{ url, title }`.
