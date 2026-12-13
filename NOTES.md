@@ -17,6 +17,8 @@ to make the API quicker to change. Update this as the work happens.
   and the reference are all generated from those, so they follow on their own.
 - The concept pages in `src/pages/concepts` are prose. Check them when a
   change renames something they mention.
+- `src/pages/philosophies.astro` records the principles the design follows.
+  Check a change against them, and add to them when one is agreed.
 - `pnpm check` checks it all.
 
 ## Decided, not done

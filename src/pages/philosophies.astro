@@ -1,0 +1,27 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page
+  title="Philosophies"
+  section="philosophies"
+  breadcrumbs={[{ text: 'Home', href: '/' }]}
+>
+  <h1>Philosophies</h1>
+  <p class="lede">
+    The principles behind the design, to keep it consistent as it changes.
+  </p>
+
+  <h2>Modelling</h2>
+
+  <h3>Every object has a type, and a subtype is named after it</h3>
+  <p class="measure">
+    Aim for every object to have a <code>type</code>. If you need a subtype,
+    name its field after the type: an object with <code>type: "message"</code>{' '}
+    has a <code>messageType</code>, such as <code>"user"</code>.
+  </p>
+  <p class="measure">
+    Avoid a subtype of a subtype. Needing one is a sign that the top type is too
+    broad.
+  </p>
+</Page>

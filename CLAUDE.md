@@ -12,7 +12,8 @@ An exploration of the Chat API with the AG-UI protocol taken out. It holds:
   defined with Zod in `src/schemas`, and the rest of the document, written
   in `openapi/document.yaml`
 - a site, built with Astro, for presenting the API to colleagues: concepts,
-  the objects each request uses, and a reference rendered by Scalar
+  the objects each request uses, a reference rendered by Scalar, and the
+  philosophies behind the design
 - `NOTES.md`: changes decided but not made yet, open questions, and what
   was taken out to make the API quicker to change. Read it before changing
   the API, and keep it up to date
