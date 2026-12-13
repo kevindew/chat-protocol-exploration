@@ -29,7 +29,11 @@ const [, question, answer] = withQuestion.messages;
   </p>
   <Json
     caption="POST /conversations/{conversationId}/messages"
-    value={{ content: [{ type: 'plain', text: 'How do I claim it?' }] }}
+    value={{
+      content: [
+        { type: 'textContent', content: 'How do I claim it?', format: 'plain' },
+      ],
+    }}
   />
   <p class="measure">
     The API stores it as a user message with one text component. A user message

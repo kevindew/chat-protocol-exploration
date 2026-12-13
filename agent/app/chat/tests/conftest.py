@@ -56,7 +56,11 @@ def user_message(text: str, response: dict[str, Any] | None = None) -> dict[str,
             if response
             else {
                 "components": [
-                    {"id": str(uuid.uuid4()), "type": "textComponent", "content": [{"type": "plain", "text": text}]}
+                    {
+                        "id": str(uuid.uuid4()),
+                        "type": "textComponent",
+                        "content": [{"type": "textContent", "content": text, "format": "plain"}],
+                    }
                 ]
             }
         ),

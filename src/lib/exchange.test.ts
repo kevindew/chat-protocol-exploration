@@ -4,6 +4,7 @@ import {
   streamExample,
 } from '../test-support/spec-examples.ts';
 import type { AssistantMessage, StreamEvent } from './api-types.ts';
+import { textContent } from './api-types.ts';
 import { buildExchange, streamOrderProblems } from './exchange.ts';
 
 const started: StreamEvent = {
@@ -49,7 +50,7 @@ describe('buildExchange', () => {
       started,
       {
         event: 'textComponentStarted',
-        data: { componentId: 'a', contentType: 'markdown' },
+        data: { componentId: 'a', format: 'markdown' },
       },
       {
         event: 'structuredComponentStarted',
@@ -79,14 +80,14 @@ describe('buildExchange', () => {
       {
         id: 'a',
         type: 'textComponent',
-        content: [{ type: 'markdown', text: 'One.' }],
+        content: [textContent('One.', 'markdown')],
       },
       {
         id: 'b',
         type: 'structuredComponent',
         component: 'sources',
         data: { sources: [{ title: 'T', url: 'u' }] },
-        fallback: [{ type: 'markdown', text: 'Sources' }],
+        fallback: [textContent('Sources', 'markdown')],
       },
     ]);
   });
@@ -96,7 +97,7 @@ describe('buildExchange', () => {
       started,
       {
         event: 'textComponentStarted',
-        data: { componentId: 'a', contentType: 'markdown' },
+        data: { componentId: 'a', format: 'markdown' },
       },
       {
         event: 'textComponentDelta',
@@ -109,7 +110,7 @@ describe('buildExchange', () => {
       // A kind of text the document doesn't stream yet.
       {
         event: 'textComponentDelta',
-        data: { componentId: 'a', delta: 'Three.', contentType: 'plain' },
+        data: { componentId: 'a', delta: 'Three.', format: 'plain' },
       } as unknown as StreamEvent,
     ]);
 
@@ -117,8 +118,8 @@ describe('buildExchange', () => {
       id: 'a',
       type: 'textComponent',
       content: [
-        { type: 'markdown', text: 'One, two.' },
-        { type: 'plain', text: 'Three.' },
+        textContent('One, two.', 'markdown'),
+        textContent('Three.', 'plain'),
       ],
     });
   });
@@ -139,9 +140,7 @@ describe('buildExchange', () => {
     expect(exchange.status).toBe('failed');
     expect(exchange.assistantMessage?.components).toEqual([
       expect.objectContaining({
-        content: [
-          { type: 'markdown', text: "Tell your employer you're sick " },
-        ],
+        content: [textContent("Tell your employer you're sick ", 'markdown')],
       }),
     ]);
   });
@@ -169,7 +168,7 @@ describe('streamOrderProblems', () => {
         { event: 'textComponentDelta', data: { componentId: 'a', delta: 'x' } },
         {
           event: 'textComponentStarted',
-          data: { componentId: 'b', contentType: 'markdown' },
+          data: { componentId: 'b', format: 'markdown' },
         },
         succeeded,
       ]),

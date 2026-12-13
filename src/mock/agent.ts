@@ -6,6 +6,7 @@ import type {
   StructuredComponent,
   TextContent,
 } from '../lib/api-types.ts';
+import { textContent } from '../lib/api-types.ts';
 
 type Spec<T> = T extends StructuredComponent
   ? Omit<T, 'id' | 'fallback'>
@@ -77,7 +78,7 @@ export function fallbackFor(spec: ComponentSpec): TextContent[] {
       : spec.component === 'confirmation'
         ? `${spec.data.prompt}\n\nSay "${spec.data.confirmLabel}" or "${spec.data.declineLabel}".`
         : '';
-  return [{ type: 'markdown', text }];
+  return [textContent(text, 'markdown')];
 }
 
 /** The component, ready to send: with a new id and its fallback. */

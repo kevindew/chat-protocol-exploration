@@ -9,6 +9,7 @@ import type {
   StreamEvent,
   TextComponent,
 } from '../lib/api-types.ts';
+import { textContent } from '../lib/api-types.ts';
 import { formatServerSentEvent } from '../lib/event-stream.ts';
 import { storedAssistantMessage } from '../lib/exchange.ts';
 import { presentEvents, type StoredMessage } from '../lib/versioned.ts';
@@ -58,7 +59,7 @@ function componentEvents(spec: ComponentSpec): StreamEvent[] {
         componentId,
         component: spec.component,
         data: { ...spec.data, [stream.list]: [] },
-        fallback: [{ type: 'markdown', text: stream.head }],
+        fallback: [textContent(stream.head, 'markdown')],
       },
     },
     ...stream.items.map(({ value, line }, index): StreamEvent => ({
@@ -83,7 +84,7 @@ function textEvents(text: string, whole = false, ended = true): StreamEvent[] {
           component: {
             id: componentId,
             type: 'textComponent',
-            content: [{ type: 'markdown', text }],
+            content: [textContent(text, 'markdown')],
           },
         },
       },
@@ -92,7 +93,7 @@ function textEvents(text: string, whole = false, ended = true): StreamEvent[] {
   return [
     {
       event: 'textComponentStarted',
-      data: { componentId, contentType: 'markdown' },
+      data: { componentId, format: 'markdown' },
     },
     ...chunk(text).map((delta): StreamEvent => ({
       event: 'textComponentDelta',
@@ -187,7 +188,7 @@ function succeededEvent(
 const asText = (text: string): TextComponent => ({
   id: randomUUID(),
   type: 'textComponent',
-  content: [{ type: 'plain', text }],
+  content: [textContent(text, 'plain')],
 });
 
 /** Whether an event sends some of the assistant message itself. */

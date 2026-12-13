@@ -16,7 +16,6 @@ from models import (
     GuidingQuestionComponent,
     GuidingQuestionData,
     GuidingQuestionOption,
-    MarkdownText,
     MultipleSelectComponent,
     Option,
     SelectData,
@@ -25,6 +24,7 @@ from models import (
     SourcesComponent,
     SourcesData,
     StructuredComponent,
+    TextContent,
     Version,
 )
 
@@ -44,8 +44,8 @@ def has(version: Version, name: str) -> bool:
     return version >= SINCE[name]
 
 
-def _markdown(text: str) -> list[MarkdownText]:
-    return [MarkdownText(text=text)]
+def _markdown(text: str) -> list[TextContent]:
+    return [TextContent.markdown(text)]
 
 
 def _with_title(title: str | None, content: str) -> str:

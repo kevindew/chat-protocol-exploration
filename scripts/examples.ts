@@ -9,6 +9,7 @@ import type {
   StructuredComponent,
   TextComponent,
 } from '../src/lib/api-types.ts';
+import { textContent } from '../src/lib/api-types.ts';
 import { formatServerSentEvent } from '../src/lib/event-stream.ts';
 import { storedAssistantMessage } from '../src/lib/exchange.ts';
 import {
@@ -84,7 +85,7 @@ function exchange(opts: {
     if ('text' in part) {
       events.push({
         event: 'textComponentStarted',
-        data: { componentId: part.id, contentType: 'markdown' },
+        data: { componentId: part.id, format: 'markdown' },
       });
       for (const delta of part.text) {
         events.push({
@@ -111,7 +112,7 @@ function exchange(opts: {
           componentId: id,
           component,
           data: { ...data, [part.list]: [] },
-          fallback: [{ type: 'markdown', text: part.head }],
+          fallback: [textContent(part.head, 'markdown')],
         },
       });
       items.forEach((item, index) => {
@@ -167,7 +168,7 @@ function userMessage(user: UserSpec, createdAt: string): StoredMessage {
   const asText: TextComponent = {
     id: user.textId,
     type: 'textComponent',
-    content: [{ type: 'plain', text: user.text }],
+    content: [textContent(user.text, 'plain')],
   };
   return user.response
     ? { ...fields, response: user.response, inWords: asText }
@@ -206,10 +207,10 @@ const sources = {
     ],
   },
   fallback: [
-    {
-      type: 'markdown',
-      text: 'Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)',
-    },
+    textContent(
+      'Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)',
+      'markdown',
+    ),
   ],
 } as const;
 
@@ -291,10 +292,10 @@ const followUp = exchange({
             'You might not get sick pay for the days before you tell them.',
         },
         fallback: [
-          {
-            type: 'markdown',
-            text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.',
-          },
+          textContent(
+            '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.',
+            'markdown',
+          ),
         ],
       },
     },
@@ -370,10 +371,10 @@ const answer = exchange({
         id: 'b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56',
         type: 'textComponent',
         content: [
-          {
-            type: 'markdown',
-            text: "As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.",
-          },
+          textContent(
+            "As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.",
+            'markdown',
+          ),
         ],
       },
     },

@@ -134,8 +134,9 @@ paths:
                 dataValue:
                   message:
                     content:
-                      - type: plain
-                        text: Tell me about Statutory Sick Pay
+                      - type: textContent
+                        format: plain
+                        content: Tell me about Statutory Sick Pay
               empty:
                 summary: Start an empty conversation
                 dataValue: {}
@@ -323,8 +324,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
           application/vnd.chat+json; version=2027-03-01:
             schema:
               $ref: '#/components/schemas/InteractiveMessageInput'
@@ -333,8 +335,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
               response:
                 $ref: '#/components/examples/ResponseInput'
           application/vnd.chat+json; version=2027-06-01:
@@ -345,8 +348,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
               response:
                 $ref: '#/components/examples/ResponseInput'
       responses:
@@ -672,8 +676,8 @@ components:
                 details:
                   formErrors: []
                   fieldErrors:
-                    content/0/text:
-                      - content/0/text must not be empty
+                    content/0/content:
+                      - content/0/content must not be empty
             typeNotInVersion:
               summary: A kind of message the version doesn't support
               dataValue:

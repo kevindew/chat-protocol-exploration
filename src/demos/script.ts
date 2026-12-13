@@ -12,6 +12,7 @@ import type {
   TextComponent,
   UserMessage,
 } from '../lib/api-types.ts';
+import { textContent } from '../lib/api-types.ts';
 import { storedAssistantMessage } from '../lib/exchange.ts';
 import { published, type StoredMessage } from '../lib/versioned.ts';
 
@@ -101,7 +102,7 @@ export class Script {
     const asText: TextComponent = {
       id: textId,
       type: 'textComponent',
-      content: [{ type: 'plain', text }],
+      content: [textContent(text, 'plain')],
     };
     const fields = {
       id: userId,
@@ -179,7 +180,7 @@ export const text =
     return [
       {
         event: 'textComponentStarted',
-        data: { componentId, contentType: 'markdown' },
+        data: { componentId, format: 'markdown' },
       },
       ...deltas.map((delta): StreamEvent => ({
         event: 'textComponentDelta',
@@ -207,7 +208,7 @@ export const whole =
           type: 'structuredComponent',
           component,
           data,
-          fallback: [{ type: 'markdown', text: fallback }],
+          fallback: [textContent(fallback, 'markdown')],
         } as StructuredComponent,
       },
     },
@@ -245,7 +246,7 @@ export const streamedList =
           componentId,
           component,
           data: { ...data, [list]: [] },
-          fallback: [{ type: 'markdown', text: head }],
+          fallback: [textContent(head, 'markdown')],
         },
       },
       ...shown.map((item, index): StreamEvent => ({

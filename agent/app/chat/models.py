@@ -43,17 +43,16 @@ class ApiModel(BaseModel):
 # Text
 
 
-class PlainText(ApiModel):
-    type: Literal["plain"] = "plain"
-    text: Annotated[str, Field(min_length=1, max_length=2000)]
+class TextContent(ApiModel):
+    type: Literal["textContent"] = "textContent"
+    content: str
+    format: Literal["markdown", "plain"]
+
+    @classmethod
+    def markdown(cls, content: str) -> "TextContent":
+        return cls(content=content, format="markdown")
 
 
-class MarkdownText(ApiModel):
-    type: Literal["markdown"] = "markdown"
-    text: str
-
-
-TextContent = Annotated[PlainText | MarkdownText, Field(discriminator="type")]
 Fallback = Annotated[list[TextContent], Field(min_length=1)]
 
 
@@ -235,14 +234,16 @@ class UserMessage(ApiModel):
         """A user message as the API would store it, for trying the agent."""
         now = datetime.now(UTC)
         content = (
-            {"response": response} if response else {"components": [TextComponent(content=[PlainText(text=text)])]}
+            {"response": response}
+            if response
+            else {"components": [TextComponent(content=[TextContent(content=text, format="plain")])]}
         )
         return cls(id=uuid4(), received_at=now, created_at=now, **content)
 
     @property
     def text(self) -> str:
         """What the end user typed, or nothing for a response."""
-        return "".join(content.text for component in self.components or [] for content in component.content)
+        return "".join(content.content for component in self.components or [] for content in component.content)
 
 
 class InvocationPayload(ApiModel):
@@ -258,7 +259,7 @@ class InvocationPayload(ApiModel):
 
 class TextComponentStartedData(ApiModel):
     component_id: UUID
-    content_type: Literal["markdown"] = "markdown"
+    format: Literal["markdown"] = "markdown"
 
 
 class TextComponentDeltaData(ApiModel):

@@ -12,9 +12,8 @@ export type ApiVersion = '2026-12-01' | '2027-03-01' | '2027-06-01';
 export type Reaction = Infer<typeof schemas.Reaction>;
 export type Feedback = Infer<typeof schemas.Feedback>;
 
-export type MarkdownText = Infer<typeof schemas.MarkdownText>;
-export type PlainText = Infer<typeof schemas.PlainText>;
 export type TextContent = Infer<typeof schemas.TextContent>;
+export type PlainTextContent = Infer<typeof schemas.PlainTextContent>;
 
 export type TextComponent = Infer<typeof schemas.TextComponent>;
 export type Option = Infer<typeof schemas.Option>;
@@ -113,6 +112,12 @@ export type StreamEvent = Infer<typeof schemas.ExtendedStreamEvent>;
 export type ApiError = Infer<typeof schemas.ApiError>;
 export type ValidationError = Infer<typeof schemas.ValidationError>;
 
+/** A piece of text in a format. */
+export const textContent = <Format extends TextContent['format']>(
+  content: string,
+  format: Format,
+) => ({ type: 'textContent', content, format }) as const;
+
 /** The text of text content, joined into one string. */
 export const textOf = (content: TextContent[]) =>
-  content.map((c) => c.text).join('');
+  content.map((c) => c.content).join('');

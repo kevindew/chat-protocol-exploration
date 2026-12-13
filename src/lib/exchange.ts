@@ -10,6 +10,7 @@ import type {
   StreamEvent,
   TextContent,
 } from './api-types.ts';
+import { textContent } from './api-types.ts';
 import { applyPatch } from './json-patch.ts';
 
 type StoredTimes = 'firstOutputAt' | 'createdAt' | 'updatedAt';
@@ -33,11 +34,13 @@ export const emptyExchange: Exchange = { status: 'streaming', activities: {} };
 function appendText(
   content: TextContent[],
   text: string,
-  type: TextContent['type'] = content.at(-1)?.type ?? 'markdown',
+  format: TextContent['format'] = content.at(-1)?.format ?? 'markdown',
 ): TextContent[] {
   const last = content.at(-1);
-  if (!last || last.type !== type) return [...content, { type, text }];
-  return [...content.slice(0, -1), { ...last, text: last.text + text }];
+  if (!last || last.format !== format) {
+    return [...content, textContent(text, format)];
+  }
+  return [...content.slice(0, -1), { ...last, content: last.content + text }];
 }
 
 export function applyStreamEvent(
@@ -97,7 +100,7 @@ export function applyStreamEvent(
         c.type === 'textComponent'
           ? {
               ...c,
-              content: appendText(c.content, data.delta, data.contentType),
+              content: appendText(c.content, data.delta, data.format),
             }
           : c,
       );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiVersion, StreamEvent } from '../lib/api-types.ts';
+import { textContent } from '../lib/api-types.ts';
 import { parseEventStream } from '../lib/event-stream.ts';
 import { streamOrderProblems } from '../lib/exchange.ts';
 import { loadSpec } from '../lib/spec.ts';
@@ -141,7 +142,7 @@ const FEEDBACK =
   '/conversations/{conversationId}/messages/{messageId}/feedback';
 
 const text = (value: string) => ({
-  content: [{ type: 'plain', text: value }],
+  content: [textContent(value, 'plain')],
 });
 
 async function startConversation(
@@ -163,7 +164,7 @@ type Listed = {
     id: string;
     type: string;
     component?: string;
-    content?: { text: string }[];
+    content?: { content: string }[];
   }[];
   responses?: { componentId: string; data: unknown }[];
 };
@@ -221,7 +222,9 @@ describe('the mock API', () => {
       await call('GET', path, CONVERSATION);
       const { body: final } = await call('GET', `${path}/messages`, MESSAGES);
       const last: Listed = final.messages.at(-1);
-      expect(last.components[0]?.content?.[0]?.text).toMatch(/As an employee/);
+      expect(last.components[0]?.content?.[0]?.content).toMatch(
+        /As an employee/,
+      );
     },
   );
 
@@ -297,7 +300,7 @@ describe('the mock API', () => {
     const response: Listed = earlier.messages[2];
 
     expect(response).not.toHaveProperty('response');
-    expect(response.components[0]?.content?.[0]?.text).toBe('Employed');
+    expect(response.components[0]?.content?.[0]?.content).toBe('Employed');
   });
 
   it('refuses a response from a version without them', async () => {
@@ -393,8 +396,8 @@ describe('the mock API', () => {
       MESSAGES,
     );
 
-    expect(latest.messages[0].components[0].content[0].text).toBe('again');
-    expect(earlier.messages[0].components[0].content[0].text).toBe('hello');
+    expect(latest.messages[0].components[0].content[0].content).toBe('again');
+    expect(earlier.messages[0].components[0].content[0].content).toBe('hello');
     expect(earlier.earlierMessagesUrl).toBeNull();
     expect(earlier.laterMessagesUrl).not.toBeNull();
   });

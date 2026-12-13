@@ -90,8 +90,8 @@ export const TextComponentStartedEvent = named(
       data: jsonText(
         z.strictObject({
           componentId: ComponentId,
-          contentType: z.enum(['markdown']).meta({
-            description: 'The type of the text content the deltas add to.',
+          format: z.enum(['markdown']).meta({
+            description: 'The format of the text content the deltas add to.',
           }),
         }),
       ),
@@ -113,15 +113,15 @@ export const TextComponentDeltaEvent = named(
         z.strictObject({
           componentId: ComponentId,
           delta: z.string().min(1),
-          contentType: z.enum(['markdown']).optional(),
+          format: z.enum(['markdown']).optional(),
         }),
       ),
     })
     .meta({
       description: md`
         The next piece of a text component's text, added to the end of its last
-        text content. A \`contentType\` different from the last text content's
-        type starts a new text content of that type.
+        text content. A \`format\` different from the last text content's
+        starts a new text content in that format.
       `,
     }),
 );

@@ -115,10 +115,11 @@ const unsupported = exampleOf('UnsupportedComponent').examples[0]!;
 
   <h2>Text</h2>
   <p class="measure">
-    A text component holds a list of text content. Each piece says what it is:
+    A text component holds a list of text content. Each piece has its text in
+    <code>content</code> and says how to read it in <code>format</code>:
     <code>markdown</code> for the assistant’s messages, or <code>plain</code>{' '}
-    for what the end user typed. More kinds, such as text with citations, can be
-    added later.
+    for what the end user typed. More formats, such as text with citations, can
+    be added later.
   </p>
   <Json caption="A text component" value={text} />
 

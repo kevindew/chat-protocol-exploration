@@ -19,7 +19,7 @@ def test_the_api_opens_and_closes_the_agents_stream(chat: Chat) -> None:
 
 
 def test_an_error_from_agentcore_fails_the_invocation() -> None:
-    text = {"event": "textComponentStarted", "data": {"componentId": str(uuid.uuid4()), "contentType": "markdown"}}
+    text = {"event": "textComponentStarted", "data": {"componentId": str(uuid.uuid4()), "format": "markdown"}}
     error = {"error": "boom", "error_type": "RuntimeError", "message": "An error occurred during streaming"}
     events = [e.to_json() for e in invocation(str(uuid.uuid4()), [text, error, text])]
 

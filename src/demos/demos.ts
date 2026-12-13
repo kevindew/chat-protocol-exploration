@@ -6,6 +6,7 @@ import type {
   StreamEvent,
   StructuredComponent,
 } from '../lib/api-types.ts';
+import { textContent } from '../lib/api-types.ts';
 import { COMPONENT_SINCE, type StoredMessage } from '../lib/versioned.ts';
 import { monthlyRepayment } from '../site/mortgage.ts';
 import {
@@ -711,7 +712,7 @@ export const demos: Demo[] = [
                   componentId,
                   component: 'itinerary',
                   data: { title, days: [] },
-                  fallback: [{ type: 'markdown', text: `**${title}**` }],
+                  fallback: [textContent(`**${title}**`, 'markdown')],
                 },
               },
               ...LISBON.flatMap((day, d): StreamEvent[] => [

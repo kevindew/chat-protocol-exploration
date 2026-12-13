@@ -138,8 +138,9 @@ paths:
                 dataValue:
                   message:
                     content:
-                      - type: plain
-                        text: Tell me about Statutory Sick Pay
+                      - type: textContent
+                        format: plain
+                        content: Tell me about Statutory Sick Pay
               empty:
                 summary: Start an empty conversation
                 dataValue: {}
@@ -327,8 +328,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
           application/vnd.chat+json; version=2027-03-01:
             schema:
               $ref: '#/components/schemas/InteractiveMessageInput'
@@ -337,8 +339,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
               response:
                 $ref: '#/components/examples/ResponseInput'
           application/vnd.chat+json; version=2027-06-01:
@@ -349,8 +352,9 @@ paths:
                 summary: A text message
                 dataValue:
                   content:
-                    - type: plain
-                      text: How do I claim it?
+                    - type: textContent
+                      format: plain
+                      content: How do I claim it?
               response:
                 $ref: '#/components/examples/ResponseInput'
       responses:
@@ -624,47 +628,47 @@ components:
         newConversation:
           $ref: '#/components/examples/NewConversationStream'
   schemas:
-    PlainText:
+    TextContent:
       type: object
       properties:
         type:
           type: string
-          const: plain
-        text:
+          const: textContent
+        content:
+          type: string
+        format:
+          type: string
+          enum:
+            - markdown
+            - plain
+          description: 'How to read `content`: as Markdown, or as plain text without formatting.'
+      required:
+        - type
+        - content
+        - format
+      additionalProperties: false
+      description: |-
+        A piece of text. More formats, such as text with citations, can be
+        added in new versions.
+    PlainTextContent:
+      type: object
+      properties:
+        type:
+          type: string
+          const: textContent
+        content:
           type: string
           minLength: 1
           maxLength: 2000
+        format:
+          type: string
+          const: plain
       required:
         - type
-        - text
+        - content
+        - format
       additionalProperties: false
       description: Text without formatting, such as what the end user typed.
-    MarkdownText:
-      type: object
-      properties:
-        type:
-          type: string
-          const: markdown
-        text:
-          type: string
-          contentMediaType: text/markdown
-      required:
-        - type
-        - text
-      additionalProperties: false
-      description: Text written by the assistant, as Markdown.
-    TextContent:
-      oneOf:
-        - $ref: '#/components/schemas/MarkdownText'
-        - $ref: '#/components/schemas/PlainText'
-      description: |-
-        A piece of text. More kinds, such as text with citations, can be
-        added in new versions.
-      discriminator:
-        propertyName: type
-        mapping:
-          markdown: '#/components/schemas/MarkdownText'
-          plain: '#/components/schemas/PlainText'
     Fallback:
       minItems: 1
       type: array
@@ -700,8 +704,9 @@ components:
         - id: 1c8e4a2f-7b3d-4e9a-8f61-2d5c0b9e7a14
           type: textComponent
           content:
-            - type: markdown
-              text: It depends on how you work.
+            - type: textContent
+              content: It depends on how you work.
+              format: markdown
     Source:
       type: object
       properties:
@@ -757,8 +762,9 @@ components:
               - title: Taking sick leave
                 url: https://www.example.org/taking-sick-leave
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Sources:
 
                 - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
@@ -813,8 +819,9 @@ components:
             title: Tell your employer within 7 days
             content: You might not get sick pay for the days before you tell them.
           fallback:
-            - type: markdown
-              text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
+            - type: textContent
+              format: markdown
+              content: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
     DisplayStructuredComponent:
       oneOf:
         - $ref: '#/components/schemas/SourcesComponent'
@@ -855,8 +862,9 @@ components:
           type: unsupportedComponent
           component: singleSelect
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Which of these describes you?
 
                 - Employed
@@ -944,8 +952,9 @@ components:
               - id: notWorking
                 label: Not working
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Which of these describes you?
 
                 - Employed
@@ -1003,8 +1012,9 @@ components:
                 label: None of these
                 exclusive: true
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Which of these apply to you?
 
                 - I have children
@@ -1057,8 +1067,9 @@ components:
             confirmLabel: Send it
             declineLabel: Don't send it
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Send a summary of this conversation to your email address?
 
                 Say "Send it" or "Don't send it".
@@ -1113,8 +1124,9 @@ components:
             title: Remove personal information
             content: Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.
           fallback:
-            - type: markdown
-              text: '**Remove personal information.** Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.'
+            - type: textContent
+              format: markdown
+              content: '**Remove personal information.** Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.'
     AssumptionsComponent:
       type: object
       properties:
@@ -1164,8 +1176,9 @@ components:
               - I’m 70 or over
               - I drive a lorry or a bus
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Is any of this true?
 
                 - My name or title has changed
@@ -1227,8 +1240,9 @@ components:
               - heading: By post
                 content: Send a D1 form with a new photo and a £17 cheque. It can take up to 3 weeks.
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 **Online**
 
                 It costs £14 and your new licence should arrive within a week.
@@ -1297,8 +1311,9 @@ components:
               - label: Entry requirements
                 message: Tell me about entry requirements
           fallback:
-            - type: markdown
-              text: Would you like to know more about visa applications or entry requirements?
+            - type: textContent
+              format: markdown
+              content: Would you like to know more about visa applications or entry requirements?
     Link:
       type: object
       properties:
@@ -1359,8 +1374,9 @@ components:
               - label: Watch the help video
                 url: https://www.example.org/renew-driving-licence/video
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 [Start now](https://www.example.org/renew-driving-licence)
 
                 [Watch the help video](https://www.example.org/renew-driving-licence/video)
@@ -1490,8 +1506,9 @@ components:
                 lowC: 4
                 conditions: Sunny
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Edinburgh: 7°C and showers, wind 31 km/h.
 
                 - Sunday 13 December: cloudy, 1°C to 6°C
@@ -1552,8 +1569,9 @@ components:
             end: 2026-12-15T10:30:00Z
             status: confirmed
           fallback:
-            - type: markdown
-              text: '**Call with Sam**, Tuesday 15 December, 10:00 to 10:30. Confirmed.'
+            - type: textContent
+              format: markdown
+              content: '**Call with Sam**, Tuesday 15 December, 10:00 to 10:30. Confirmed.'
     RefundComponent:
       type: object
       properties:
@@ -1613,8 +1631,9 @@ components:
             currency: GBP
             status: proposed
           fallback:
-            - type: markdown
-              text: 'Refund for order 4821, Ceramic table lamp: £64.00. Proposed.'
+            - type: textContent
+              format: markdown
+              content: 'Refund for order 4821, Ceramic table lamp: £64.00. Proposed.'
     ItineraryComponent:
       type: object
       properties:
@@ -1684,8 +1703,9 @@ components:
                   - time: 10:30
                     title: Castelo de São Jorge
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 **3 days in Lisbon**
 
                 Day 1, Alfama and the castle:
@@ -1750,8 +1770,9 @@ components:
               - - Tracker
                 - Varies
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Unit rates:
 
                 - Fixed 12: 24.1p
@@ -1813,8 +1834,9 @@ components:
               - label: Feb
                 value: 38
           fallback:
-            - type: markdown
-              text: |-
+            - type: textContent
+              format: markdown
+              content: |-
                 Monthly sales in 2026 (£ thousands):
 
                 - Jan: 42
@@ -1879,8 +1901,9 @@ components:
             years: 25
             currency: GBP
           fallback:
-            - type: markdown
-              text: Borrowing £285,000 over 25 years at 4.2%, the repayment is about £1,536 a month.
+            - type: textContent
+              format: markdown
+              content: Borrowing £285,000 over 25 years at 4.2%, the repayment is about £1,536 a month.
     ExtendedStructuredComponent:
       oneOf:
         - $ref: '#/components/schemas/SourcesComponent'
@@ -2158,7 +2181,7 @@ components:
           minItems: 1
           type: array
           items:
-            $ref: '#/components/schemas/PlainText'
+            $ref: '#/components/schemas/PlainTextContent'
           description: What the end user said, as plain text.
       required:
         - content
@@ -2772,14 +2795,14 @@ components:
             properties:
               componentId:
                 $ref: '#/components/schemas/ComponentId'
-              contentType:
+              format:
                 type: string
                 enum:
                   - markdown
-                description: The type of the text content the deltas add to.
+                description: The format of the text content the deltas add to.
             required:
               - componentId
-              - contentType
+              - format
             additionalProperties: false
       required:
         - event
@@ -2803,7 +2826,7 @@ components:
               delta:
                 type: string
                 minLength: 1
-              contentType:
+              format:
                 type: string
                 enum:
                   - markdown
@@ -2816,8 +2839,8 @@ components:
         - data
       description: |-
         The next piece of a text component's text, added to the end of its last
-        text content. A `contentType` different from the last text content's
-        type starts a new text content of that type.
+        text content. A `format` different from the last text content's
+        starts a new text content in that format.
     TextComponentEndedEvent:
       type: object
       properties:
@@ -3576,8 +3599,8 @@ components:
                 details:
                   formErrors: []
                   fieldErrors:
-                    content/0/text:
-                      - content/0/text must not be empty
+                    content/0/content:
+                      - content/0/content must not be empty
             typeNotInVersion:
               summary: A kind of message the version doesn't support
               dataValue:
@@ -3690,8 +3713,9 @@ components:
               - id: b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Tell me about Statutory Sick Pay
+                  - type: textContent
+                    content: Tell me about Statutory Sick Pay
+                    format: plain
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             type: message
             messageType: assistant
@@ -3700,11 +3724,12 @@ components:
               - id: e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.
 
                       You'll get £118.75 a week, from the first day you're off sick.
+                    format: markdown
               - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
                 type: structuredComponent
                 component: sources
@@ -3715,12 +3740,13 @@ components:
                     - title: Taking sick leave
                       url: https://www.example.org/taking-sick-leave
                 fallback:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       Sources:
 
                       - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
                       - [Taking sick leave](https://www.example.org/taking-sick-leave)
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
             firstOutputAt: 2026-12-12T10:15:04.542Z
@@ -3741,8 +3767,9 @@ components:
               - id: b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Tell me about Statutory Sick Pay
+                  - type: textContent
+                    content: Tell me about Statutory Sick Pay
+                    format: plain
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             type: message
             messageType: assistant
@@ -3751,11 +3778,12 @@ components:
               - id: e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.
 
                       You'll get £118.75 a week, from the first day you're off sick.
+                    format: markdown
               - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
                 type: structuredComponent
                 component: sources
@@ -3766,12 +3794,13 @@ components:
                     - title: Taking sick leave
                       url: https://www.example.org/taking-sick-leave
                 fallback:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       Sources:
 
                       - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
                       - [Taking sick leave](https://www.example.org/taking-sick-leave)
+                    format: markdown
             feedback:
               reaction: positive
               createdAt: 2026-12-12T10:16:40.531Z
@@ -3794,8 +3823,9 @@ components:
               - id: b3f6a1d4-2c8e-4a5b-9f73-1e0d6c4b8a27
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Tell me about Statutory Sick Pay
+                  - type: textContent
+                    content: Tell me about Statutory Sick Pay
+                    format: plain
           - id: c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03
             type: message
             messageType: assistant
@@ -3804,11 +3834,12 @@ components:
               - id: e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       You could get Statutory Sick Pay (SSP) if you're employed and too ill to work. It's paid by your employer for up to 28 weeks.
 
                       You'll get £118.75 a week, from the first day you're off sick.
+                    format: markdown
               - id: 4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19
                 type: structuredComponent
                 component: sources
@@ -3819,12 +3850,13 @@ components:
                     - title: Taking sick leave
                       url: https://www.example.org/taking-sick-leave
                 fallback:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       Sources:
 
                       - [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)
                       - [Taking sick leave](https://www.example.org/taking-sick-leave)
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/c47d2b91-0e5a-4f38-b6c2-9a1e7d4f8b03/feedback
             firstOutputAt: 2026-12-12T10:15:04.542Z
@@ -3839,8 +3871,9 @@ components:
               - id: f2d8a6b1-9c3e-4b75-8a14-6e0f3c7d9b52
                 type: textComponent
                 content:
-                  - type: plain
-                    text: How do I claim it?
+                  - type: textContent
+                    content: How do I claim it?
+                    format: plain
           - id: 0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70
             type: message
             messageType: assistant
@@ -3849,8 +3882,9 @@ components:
               - id: a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: Tell your employer you're sick by their deadline, or within 7 days if they don't have one.
+                  - type: textContent
+                    content: Tell your employer you're sick by their deadline, or within 7 days if they don't have one.
+                    format: markdown
               - id: 9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86
                 type: structuredComponent
                 component: callout
@@ -3859,8 +3893,9 @@ components:
                   title: Tell your employer within 7 days
                   content: You might not get sick pay for the days before you tell them.
                 fallback:
-                  - type: markdown
-                    text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
+                  - type: textContent
+                    content: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.'
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback
             firstOutputAt: 2026-12-12T10:17:22.980Z
@@ -3882,8 +3917,9 @@ components:
               - id: c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Can I get Statutory Sick Pay?
+                  - type: textContent
+                    content: Can I get Statutory Sick Pay?
+                    format: plain
           - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
             type: message
             messageType: assistant
@@ -3892,8 +3928,9 @@ components:
               - id: d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: It depends on how you work.
+                  - type: textContent
+                    content: It depends on how you work.
+                    format: markdown
               - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
                 type: structuredComponent
                 component: singleSelect
@@ -3907,13 +3944,14 @@ components:
                     - id: notWorking
                       label: Not working
                 fallback:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       Which of these describes you?
 
                       - Employed
                       - Self-employed
                       - Not working
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
             firstOutputAt: 2026-12-12T11:02:12.120Z
@@ -3946,8 +3984,9 @@ components:
               - id: b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+                  - type: textContent
+                    content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
             firstOutputAt: 2026-12-12T11:02:21.545Z
@@ -3969,8 +4008,9 @@ components:
               - id: c1e9b5a3-7f2d-4c86-a0b4-3d6e8f1a2c97
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Can I get Statutory Sick Pay?
+                  - type: textContent
+                    content: Can I get Statutory Sick Pay?
+                    format: plain
           - id: 6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17
             type: message
             messageType: assistant
@@ -3979,19 +4019,21 @@ components:
               - id: d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: It depends on how you work.
+                  - type: textContent
+                    content: It depends on how you work.
+                    format: markdown
               - id: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
                 type: unsupportedComponent
                 component: singleSelect
                 fallback:
-                  - type: markdown
-                    text: |-
+                  - type: textContent
+                    content: |-
                       Which of these describes you?
 
                       - Employed
                       - Self-employed
                       - Not working
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17/feedback
             firstOutputAt: 2026-12-12T11:02:12.120Z
@@ -4006,8 +4048,9 @@ components:
               - id: e8a4c2f6-3b9d-4e15-a7c1-5f0b8d3e6a29
                 type: textComponent
                 content:
-                  - type: plain
-                    text: Employed
+                  - type: textContent
+                    content: Employed
+                    format: plain
           - id: a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53
             type: message
             messageType: assistant
@@ -4016,8 +4059,9 @@ components:
               - id: b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56
                 type: textComponent
                 content:
-                  - type: markdown
-                    text: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+                  - type: textContent
+                    content: As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.
+                    format: markdown
             feedback: null
             feedbackUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback
             firstOutputAt: 2026-12-12T11:02:21.545Z
@@ -4045,7 +4089,7 @@ components:
         data: {"activityId":"2c8e4f1a-6b3d-4a97-8e25-1f0d9c7b3a64","type":"status","data":null}
 
         event: textComponentStarted
-        data: {"componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","contentType":"markdown"}
+        data: {"componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","format":"markdown"}
 
         event: textComponentDelta
         data: {"componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68","delta":"You could get Statutory Sick Pay (SSP) "}
@@ -4060,7 +4104,7 @@ components:
         data: {"componentId":"e6a2c9f4-5b1d-4f87-a3e0-9c7b2d5f1a68"}
 
         event: structuredComponentStarted
-        data: {"componentId":"4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19","component":"sources","data":{"sources":[]},"fallback":[{"type":"markdown","text":"Sources:\n\n"}]}
+        data: {"componentId":"4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19","component":"sources","data":{"sources":[]},"fallback":[{"type":"textContent","content":"Sources:\n\n","format":"markdown"}]}
 
         event: structuredComponentDelta
         data: {"componentId":"4b7d2e90-1c5a-4f38-a6e2-8d3f0c7b5a19","patch":[{"op":"add","path":"/sources/-","value":{"title":"Statutory Sick Pay (SSP)","url":"https://www.example.org/statutory-sick-pay"}}],"fallback":"- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)"}
@@ -4082,7 +4126,7 @@ components:
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","receivedAt":"2026-12-12T10:17:22.340Z"}
 
         event: textComponentStarted
-        data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","contentType":"markdown"}
+        data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","format":"markdown"}
 
         event: textComponentDelta
         data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","delta":"Tell your employer you're sick "}
@@ -4094,7 +4138,7 @@ components:
         data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34"}
 
         event: structuredComponent
-        data: {"component":{"id":"9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86","type":"structuredComponent","component":"callout","data":{"variant":"important","title":"Tell your employer within 7 days","content":"You might not get sick pay for the days before you tell them."},"fallback":[{"type":"markdown","text":"**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them."}]}}
+        data: {"component":{"id":"9e3a6c15-8d2f-4b74-b1e9-5f0a7c3d2e86","type":"structuredComponent","component":"callout","data":{"variant":"important","title":"Tell your employer within 7 days","content":"You might not get sick pay for the days before you tell them."},"fallback":[{"type":"textContent","content":"**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.","format":"markdown"}]}}
 
         event: invokeSucceeded
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","feedbackUrl":"/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70/feedback","firstOutputAt":"2026-12-12T10:17:22.980Z","createdAt":"2026-12-12T10:17:25.550Z"}
@@ -4107,7 +4151,7 @@ components:
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","receivedAt":"2026-12-12T11:02:11.480Z"}
 
         event: textComponentStarted
-        data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","contentType":"markdown"}
+        data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","format":"markdown"}
 
         event: textComponentDelta
         data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","delta":"It depends on how you work."}
@@ -4116,7 +4160,7 @@ components:
         data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13"}
 
         event: structuredComponentStarted
-        data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","component":"singleSelect","data":{"prompt":"Which of these describes you?","options":[]},"fallback":[{"type":"markdown","text":"Which of these describes you?\n\n"}]}
+        data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","component":"singleSelect","data":{"prompt":"Which of these describes you?","options":[]},"fallback":[{"type":"textContent","content":"Which of these describes you?\n\n","format":"markdown"}]}
 
         event: structuredComponentDelta
         data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","patch":[{"op":"add","path":"/options/-","value":{"id":"employed","label":"Employed"}}],"fallback":"- Employed"}
@@ -4141,7 +4185,7 @@ components:
         data: {"messageId":"6e4b1f83-2c9d-4a7e-b0f5-3d8a6c2e9b17","receivedAt":"2026-12-12T11:02:11.480Z"}
 
         event: textComponentStarted
-        data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","contentType":"markdown"}
+        data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","format":"markdown"}
 
         event: textComponentDelta
         data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13","delta":"It depends on how you work."}
@@ -4150,7 +4194,7 @@ components:
         data: {"componentId":"d4b8f2a6-1e3c-4a97-b5d0-7c2e9a4f6b13"}
 
         event: unsupportedComponentStarted
-        data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","component":"singleSelect","fallback":[{"type":"markdown","text":"Which of these describes you?\n\n"}]}
+        data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","component":"singleSelect","fallback":[{"type":"textContent","content":"Which of these describes you?\n\n","format":"markdown"}]}
 
         event: unsupportedComponentDelta
         data: {"componentId":"7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73","fallback":"- Employed"}
@@ -4175,7 +4219,7 @@ components:
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","receivedAt":"2026-12-12T11:02:20.905Z"}
 
         event: textComponent
-        data: {"component":{"id":"b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56","type":"textComponent","content":[{"type":"markdown","text":"As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work."}]}}
+        data: {"component":{"id":"b9d5f3a7-2c6e-4b81-9e40-8a1c4f7d2e56","type":"textComponent","content":[{"type":"textContent","content":"As an employee, you could get Statutory Sick Pay from your employer if you're too ill to work.","format":"markdown"}]}}
 
         event: invokeSucceeded
         data: {"messageId":"a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53","feedbackUrl":"/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages/a5f2d8c6-3e1b-4b97-9c40-8d2e6f1a7b53/feedback","firstOutputAt":"2026-12-12T11:02:21.545Z","createdAt":"2026-12-12T11:02:24.115Z"}
@@ -4188,7 +4232,7 @@ components:
         data: {"messageId":"0b8f3e6d-7a21-4c59-8d4e-6f1a2b9c5d70","receivedAt":"2026-12-12T10:17:22.340Z"}
 
         event: textComponentStarted
-        data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","contentType":"markdown"}
+        data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","format":"markdown"}
 
         event: textComponentDelta
         data: {"componentId":"a7c3e1f9-4d2b-4e68-b9a5-1f8d6c2e0b34","delta":"Tell your employer you're sick "}

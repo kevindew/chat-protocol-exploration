@@ -10,6 +10,7 @@ import {
   type RecordedResponse,
   type StructuredComponent,
   type TextContent,
+  textContent,
 } from '../lib/api-types.ts';
 import { responseAsText } from '../lib/responses.ts';
 import { monthlyRepayment } from './mortgage.ts';
@@ -46,9 +47,9 @@ export function renderMarkdown(text: string) {
 const renderText = (content: TextContent[]) =>
   content
     .map((c) =>
-      c.type === 'markdown'
-        ? renderMarkdown(c.text)
-        : `<p>${escapeHtml(c.text).replace(/\n/g, '<br>')}</p>`,
+      c.format === 'markdown'
+        ? renderMarkdown(c.content)
+        : `<p>${escapeHtml(c.content).replace(/\n/g, '<br>')}</p>`,
     )
     .join('');
 
@@ -357,7 +358,7 @@ export function renderMessage(
   if (message.response) {
     const text = responseInWords(message.response, conversation);
     parts.push(
-      `<div class="text-component">${renderText([{ type: 'plain', text }])}</div>`,
+      `<div class="text-component">${renderText([textContent(text, 'plain')])}</div>`,
     );
   }
   if (activities) parts.push(activities);

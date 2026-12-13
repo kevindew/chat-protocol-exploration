@@ -32,7 +32,7 @@ def test_shows_a_component_after_the_text(chat: Chat) -> None:
     assert events[-1]["event"] == "structuredComponent"
     (callout,) = components_sent(events)
     assert callout["component"] == "callout"
-    assert callout["fallback"][0]["text"].startswith("**Tell your employer within 7 days.**")
+    assert callout["fallback"][0]["content"].startswith("**Tell your employer within 7 days.**")
 
 
 def test_shows_a_tools_activity_while_it_runs(chat: Chat) -> None:
