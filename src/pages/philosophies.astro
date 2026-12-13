@@ -50,16 +50,19 @@ import Page from '../layouts/Page.astro';
     one.
   </p>
 
-  <h3>Endpoints stay the same across versions</h3>
+  <h3>We try to keep the core stable across versions</h3>
   <p class="measure">
-    Aim for each endpoint to stay stable across versions. Prefer changes that
+    We try to keep the core of the API stable across versions: its endpoints,
+    and the shapes of conversations, messages and events. Prefer changes that
     are backwards compatible, such as adding a field, to changing or removing
     fields.
   </p>
   <p class="measure">
-    The version string can tell structures apart when one has to change, but
-    avoid relying on it: many versions of the same object make the API complex
-    to build, document and use.
+    New features still arrive in new versions, and some mean a new variant of an
+    object, such as a new kind of input a message can be. The version string
+    tells the variants apart, but avoid relying on it more than a feature needs:
+    many versions of the same object make the API complex to build, document and
+    use.
   </p>
 
   <h3>The version is only ever in the headers</h3>
