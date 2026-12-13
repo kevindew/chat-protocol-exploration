@@ -10,7 +10,12 @@ const spec = {
   openapi: '3.2.0',
   info: { title: 'Test', version: 'all' },
   'x-api-versions': [
-    { version: '2027-01-01', status: 'proposed', default: false, summary: '' },
+    {
+      version: '2027-01-01',
+      status: 'speculative',
+      default: false,
+      summary: '',
+    },
     { version: '2026-01-01', status: 'current', default: true, summary: '' },
   ],
   components: { schemas: { 'a/b': { type: 'string' } } },

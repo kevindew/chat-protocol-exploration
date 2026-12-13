@@ -2,6 +2,12 @@
 import Page from '../layouts/Page.astro';
 import { concepts } from '../site/concepts.ts';
 import { operations, versions } from '../site/spec-data.ts';
+
+const STATUS_TAGS = {
+  current: 'tag--green',
+  speculative: 'tag--purple',
+  deprecated: 'tag--orange',
+};
 ---
 
 <Page title="Agentic Chat API" section="overview">
@@ -89,11 +95,7 @@ import { operations, versions } from '../site/spec-data.ts';
             <code>{v.version}</code>
           </td>
           <td>
-            <strong
-              class={`tag ${v.status === 'current' ? 'tag--green' : 'tag--orange'}`}
-            >
-              {v.status}
-            </strong>
+            <strong class={`tag ${STATUS_TAGS[v.status]}`}>{v.status}</strong>
             {v.default && (
               <>
                 {' '}

@@ -81,10 +81,13 @@ The API is versioned by date, in the media type
 (`application/vnd.chat+json; version=…`, `text/event-stream; version=…`),
 because clients live in an app that end users don't always update.
 
-- While the design is changing, the document has a single version,
-  `2026-12-01`, declared in `x-api-versions`, and it changes in place. Once
-  a version is released, never change what it accepts or returns: add a
-  new version instead.
+- Versions are declared in `x-api-versions`. While the design is changing,
+  `2026-12-01`, the default, changes in place. `2027-03-01` is
+  speculative: it explores what may come next, and reuses 2026-12-01's
+  schemas until something differs. Once a version is released, never
+  change what it accepts or returns: add a new version instead.
+- Each version has its own media types on every operation whose body
+  depends on the version, even where they point to the same schemas.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.
 - A new kind of data block goes in `src/schemas/data-blocks.ts`, extending

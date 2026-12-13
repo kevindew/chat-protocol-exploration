@@ -12,7 +12,8 @@ export type OpenApiDocument = Record<string, unknown> & {
 
 export type ApiVersionInfo = {
   version: string;
-  status: 'current' | 'proposed' | 'deprecated';
+  /** Speculative versions explore what may come next, and may change. */
+  status: 'current' | 'speculative' | 'deprecated';
   default: boolean;
   summary: string;
 };

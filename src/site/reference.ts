@@ -136,7 +136,9 @@ type Operation = {
   description?: string;
   tags?: string[];
   parameters?: (Parameter & { $ref?: string })[];
-  requestBody?: { content: Record<string, MediaTypeObject> };
+  requestBody?: {
+    content: Record<string, MediaTypeObject & { $ref?: string }>;
+  };
   responses: Record<string, Response>;
 };
 type PathItem = Record<string, unknown> & {
@@ -399,7 +401,11 @@ function operationView(
     ...(operation.parameters ?? []),
   ].map((p) => resolve<Parameter>(p));
 
-  const request = contentFor(operation.requestBody?.content, version);
+  // A media type can be shared between versions, by a reference.
+  const requestContent = contentFor(operation.requestBody?.content, version);
+  const request =
+    requestContent &&
+    ([requestContent[0], resolve<MediaTypeObject>(requestContent[1])] as const);
   const responses = Object.entries(operation.responses).map(
     ([status, responseOrRef]): ResponseView => {
       const response = resolve<Response>(responseOrRef);

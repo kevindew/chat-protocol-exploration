@@ -32,9 +32,9 @@ Then open <http://localhost:4321>.
 The API is versioned by date, in the media type:
 `application/vnd.chat+json; version=2026-12-01` for JSON and
 `text/event-stream; version=2026-12-01` for streams, in `Accept` and
-`Content-Type`. Plain `application/json` is the default version. While the
-design is changing, the document has a single version, which changes in
-place.
+`Content-Type`. Plain `application/json` is the default version,
+`2026-12-01`, which changes in place while the design is changing.
+`2027-03-01` is speculative, exploring what may come next.
 
 ## Checking the document
 

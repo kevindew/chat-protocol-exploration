@@ -39,7 +39,8 @@ info:
     - `text/event-stream; version=2026-12-01` for a stream
 
     Without a version, as with plain `application/json`, the API uses the
-    default version. While the design is changing, there's one version.
+    default version, `2026-12-01`. `2027-03-01` is speculative: it explores
+    what may come next, may change at any time and may never be released.
   license:
     name: MIT
     identifier: MIT
@@ -48,6 +49,10 @@ x-api-versions:
     status: current
     default: true
     summary: Everything designed so far.
+  - version: '2027-03-01'
+    status: speculative
+    default: false
+    summary: Exploring input components.
 servers:
   - name: aws
     url: https://{restApiId}.execute-api.{region}.amazonaws.com/{stage}
@@ -120,6 +125,8 @@ paths:
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
+            text/event-stream; version=2027-03-01:
               $ref: '#/components/mediaTypes/InvokeStreamWithConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -239,6 +246,8 @@ paths:
           content:
             application/vnd.chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/MessagesPage'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/MessagesPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -268,21 +277,9 @@ paths:
         required: true
         content:
           application/vnd.chat+json; version=2026-12-01:
-            schema:
-              $ref: '#/components/schemas/CreateMessage'
-            examples:
-              followUp:
-                summary: A text message
-                dataValue:
-                  type: textInput
-                  content: How do I claim it?
-              response:
-                summary: A response to a component
-                dataValue:
-                  type: responseInput
-                  responseInputType: singleSelect
-                  data:
-                    optionId: employed
+            $ref: '#/components/mediaTypes/CreateMessage'
+          application/vnd.chat+json; version=2027-03-01:
+            $ref: '#/components/mediaTypes/CreateMessage'
       responses:
         '200':
           summary: The stream
@@ -290,6 +287,8 @@ paths:
           headers: {}
           content:
             text/event-stream; version=2026-12-01:
+              $ref: '#/components/mediaTypes/InvokeStream'
+            text/event-stream; version=2027-03-01:
               $ref: '#/components/mediaTypes/InvokeStream'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -457,6 +456,22 @@ components:
         type: string
         const: Accept
   mediaTypes:
+    CreateMessage:
+      schema:
+        $ref: '#/components/schemas/CreateMessage'
+      examples:
+        followUp:
+          summary: A text message
+          dataValue:
+            type: textInput
+            content: How do I claim it?
+        response:
+          summary: A response to a component
+          dataValue:
+            type: responseInput
+            responseInputType: singleSelect
+            data:
+              optionId: employed
     MessagesPage:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
@@ -498,7 +513,7 @@ components:
             unsupportedVersion:
               summary: A version that isn't supported
               dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01"
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
     InvalidBody:
       summary: Invalid request
       description: |
@@ -588,7 +603,7 @@ components:
             unsupportedVersion:
               summary: A version that isn't supported
               dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01"
+                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
             differentVersions:
               summary: Versions that differ
               dataValue:
