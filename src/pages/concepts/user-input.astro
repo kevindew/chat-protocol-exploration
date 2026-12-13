@@ -17,12 +17,24 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
 
   <h2>Text</h2>
   <p class="measure">
-    A text message holds what the end user typed, as plain text. The API stores
-    it as a user message with one text component, as the assistant’s messages
-    are built from <a href="/concepts/components/">components</a>.
+    A text input holds what the end user typed: up to 2,000 characters of plain
+    text. The API stores it as a user message with one text component, as the
+    assistant’s messages are built from
+    <a href="/concepts/components/">components</a>.
+  </p>
+  <p class="measure">
+    An input can have an idempotency key, which the client makes. If the client
+    sends the same input again, such as after a lost connection, the API acts on
+    it only once.
   </p>
 
   <h2>Responding to a component</h2>
+  <div class="inset">
+    <p>
+      Responses are being redesigned, so the API doesn’t take them for now. This
+      section is how they worked.
+    </p>
+  </div>
   <p class="measure">
     A message can instead be a response to a question or a confirmation, such as
     the option the end user chose. A message is text or a response, never both.

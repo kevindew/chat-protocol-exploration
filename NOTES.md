@@ -91,9 +91,11 @@ block delta's text for its fallback (now `fallback`).
   as fallback blocks, which means each version's schemas list exactly the
   blocks it has, or it sends them unchanged and clients show the
   `fallbackTextContent` of any `blockType` they don't know.
-- **Starting a conversation safely.** A client whose request to start a
-  conversation times out can't tell whether it was made. An idempotency
-  key would let it try again.
+- **Sending again safely.** `CreateConversation` and message inputs have
+  an optional `idempotencyKey`. Not yet decided: what the API returns when
+  a key is sent again, and how long it keeps keys.
+- **Responding to components.** Message inputs only take text for now.
+  Responses come back as a new input type once their shape is decided.
 - **State.** Nothing is stored beyond the messages. AG-UI's shared state has
   no counterpart yet.
 

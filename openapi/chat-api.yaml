@@ -110,10 +110,8 @@ paths:
                 summary: Start with a message
                 dataValue:
                   message:
-                    content:
-                      - type: textContent
-                        format: plain
-                        content: Tell me about Statutory Sick Pay
+                    type: textInput
+                    content: Tell me about Statutory Sick Pay
               empty:
                 summary: Start an empty conversation
                 dataValue: {}
@@ -273,9 +271,7 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed or a response to a
-        component. The response is also recorded in the
-        `responses` of the assistant message the component is on.
+        The message is text the end user typed.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -289,19 +285,8 @@ paths:
               followUp:
                 summary: A text message
                 dataValue:
-                  content:
-                    - type: textContent
-                      format: plain
-                      content: How do I claim it?
-              response:
-                summary: A response to a component
-                dataValue:
-                  response:
-                    type: componentResponse
-                    component: singleSelect
-                    componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-                    data:
-                      optionId: employed
+                  type: textInput
+                  content: How do I claim it?
       responses:
         '200':
           summary: The stream
@@ -318,10 +303,7 @@ paths:
           $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Conflict
-          description: |
-            The agent is still working on an earlier message, or the
-            message responds to a component that doesn't accept responses
-            now. Normally only components on the latest assistant message do.
+          description: The agent is still working on an earlier message.
           headers: {}
           content:
             application/vnd.chat+json:
@@ -332,10 +314,6 @@ paths:
                   summary: The agent is still working
                   dataValue:
                     error: The agent is still working on an earlier message
-                componentClosed:
-                  summary: The component can't be responded to
-                  dataValue:
-                    error: The component doesn't accept responses now
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -511,6 +489,75 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
+    TextInput:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
+        type:
+          type: string
+          const: textInput
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        format:
+          default: plain
+          description: Always plain text, without formatting.
+          type: string
+          const: plain
+      required:
+        - type
+        - content
+      additionalProperties: false
+      description: Text the end user typed.
+    CreateConversation:
+      type: object
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: |-
+            A key the client makes for the request, so that if it sends the request
+            again, such as after a lost connection, the API acts on it only once.
+        message:
+          $ref: '#/components/schemas/TextInput'
+      additionalProperties: false
+      description: The conversation to start.
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Assigned by the server.
+        type:
+          type: string
+          const: conversation
+        createdAt:
+          type: string
+          format: date-time
+        lastMessageAt:
+          description: The `receivedAt` of the conversation's latest message, or `null` if it has no messages.
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        messagesUrl:
+          type: string
+          description: The relative path to the conversation's latest messages.
+      required:
+        - id
+        - type
+        - createdAt
+        - lastMessageAt
+        - messagesUrl
+      additionalProperties: false
+      description: An end user's conversation with the chat agent.
     Reaction:
       type: string
       enum:
@@ -1965,38 +2012,16 @@ components:
           singleSelect: '#/components/schemas/RecordedSingleSelectResponse'
           multipleSelect: '#/components/schemas/RecordedMultipleSelectResponse'
           confirmation: '#/components/schemas/RecordedConfirmationResponse'
-    TextMessageInput:
-      type: object
-      properties:
-        content:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextContent'
-          description: What the end user said.
-      required:
-        - content
-      additionalProperties: false
-      description: Text the end user typed.
-    ResponseMessageInput:
-      type: object
-      properties:
-        response:
-          $ref: '#/components/schemas/ComponentResponse'
-      required:
-        - response
-      additionalProperties: false
-      description: |-
-        The end user's response to a component, such as the option they
-        chose. The agent sees it as the end user's next turn. The stored
-        user message has the response alone.
     CreateMessage:
-      description: |-
-        A message from the end user: either text they typed, or a response to
-        a component. A message is one or the other, never both.
       oneOf:
-        - $ref: '#/components/schemas/TextMessageInput'
-        - $ref: '#/components/schemas/ResponseMessageInput'
+        - $ref: '#/components/schemas/TextInput'
+      description: |-
+        A message from the end user. Text they typed is the only kind of input
+        for now.
+      discriminator:
+        propertyName: type
+        mapping:
+          textInput: '#/components/schemas/TextInput'
     UserMessage:
       type: object
       properties:
@@ -2145,77 +2170,6 @@ components:
         - laterMessagesUrl
       additionalProperties: false
       description: Up to 100 of a conversation's messages, oldest first by `receivedAt`.
-    TextInput:
-      type: object
-      properties:
-        idempotencyKey:
-          type: string
-          format: uuid
-          description: |-
-            A key the client makes for the request, so that if it sends the request
-            again, such as after a lost connection, the API acts on it only once.
-        type:
-          type: string
-          const: textInput
-        content:
-          type: string
-          minLength: 1
-          maxLength: 2000
-        format:
-          default: plain
-          description: 'How to read `content`: as plain text without formatting, or as Markdown.'
-          type: string
-          enum:
-            - plain
-            - markdown
-      required:
-        - type
-        - content
-      additionalProperties: false
-      description: Text the end user typed.
-    CreateConversation:
-      type: object
-      properties:
-        idempotencyKey:
-          type: string
-          format: uuid
-          description: |-
-            A key the client makes for the request, so that if it sends the request
-            again, such as after a lost connection, the API acts on it only once.
-        message:
-          $ref: '#/components/schemas/TextMessageInput'
-      additionalProperties: false
-      description: The conversation to start.
-    Conversation:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Assigned by the server.
-        type:
-          type: string
-          const: conversation
-        createdAt:
-          type: string
-          format: date-time
-        lastMessageAt:
-          description: The `receivedAt` of the conversation's latest message, or `null` if it has no messages.
-          oneOf:
-            - type: string
-              format: date-time
-            - type: 'null'
-        messagesUrl:
-          type: string
-          description: The relative path to the conversation's latest messages.
-      required:
-        - id
-        - type
-        - createdAt
-        - lastMessageAt
-        - messagesUrl
-      additionalProperties: false
-      description: An end user's conversation with the chat agent.
     JsonPatchOperation:
       type: object
       properties:

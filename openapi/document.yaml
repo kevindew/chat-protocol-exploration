@@ -106,10 +106,8 @@ paths:
                 summary: Start with a message
                 dataValue:
                   message:
-                    content:
-                      - type: textContent
-                        format: plain
-                        content: Tell me about Statutory Sick Pay
+                    type: textInput
+                    content: Tell me about Statutory Sick Pay
               empty:
                 summary: Start an empty conversation
                 dataValue: {}
@@ -269,9 +267,7 @@ paths:
         Adds the end user's message to the conversation, invokes the agent
         with it and streams the assistant's message as Server-Sent Events.
 
-        The message is text the end user typed or a response to a
-        component. The response is also recorded in the
-        `responses` of the assistant message the component is on.
+        The message is text the end user typed.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
@@ -285,19 +281,8 @@ paths:
               followUp:
                 summary: A text message
                 dataValue:
-                  content:
-                    - type: textContent
-                      format: plain
-                      content: How do I claim it?
-              response:
-                summary: A response to a component
-                dataValue:
-                  response:
-                    type: componentResponse
-                    component: singleSelect
-                    componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-                    data:
-                      optionId: employed
+                  type: textInput
+                  content: How do I claim it?
       responses:
         '200':
           summary: The stream
@@ -314,10 +299,7 @@ paths:
           $ref: '#/components/responses/NotAcceptable'
         '409':
           summary: Conflict
-          description: |
-            The agent is still working on an earlier message, or the
-            message responds to a component that doesn't accept responses
-            now. Normally only components on the latest assistant message do.
+          description: The agent is still working on an earlier message.
           headers: {}
           content:
             application/vnd.chat+json:
@@ -328,10 +310,6 @@ paths:
                   summary: The agent is still working
                   dataValue:
                     error: The agent is still working on an earlier message
-                componentClosed:
-                  summary: The component can't be responded to
-                  dataValue:
-                    error: The component doesn't accept responses now
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':

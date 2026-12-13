@@ -2,40 +2,17 @@
 // messages read back.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
-import { TextContent } from './text.ts';
+import { TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
 import { ComponentResponse, RecordedResponse } from './legacy/responses.ts';
 import { Component, TextComponent } from './legacy/components.ts';
 
-export const TextMessageInput = named(
-  'TextMessageInput',
-  z
-    .strictObject({
-      content: z
-        .array(TextContent)
-        .min(1)
-        .meta({ description: 'What the end user said.' }),
-    })
-    .meta({ description: 'Text the end user typed.' }),
-);
-
-export const ResponseMessageInput = named(
-  'ResponseMessageInput',
-  z.strictObject({ response: ComponentResponse }).meta({
-    description: md`
-      The end user's response to a component, such as the option they
-      chose. The agent sees it as the end user's next turn. The stored
-      user message has the response alone.
-    `,
-  }),
-);
-
 export const CreateMessage = named(
   'CreateMessage',
-  z.union([TextMessageInput, ResponseMessageInput]).meta({
+  z.discriminatedUnion('type', [TextInput]).meta({
     description: md`
-      A message from the end user: either text they typed, or a response to
-      a component. A message is one or the other, never both.
+      A message from the end user. Text they typed is the only kind of input
+      for now.
     `,
   }),
 );

@@ -1,15 +1,14 @@
 // An end user's conversations with the chat agent.
 import { z } from 'zod';
 import { named } from './registry.ts';
-import { TextMessageInput } from './messages.ts';
-import { idempotencyKey } from './message-inputs.ts';
+import { idempotencyKey, TextInput } from './message-inputs.ts';
 
 export const CreateConversation = named(
   'CreateConversation',
   z
     .strictObject({
       idempotencyKey: idempotencyKey.optional(),
-      message: TextMessageInput.optional(),
+      message: TextInput.optional(),
     })
     .meta({ description: 'The conversation to start.' }),
 );

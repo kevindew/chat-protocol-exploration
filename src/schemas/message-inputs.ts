@@ -22,9 +22,8 @@ export const TextInput = named(
   MessageInputBase.extend({
     type: z.literal('textInput'),
     content: z.string().min(1).max(2000),
-    format: z.enum(['plain', 'markdown']).default('plain').meta({
-      description:
-        'How to read `content`: as plain text without formatting, or as Markdown.',
+    format: z.literal('plain').default('plain').meta({
+      description: 'Always plain text, without formatting.',
     }),
   }).meta({ description: 'Text the end user typed.' }),
 );
