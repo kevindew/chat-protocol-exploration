@@ -45,8 +45,9 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     new conversation’s id before the agent starts.
   </p>
   <p class="measure">
-    If the agent fails on that first message, neither message is stored, and the
-    conversation has no messages.
+    The conversation is only kept if the agent succeeds with that first message.
+    If it fails, the conversation isn’t stored, and its id leads to{' '}
+    <code>404</code>. Every conversation has at least one message.
   </p>
   <div class="inset">
     <p>
@@ -102,8 +103,7 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <p class="measure">
     <code>GET /conversations/latest</code> redirects, with
     <code>303 See Other</code>, to the conversation the end user most recently
-    added a message to, or started if it has no messages yet. If they have no
-    conversations, it returns
+    added a message to. If they have no conversations, it returns
     <code>404</code>, and the app can start one.
   </p>
 

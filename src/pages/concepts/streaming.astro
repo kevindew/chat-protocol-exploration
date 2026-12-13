@@ -119,7 +119,8 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
     If the agent can’t finish, the stream ends with <code>invokeFailed</code>.
     Components still open aren’t ended first. Neither message is stored, so the
     conversation is as it was before, and the client can offer to send the
-    message again.
+    message again. A conversation that this message would have started isn’t
+    stored either.
   </p>
 
   <h2>Adding new events</h2>

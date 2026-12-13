@@ -94,6 +94,10 @@ paths:
         response streams the assistant's message as Server-Sent Events. The
         stream opens with a `metadata` event of type `conversation`, so the
         client learns the new conversation's id straight away.
+
+        The conversation is only kept if the invocation succeeds. If it
+        fails, the conversation isn't stored, and its id and `Location`
+        lead to `404`.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
       requestBody:
@@ -138,7 +142,7 @@ paths:
       summary: Go to the end user's latest conversation
       description: |
         Redirects to the conversation the end user most recently added a
-        message to (or started, if it has no messages yet).
+        message to.
 
         This is a fixed path, so it takes precedence over
         `/conversations/{conversationId}`.
@@ -198,8 +202,6 @@ paths:
               examples:
                 withMessages:
                   $ref: '#/components/examples/Conversation'
-                empty:
-                  $ref: '#/components/examples/EmptyConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -532,11 +534,9 @@ components:
           type: string
           format: date-time
         lastMessageAt:
-          description: The `receivedAt` of the conversation's latest message, or `null` if it has no messages.
-          oneOf:
-            - type: string
-              format: date-time
-            - type: 'null'
+          type: string
+          format: date-time
+          description: The `receivedAt` of the conversation's latest message.
         messagesUrl:
           type: string
           description: The relative path to the conversation's latest messages.
@@ -2963,14 +2963,6 @@ components:
               dataValue:
                 error: Accept and Content-Type must ask for the same version
   examples:
-    EmptyConversation:
-      summary: A conversation whose first message failed
-      dataValue:
-        id: 3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
-        type: conversation
-        createdAt: '2026-12-12T10:15:02.114Z'
-        lastMessageAt: null
-        messagesUrl: /conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14/messages
     Conversation:
       summary: A conversation with messages
       dataValue:
