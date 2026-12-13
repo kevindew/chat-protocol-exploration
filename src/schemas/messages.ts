@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
 import { Feedback } from './feedback.ts';
-import { Block, TextBlock } from './blocks.ts';
+import { TextBlock } from './blocks.ts';
+import { Block } from './versions/2026-12-01.ts';
 
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.

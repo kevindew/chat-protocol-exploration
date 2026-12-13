@@ -1,13 +1,14 @@
-// What messages are made of.
+// What messages are made of. Which blocks a message can have depends on the
+// API version: see the versions folder.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';
-import { BlockBase } from './block-base.ts';
-import {
-  GuardrailTriggeredDataBlock,
-  OutOfScopeWarningDataBlock,
-  SourcesSummaryDataBlock,
-} from './data-blocks.ts';
+
+/**
+ * What every block has. Blocks extend it with their `type`, so it isn't
+ * named in the document.
+ */
+export const BlockBase = z.strictObject({ id: z.uuid() });
 
 export const TextBlock = named(
   'TextBlock',
@@ -17,21 +18,22 @@ export const TextBlock = named(
   }).meta({ description: 'Text, in a user or assistant message.' }),
 );
 
-export const DataBlock = named(
-  'DataBlock',
-  z
-    .discriminatedUnion('dataBlockType', [
-      GuardrailTriggeredDataBlock,
-      OutOfScopeWarningDataBlock,
-      SourcesSummaryDataBlock,
-    ])
-    .meta({
-      description: md`
-        Structured data that a client renders as a component, in an
-        assistant message. \`dataBlockType\` says which kind it is.
-      `,
-    }),
-);
+/**
+ * Structured data that a client renders as a component. Each kind of data
+ * block, in data-blocks.ts, extends it with a `dataBlockType` and the shape
+ * of its `data`, so it isn't named in the document.
+ */
+export const DataBlock = BlockBase.extend({
+  type: z.literal('dataBlock'),
+  dataBlockType: z.string(),
+  data: z.unknown(),
+  fallbackContent: z.array(TextContent).meta({
+    description: md`
+      The block as text, for a client that can't show this kind of data
+      block. Empty if it has no text version.
+    `,
+  }),
+});
 
 export const FallbackBlock = named(
   'FallbackBlock',
@@ -47,17 +49,6 @@ export const FallbackBlock = named(
       Text the server sends in place of a block whose data isn't suitable
       for the client's version, such as a kind of data block the version
       doesn't have.
-    `,
-  }),
-);
-
-export const Block = named(
-  'Block',
-  z.discriminatedUnion('type', [TextBlock, DataBlock, FallbackBlock]).meta({
-    description: md`
-      A part of a message, of a \`type\`: text, structured data that a
-      client renders as a component, or text in place of a block that isn't
-      suitable for the client's version.
     `,
   }),
 );

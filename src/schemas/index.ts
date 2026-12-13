@@ -5,6 +5,7 @@ export { schemas } from './registry.ts';
 export * from './text.ts';
 export * from './blocks.ts';
 export * from './data-blocks.ts';
+export * from './versions/2026-12-01.ts';
 export * from './conversations.ts';
 export * from './message-inputs.ts';
 export * from './messages.ts';

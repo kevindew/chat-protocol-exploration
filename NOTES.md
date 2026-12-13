@@ -26,17 +26,20 @@ to make the API quicker to change. Update this as the work happens.
 ### Components become blocks
 
 Started. Blocks are in `src/schemas/blocks.ts`, and the kinds of data
-block in `src/schemas/data-blocks.ts`. Every block extends an unnamed
-base, in `src/schemas/block-base.ts`, with a server-given `id`, and has a
-`type` of its own, the discriminator of the `Block` union:
+block in `src/schemas/data-blocks.ts`. Which blocks a message can have
+depends on the API version, so the unions are in a file for each version,
+such as `src/schemas/versions/2026-12-01.ts`. Every block extends an
+unnamed base with a server-given `id`, and has a `type` of its own, the
+discriminator of the `Block` union:
 
 - **Text** (`textBlock`): `content` is an array of `TextContent`. Allowed
   in user and assistant messages.
 - **Data** (`dataBlock`): structured data a client renders as a component,
   with a `dataBlockType`, `data`, and `fallbackContent`, the block as an
   array of `TextContent`, which can be empty. Allowed in assistant
-  messages. Each kind has its own schema, and `DataBlock` is a union of
-  them on `dataBlockType`:
+  messages. `DataBlock` is an unnamed base that each kind extends with its
+  `dataBlockType` and the shape of its `data`. Each version has a union of
+  the kinds it supports on `dataBlockType`, such as `DataBlock-2026-12-01`:
   - `guardrailTriggered`: `data` is an empty object.
   - `outOfScopeWarning`: `data` is an empty object.
   - `sourcesSummary`: `data` is `{ sources }`, an array of `{ url, title }`.

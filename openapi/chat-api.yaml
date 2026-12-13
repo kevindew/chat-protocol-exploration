@@ -490,6 +490,53 @@ components:
       description: |-
         A piece of text. More formats, such as text with citations, can be
         added in new versions.
+    TextBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: textBlock
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+      required:
+        - id
+        - type
+        - content
+      additionalProperties: false
+      description: Text, in a user or assistant message.
+    FallbackBlock:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: fallbackBlock
+        content:
+          minItems: 1
+          type: array
+          items:
+            $ref: '#/components/schemas/TextContent'
+        reason:
+          type: string
+          description: Why the server sent a fallback block in place of the block.
+      required:
+        - id
+        - type
+        - content
+        - reason
+      additionalProperties: false
+      description: |-
+        Text the server sends in place of a block whose data isn't suitable
+        for the client's version, such as a kind of data block the version
+        doesn't have.
     GuardrailTriggeredDataBlock:
       type: object
       properties:
@@ -600,81 +647,35 @@ components:
         - fallbackContent
       additionalProperties: false
       description: The sources the message is based on.
-    TextBlock:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: textBlock
-        content:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextContent'
-      required:
-        - id
-        - type
-        - content
-      additionalProperties: false
-      description: Text, in a user or assistant message.
-    DataBlock:
+    DataBlock-2026-12-01:
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'
         - $ref: '#/components/schemas/OutOfScopeWarningDataBlock'
         - $ref: '#/components/schemas/SourcesSummaryDataBlock'
       description: |-
-        Structured data that a client renders as a component, in an
-        assistant message. `dataBlockType` says which kind it is.
+        The kinds of data block in version 2026-12-01: structured data that a
+        client renders as a component, in an assistant message.
+        `dataBlockType` says which kind it is.
       discriminator:
         propertyName: dataBlockType
         mapping:
           guardrailTriggered: '#/components/schemas/GuardrailTriggeredDataBlock'
           outOfScopeWarning: '#/components/schemas/OutOfScopeWarningDataBlock'
           sourcesSummary: '#/components/schemas/SourcesSummaryDataBlock'
-    FallbackBlock:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-          const: fallbackBlock
-        content:
-          minItems: 1
-          type: array
-          items:
-            $ref: '#/components/schemas/TextContent'
-        reason:
-          type: string
-          description: Why the server sent a fallback block in place of the block.
-      required:
-        - id
-        - type
-        - content
-        - reason
-      additionalProperties: false
-      description: |-
-        Text the server sends in place of a block whose data isn't suitable
-        for the client's version, such as a kind of data block the version
-        doesn't have.
     Block:
       oneOf:
         - $ref: '#/components/schemas/TextBlock'
-        - $ref: '#/components/schemas/DataBlock'
+        - $ref: '#/components/schemas/DataBlock-2026-12-01'
         - $ref: '#/components/schemas/FallbackBlock'
       description: |-
         A part of a message, of a `type`: text, structured data that a
-        client renders as a component, or text in place of a block that isn't
-        suitable for the client's version.
+        client renders as a component, or text in place of a block that
+        isn't suitable for the client's version.
       discriminator:
         propertyName: type
         mapping:
           textBlock: '#/components/schemas/TextBlock'
-          dataBlock: '#/components/schemas/DataBlock'
+          dataBlock: '#/components/schemas/DataBlock-2026-12-01'
           fallbackBlock: '#/components/schemas/FallbackBlock'
     TextInput:
       type: object
