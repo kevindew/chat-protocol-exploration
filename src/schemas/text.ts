@@ -7,10 +7,10 @@ export const TextContent = named(
   z
     .strictObject({
       type: z.literal('textContent'),
-      content: z.string(),
+      text: z.string(),
       format: z.enum(['markdown', 'plain']).meta({
         description:
-          'How to read `content`: as Markdown, or as plain text without formatting.',
+          'How to read `text`: as Markdown, or as plain text without formatting.',
       }),
     })
     .meta({

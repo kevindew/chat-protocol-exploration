@@ -41,7 +41,7 @@ export const TextComponent = named(
           content: [
             {
               type: 'textContent',
-              content: 'It depends on how you work.',
+              text: 'It depends on how you work.',
               format: 'markdown',
             },
           ],
@@ -89,8 +89,7 @@ export const SourcesComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)',
+              text: 'Sources:\n\n- [Statutory Sick Pay (SSP)](https://www.example.org/statutory-sick-pay)\n- [Taking sick leave](https://www.example.org/taking-sick-leave)',
             },
           ],
         },
@@ -133,8 +132,7 @@ export const CalloutComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.',
+              text: '**Tell your employer within 7 days.** You might not get sick pay for the days before you tell them.',
             },
           ],
         },
@@ -167,8 +165,7 @@ export const UnsupportedComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working',
+              text: 'Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working',
             },
           ],
         },
@@ -224,8 +221,7 @@ export const SingleSelectComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working',
+              text: 'Which of these describes you?\n\n- Employed\n- Self-employed\n- Not working',
             },
           ],
         },
@@ -270,8 +266,7 @@ export const MultipleSelectComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Which of these apply to you?\n\n- I have children\n- I have a disability or health condition\n- I care for someone\n- None of these',
+              text: 'Which of these apply to you?\n\n- I have children\n- I have a disability or health condition\n- I care for someone\n- None of these',
             },
           ],
         },
@@ -313,8 +308,7 @@ export const ConfirmationComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Send a summary of this conversation to your email address?\n\nSay "Send it" or "Don\'t send it".',
+              text: 'Send a summary of this conversation to your email address?\n\nSay "Send it" or "Don\'t send it".',
             },
           ],
         },
@@ -363,8 +357,7 @@ export const GuardrailTriggeredComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '**Remove personal information.** Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.',
+              text: '**Remove personal information.** Your message included a National Insurance number. Don’t share personal details such as your National Insurance number, bank details or address in this chat. Ask your question again without the number.',
             },
           ],
         },
@@ -408,8 +401,7 @@ export const AssumptionsComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Is any of this true?\n\n- My name or title has changed\n- I’m 70 or over\n- I drive a lorry or a bus',
+              text: 'Is any of this true?\n\n- My name or title has changed\n- I’m 70 or over\n- I drive a lorry or a bus',
             },
           ],
         },
@@ -465,8 +457,7 @@ export const AccordionComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '**Online**\n\nIt costs £14 and your new licence should arrive within a week.\n\n**By post**\n\nSend a D1 form with a new photo and a £17 cheque. It can take up to 3 weeks.',
+              text: '**Online**\n\nIt costs £14 and your new licence should arrive within a week.\n\n**By post**\n\nSend a D1 form with a new photo and a £17 cheque. It can take up to 3 weeks.',
             },
           ],
         },
@@ -527,8 +518,7 @@ export const GuidingQuestionComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Would you like to know more about visa applications or entry requirements?',
+              text: 'Would you like to know more about visa applications or entry requirements?',
             },
           ],
         },
@@ -580,8 +570,7 @@ export const ActionsComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '[Start now](https://www.example.org/renew-driving-licence)\n\n[Watch the help video](https://www.example.org/renew-driving-licence/video)',
+              text: '[Start now](https://www.example.org/renew-driving-licence)\n\n[Watch the help video](https://www.example.org/renew-driving-licence/video)',
             },
           ],
         },
@@ -636,8 +625,7 @@ export const WeatherComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Edinburgh: 7°C and showers, wind 31 km/h.\n\n- Sunday 13 December: cloudy, 1°C to 6°C\n- Monday 14 December: sunny, 4°C to 9°C',
+              text: 'Edinburgh: 7°C and showers, wind 31 km/h.\n\n- Sunday 13 December: cloudy, 1°C to 6°C\n- Monday 14 December: sunny, 4°C to 9°C',
             },
           ],
         },
@@ -681,8 +669,7 @@ export const BookingComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '**Call with Sam**, Tuesday 15 December, 10:00 to 10:30. Confirmed.',
+              text: '**Call with Sam**, Tuesday 15 December, 10:00 to 10:30. Confirmed.',
             },
           ],
         },
@@ -729,8 +716,7 @@ export const RefundComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Refund for order 4821, Ceramic table lamp: £64.00. Proposed.',
+              text: 'Refund for order 4821, Ceramic table lamp: £64.00. Proposed.',
             },
           ],
         },
@@ -784,8 +770,7 @@ export const ItineraryComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                '**3 days in Lisbon**\n\nDay 1, Alfama and the castle:\n\n- 09:30 Tram 28 to Graça\n- 10:30 Castelo de São Jorge',
+              text: '**3 days in Lisbon**\n\nDay 1, Alfama and the castle:\n\n- 09:30 Tram 28 to Graça\n- 10:30 Castelo de São Jorge',
             },
           ],
         },
@@ -828,7 +813,7 @@ export const TableComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content: 'Unit rates:\n\n- Fixed 12: 24.1p\n- Tracker: varies',
+              text: 'Unit rates:\n\n- Fixed 12: 24.1p\n- Tracker: varies',
             },
           ],
         },
@@ -871,8 +856,7 @@ export const BarChartComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Monthly sales in 2026 (£ thousands):\n\n- Jan: 42\n- Feb: 38',
+              text: 'Monthly sales in 2026 (£ thousands):\n\n- Jan: 42\n- Feb: 38',
             },
           ],
         },
@@ -923,8 +907,7 @@ export const MortgageCalculatorComponent = named(
             {
               type: 'textContent',
               format: 'markdown',
-              content:
-                'Borrowing £285,000 over 25 years at 4.2%, the repayment is about £1,536 a month.',
+              text: 'Borrowing £285,000 over 25 years at 4.2%, the repayment is about £1,536 a month.',
             },
           ],
         },
