@@ -54,6 +54,10 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
       A block takes one response. To change their answer, the end user says so
       in text.
     </li>
+    <li>
+      A response must fit its block: the same kind, and an option the block has.
+      Otherwise the API returns <code>422 Unprocessable Content</code>.
+    </li>
   </ul>
 
   <h2>Where responses are stored</h2>

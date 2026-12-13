@@ -96,7 +96,9 @@ are still to do. Decided:
   `data`.
 - Only blocks on the conversation's latest assistant message take a
   response, or the API returns `409 Conflict`. A block takes one
-  response, and a message is text or a response, never both.
+  response, and a message is text or a response, never both. A
+  response the block can't take, such as one of another kind or with an
+  option the block doesn't have, gets `422 Unprocessable Content`.
 - The agent gets a response as text, as if the end user had typed it.
   It makes an input component with a tool that returns straight away,
   saying the component was shown, so the invocation ends as usual and

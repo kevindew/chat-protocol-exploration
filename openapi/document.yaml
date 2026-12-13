@@ -259,7 +259,9 @@ paths:
 
         Only blocks on the conversation's latest assistant message take a
         response, and each takes one. Responding to any other block
-        returns `409`.
+        returns `409`. A response the block can't take, such as one of
+        another kind or with an option the block doesn't have, returns
+        `422`.
 
         A conversation invokes the agent for one message at a time. Adding a
         message while a stream is still in progress returns `409`.
