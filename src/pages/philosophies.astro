@@ -27,11 +27,14 @@ import Page from '../layouts/Page.astro';
 
   <h2>Naming</h2>
 
-  <h3>An API’s name tells it apart from the APIs that follow it</h3>
+  <h3>An API’s name tells it apart from other APIs</h3>
   <p class="measure">
     This is the Agentic Chat API, and its paths are under{' '}
     <code>/agentic-chat</code>. A future API that supersedes it gets a name and
-    a path prefix of its own, so the two can run side by side. Changes within
-    the API are versions of it, not new APIs.
+    a path prefix of its own, so the two can run side by side. Other APIs can
+    share the host the same way, each under its own prefix.
+  </p>
+  <p class="measure">
+    Changes within the API are versions of it, not new APIs.
   </p>
 </Page>

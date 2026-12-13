@@ -14,8 +14,8 @@ info:
   description: |
     An exploration of today's Chat API with the AG-UI protocol taken out,
     named the Agentic Chat API to tell it apart from APIs that may follow
-    it. Its paths are under `/agentic-chat`, so a successor can have its
-    own.
+    it. Its paths are under `/agentic-chat`, so a successor, or another
+    API on the same host, can have a prefix of its own.
 
     A client (such as a mobile app) calls the API on behalf of its end
     users. Each end user has **conversations**, and each conversation is an
