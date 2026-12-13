@@ -192,7 +192,7 @@ export const DataBlockEndedEvent = named(
  * A whole data block. Each version has its own, with the kinds of data
  * block it has, so this one isn't named in the document.
  */
-export const dataBlockEvent = (block: z.ZodType) =>
+export const dataBlockEvent = <T extends z.ZodType>(block: T) =>
   streamEvent(
     'dataBlockEvent',
     { block },
