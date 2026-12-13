@@ -37,9 +37,9 @@ const keyIdeas = [
   },
 ];
 
-const scope = [
+const comingNext = [
   {
-    title: 'Not here yet, but should be',
+    title: 'Needed, but not here yet',
     items: [
       'Metadata events, for the server to send the client extra information about a message.',
       'Activity events or components, to show what the agent is doing.',
@@ -52,16 +52,15 @@ const scope = [
       'Interacting with components in an assistant message.',
       'State on conversations and messages that changes after they’re sent.',
       'Reactions to user messages, as well as to assistant messages.',
+      'Messages from someone other than the end user or the assistant.',
     ],
   },
-  {
-    title: 'Won’t be added',
-    items: [
-      'Assistant messages the end user didn’t ask for.',
-      'Steering the agent by sending a message while it’s working.',
-      'Working without the server keeping state.',
-    ],
-  },
+];
+
+const wontDo = [
+  'Assistant messages the end user didn’t ask for.',
+  'Steering the agent by sending a message while it’s working.',
+  'Working without the server keeping state.',
 ];
 
 const conversations = '/agentic-chat/conversations';
@@ -83,36 +82,37 @@ const participants = [
     it awkward to use for our service, which keeps state. This is a protocol of
     our own, which borrows heavily from AG-UI.
   </p>
-  <p class="measure">
-    An app calls the API on behalf of the person using it, the end user. The end
-    user starts a conversation, sends messages and watches the assistant’s
-    messages stream back. They can come back to a conversation later, and say
-    whether a message was useful.
-  </p>
 
   <h2>Key ideas</h2>
-  <div class="card-grid">
+  <ul class="measure">
     {keyIdeas.map((idea) => (
-      <div class="card">
-        <h3>{idea.title}</h3>
-        <p>{idea.text}</p>
-      </div>
+      <li>
+        <strong>{idea.title}:</strong> {idea.text}
+      </li>
     ))}
-  </div>
+  </ul>
 
-  <h2>What’s in scope</h2>
-  <div class="card-grid">
-    {scope.map((group) => (
-      <div class="card">
-        <h3>{group.title}</h3>
-        <ul>
-          {group.items.map((item) => (
-            <li>{item}</li>
-          ))}
-        </ul>
-      </div>
+  <h2>What comes next</h2>
+  {comingNext.map((group) => (
+    <>
+      <h3>{group.title}</h3>
+      <ul class="measure">
+        {group.items.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </>
+  ))}
+
+  <h2>What it won’t do</h2>
+  <p class="measure">
+    These go against the design, so the API won’t grow to do them:
+  </p>
+  <ul class="measure">
+    {wontDo.map((item) => (
+      <li>{item}</li>
     ))}
-  </div>
+  </ul>
 
   <h2>What the API does</h2>
   <table class="table">
