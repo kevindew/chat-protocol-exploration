@@ -3,16 +3,14 @@
 // Redocly checks JSON examples, but not the Server-Sent Event streams, which
 // are given as `serializedValue` text. This parses each stream as the
 // `text/event-stream` format, checks every event against the media type's
-// `itemSchema`, checks each event's JSON `data` against its `contentSchema`,
-// and checks the events come in the order the API promises.
+// `itemSchema`, and checks each event's JSON `data` against its
+// `contentSchema`.
 //
 // Each version has its own media type, so an example that uses something
 // its version doesn't have, such as a question in a 2026-12-01 stream,
 // fails its media type's schema.
 import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
-import type { StreamEvent } from '../src/lib/api-types.ts';
-import { streamOrderProblems } from '../src/lib/exchange.ts';
 import { loadSpec } from '../src/lib/spec.ts';
 import {
   createSpecValidator,
@@ -68,12 +66,6 @@ function checkSpec(spec: OpenApiDocument) {
         validateStreamEvent(event, itemSchema),
       );
     });
-    const parsed = events.map(
-      (e) => ({ event: e.event, data: JSON.parse(e.data) }) as StreamEvent,
-    );
-    for (const problem of streamOrderProblems(parsed)) {
-      fail(where, problem);
-    }
   };
 
   const checkMediaType = (

@@ -1,6 +1,5 @@
-# The OpenAPI document, without its schemas or generated examples.
-# scripts/build-openapi.ts adds the schemas from src/schemas and the
-# examples from scripts/examples.ts, and writes openapi/chat-api.yaml.
+# The OpenAPI document, without its schemas. scripts/build-openapi.ts adds
+# the schemas from src/schemas and writes openapi/chat-api.yaml.
 # Run pnpm build:openapi after changing it.
 openapi: 3.2.0
 $self: https://chat-protocol-exploration.example/openapi.yaml
@@ -336,7 +335,14 @@ paths:
                       format: plain
                       content: How do I claim it?
               response:
-                $ref: '#/components/examples/ResponseInput'
+                summary: A response to a component
+                dataValue:
+                  response:
+                    type: componentResponse
+                    component: singleSelect
+                    componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+                    data:
+                      optionId: employed
           application/vnd.chat+json; version=2027-06-01:
             schema:
               $ref: '#/components/schemas/InteractiveMessageInput'
@@ -349,7 +355,14 @@ paths:
                       format: plain
                       content: How do I claim it?
               response:
-                $ref: '#/components/examples/ResponseInput'
+                summary: A response to a component
+                dataValue:
+                  response:
+                    type: componentResponse
+                    component: singleSelect
+                    componentId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+                    data:
+                      optionId: employed
       responses:
         '200':
           summary: The stream
@@ -535,91 +548,30 @@ components:
     DisplayMessagesPage:
       schema:
         $ref: '#/components/schemas/DisplayMessagesPage'
-      examples:
-        firstExchange:
-          $ref: '#/components/examples/MessagesPage'
-        withFeedback:
-          $ref: '#/components/examples/MessagesPageWithFeedback'
-        withFollowUp:
-          $ref: '#/components/examples/MessagesPageWithFollowUp'
-        withUnsupportedQuestion:
-          $ref: '#/components/examples/MessagesPageWithUnsupportedQuestion'
     InteractiveMessagesPage:
       schema:
         $ref: '#/components/schemas/InteractiveMessagesPage'
-      examples:
-        firstExchange:
-          $ref: '#/components/examples/MessagesPage'
-        withFeedback:
-          $ref: '#/components/examples/MessagesPageWithFeedback'
-        withFollowUp:
-          $ref: '#/components/examples/MessagesPageWithFollowUp'
-        withQuestion:
-          $ref: '#/components/examples/MessagesPageWithQuestion'
     ExtendedMessagesPage:
       schema:
         $ref: '#/components/schemas/ExtendedMessagesPage'
-      examples:
-        firstExchange:
-          $ref: '#/components/examples/MessagesPage'
-        withFeedback:
-          $ref: '#/components/examples/MessagesPageWithFeedback'
-        withFollowUp:
-          $ref: '#/components/examples/MessagesPageWithFollowUp'
-        withQuestion:
-          $ref: '#/components/examples/MessagesPageWithQuestion'
     DisplayInvokeStream:
       itemSchema:
         $ref: '#/components/schemas/DisplayStreamEvent'
-      examples:
-        followUp:
-          $ref: '#/components/examples/FollowUpStream'
-        withUnsupportedQuestion:
-          $ref: '#/components/examples/UnsupportedQuestionStream'
-        failed:
-          $ref: '#/components/examples/FailedStream'
     InteractiveInvokeStream:
       itemSchema:
         $ref: '#/components/schemas/InteractiveStreamEvent'
-      examples:
-        followUp:
-          $ref: '#/components/examples/FollowUpStream'
-        withQuestion:
-          $ref: '#/components/examples/QuestionStream'
-        response:
-          $ref: '#/components/examples/ResponseStream'
-        failed:
-          $ref: '#/components/examples/FailedStream'
     ExtendedInvokeStream:
       itemSchema:
         $ref: '#/components/schemas/ExtendedStreamEvent'
-      examples:
-        followUp:
-          $ref: '#/components/examples/FollowUpStream'
-        withQuestion:
-          $ref: '#/components/examples/QuestionStream'
-        response:
-          $ref: '#/components/examples/ResponseStream'
-        failed:
-          $ref: '#/components/examples/FailedStream'
     DisplayInvokeStreamWithConversation:
       itemSchema:
         $ref: '#/components/schemas/DisplayStreamEvent'
-      examples:
-        newConversation:
-          $ref: '#/components/examples/NewConversationStream'
     InteractiveInvokeStreamWithConversation:
       itemSchema:
         $ref: '#/components/schemas/InteractiveStreamEvent'
-      examples:
-        newConversation:
-          $ref: '#/components/examples/NewConversationStream'
     ExtendedInvokeStreamWithConversation:
       itemSchema:
         $ref: '#/components/schemas/ExtendedStreamEvent'
-      examples:
-        newConversation:
-          $ref: '#/components/examples/NewConversationStream'
   responses:
     Unauthorized:
       summary: Unauthorized
