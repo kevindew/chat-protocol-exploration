@@ -1,5 +1,6 @@
 // What messages are made of. Which blocks a message can have depends on the
-// API version: see v20261201/schemas.ts.
+// API version, so each version has its own union of them: see
+// v20261201/schemas.ts.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { TextContent } from './text.ts';
@@ -52,3 +53,13 @@ export const FallbackBlock = named(
     `,
   }),
 );
+
+/**
+ * A block in any version. Each version has its own union, with the kinds
+ * of data block it has, so this one isn't named in the document.
+ */
+export const Block = z.discriminatedUnion('type', [
+  TextBlock,
+  DataBlock,
+  FallbackBlock,
+]);

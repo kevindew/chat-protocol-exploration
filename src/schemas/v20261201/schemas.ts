@@ -1,5 +1,6 @@
 // The schemas that differ in API version 2026-12-01: what a message can be
-// made of, and the messages and pages that hold them. Each version has its
+// made of, and the messages and pages that hold them, extending the bases
+// in blocks.ts and messages.ts. Each version has its
 // own union of the kinds of data block it supports, so a later version can
 // add kinds without changing what an earlier version's clients are sent:
 // the server sends them a fallback block in place of a kind their version
@@ -12,8 +13,7 @@ import {
   OutOfScopeWarningDataBlock,
   SourcesSummaryDataBlock,
 } from '../data-blocks.ts';
-import { UserMessage } from '../messages.ts';
-import { Feedback } from '../feedback.ts';
+import { AssistantMessage, MessagesPage, UserMessage } from '../messages.ts';
 
 export const DataBlocksV20261201 = named(
   'DataBlocksV20261201',
@@ -45,49 +45,13 @@ export const BlocksV20261201 = named(
     }),
 );
 
-// Could be extended with the end user's responses to interactive
-// components, if they affect how the message is shown, and with state, for
-// a block that's stateful and doesn't get its state from a URL.
 export const AssistantMessageV20261201 = named(
   'AssistantMessageV20261201',
-  z
-    .strictObject({
-      id: z.uuid(),
-      type: z.literal('message'),
-      messageType: z.literal('assistant'),
-      receivedAt: z.iso.datetime().meta({
-        description:
-          'When the agent started the message, as `invokeStarted` says. Messages are listed in the order they were received.',
-      }),
-      firstOutputAt: z.iso.datetime().meta({
-        description: 'When the first of the message was sent to the client.',
-      }),
-      createdAt: z.iso.datetime().meta({
-        description:
-          'When the message was stored, once the invocation succeeded.',
-      }),
-      updatedAt: z.iso.datetime().meta({
-        description:
-          'When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.',
-      }),
-      blocks: z.array(BlocksV20261201).meta({
-        description: "The message, as blocks in the order they're shown.",
-      }),
-      feedback: Feedback.nullable().meta({
-        description:
-          "The end user's reaction, or `null` if they haven't reacted.",
-      }),
-      feedbackUrl: z.string().nullable().meta({
-        description:
-          'The relative path to give feedback on this message, or `null` once it has feedback.',
-      }),
-    })
-    .meta({
-      description: md`
-        A complete message from the assistant. Its blocks are fixed once the
-        invocation succeeds.
-      `,
+  AssistantMessage.extend({
+    blocks: z.array(BlocksV20261201).meta({
+      description: "The message, as blocks in the order they're shown.",
     }),
+  }).meta({ description: AssistantMessage.description }),
 );
 
 export const MessagesV20261201 = named(
@@ -102,20 +66,7 @@ export const MessagesV20261201 = named(
 
 export const MessagesPageV20261201 = named(
   'MessagesPageV20261201',
-  z
-    .strictObject({
-      messages: z.array(MessagesV20261201).max(100),
-      earlierMessagesUrl: z.string().nullable().meta({
-        description:
-          'The relative path to the page before this one, or `null` at the start of the conversation.',
-      }),
-      laterMessagesUrl: z.string().nullable().meta({
-        description:
-          'The relative path to the page after this one, or `null` at the latest message.',
-      }),
-    })
-    .meta({
-      description:
-        "Up to 100 of a conversation's messages, oldest first by `receivedAt`.",
-    }),
+  MessagesPage.extend({
+    messages: z.array(MessagesV20261201).max(100),
+  }).meta({ description: MessagesPage.description }),
 );

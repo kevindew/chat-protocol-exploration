@@ -743,6 +743,32 @@ components:
         - messagesUrl
       additionalProperties: false
       description: An end user's conversation with the chat agent.
+    Reaction:
+      type: string
+      enum:
+        - positive
+        - negative
+    CreateFeedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+      required:
+        - reaction
+      additionalProperties: false
+    Feedback:
+      type: object
+      properties:
+        reaction:
+          $ref: '#/components/schemas/Reaction'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - reaction
+        - createdAt
+      additionalProperties: false
+      description: The end user's reaction to an assistant message.
     CreateMessage:
       oneOf:
         - $ref: '#/components/schemas/TextInput'
@@ -790,32 +816,6 @@ components:
         - blocks
       additionalProperties: false
       description: A message from the end user.
-    Reaction:
-      type: string
-      enum:
-        - positive
-        - negative
-    CreateFeedback:
-      type: object
-      properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-      required:
-        - reaction
-      additionalProperties: false
-    Feedback:
-      type: object
-      properties:
-        reaction:
-          $ref: '#/components/schemas/Reaction'
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - reaction
-        - createdAt
-      additionalProperties: false
-      description: The end user's reaction to an assistant message.
     DataBlocksV20261201:
       oneOf:
         - $ref: '#/components/schemas/GuardrailTriggeredDataBlock'

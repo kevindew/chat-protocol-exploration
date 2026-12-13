@@ -1,10 +1,12 @@
-// The messages in a conversation: what the end user sends, and their
-// message read back. The assistant's message depends on the API version:
-// see v20261201/schemas.ts.
+// The messages in a conversation: what the end user sends, and the messages
+// read back. What an assistant message can hold depends on the API version,
+// so the assistant message and what holds it are bases here, which each
+// version extends: see v20261201/schemas.ts.
 import { z } from 'zod';
 import { named, md } from './registry.ts';
 import { ResponseInput, TextInput } from './message-inputs.ts';
-import { TextBlock } from './blocks.ts';
+import { Block, TextBlock } from './blocks.ts';
+import { Feedback } from './feedback.ts';
 
 // Could be expanded with other kinds of input, such as several messages at
 // once or file uploads, each a new type in the union.
@@ -42,3 +44,77 @@ export const UserMessage = named(
     })
     .meta({ description: 'A message from the end user.' }),
 );
+
+/**
+ * An assistant message in any version. Each version extends it with the
+ * blocks it has, so it isn't named in the document.
+ *
+ * Could be extended with the end user's responses to interactive
+ * components, if they affect how the message is shown, and with state, for
+ * a block that's stateful and doesn't get its state from a URL.
+ */
+export const AssistantMessage = z
+  .strictObject({
+    id: z.uuid(),
+    type: z.literal('message'),
+    messageType: z.literal('assistant'),
+    receivedAt: z.iso.datetime().meta({
+      description:
+        'When the agent started the message, as `invokeStarted` says. Messages are listed in the order they were received.',
+    }),
+    firstOutputAt: z.iso.datetime().meta({
+      description: 'When the first of the message was sent to the client.',
+    }),
+    createdAt: z.iso.datetime().meta({
+      description:
+        'When the message was stored, once the invocation succeeded.',
+    }),
+    updatedAt: z.iso.datetime().meta({
+      description:
+        'When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.',
+    }),
+    blocks: z.array(Block).meta({
+      description: "The message, as blocks in the order they're shown.",
+    }),
+    feedback: Feedback.nullable().meta({
+      description:
+        "The end user's reaction, or `null` if they haven't reacted.",
+    }),
+    feedbackUrl: z.string().nullable().meta({
+      description:
+        'The relative path to give feedback on this message, or `null` once it has feedback.',
+    }),
+  })
+  .meta({
+    description: md`
+      A complete message from the assistant. Its blocks are fixed once the
+      invocation succeeds.
+    `,
+  });
+
+/** A user or assistant message in any version, not named in the document. */
+export const Message = z.discriminatedUnion('messageType', [
+  UserMessage,
+  AssistantMessage,
+]);
+
+/**
+ * A page of messages in any version. Each version extends it with its
+ * messages, so it isn't named in the document.
+ */
+export const MessagesPage = z
+  .strictObject({
+    messages: z.array(Message).max(100),
+    earlierMessagesUrl: z.string().nullable().meta({
+      description:
+        'The relative path to the page before this one, or `null` at the start of the conversation.',
+    }),
+    laterMessagesUrl: z.string().nullable().meta({
+      description:
+        'The relative path to the page after this one, or `null` at the latest message.',
+    }),
+  })
+  .meta({
+    description:
+      "Up to 100 of a conversation's messages, oldest first by `receivedAt`.",
+  });
