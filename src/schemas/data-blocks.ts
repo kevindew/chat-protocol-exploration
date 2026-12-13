@@ -35,24 +35,23 @@ export const SourcesSummaryDataBlock = named(
   }).meta({ description: 'The sources the message is based on.' }),
 );
 
+/**
+ * An option the end user can choose in a select. Each kind of select uses
+ * or extends it, so it isn't named in the document.
+ */
+const SelectOption = z.strictObject({
+  id: z.string().min(1).meta({ description: 'Unique within the block.' }),
+  label: z.string().min(1),
+  hint: z.string().min(1).optional(),
+});
+
 export const SingleSelectDataBlock = named(
   'SingleSelectDataBlock',
   DataBlock.extend({
     dataBlockType: z.literal('singleSelect'),
     data: z.strictObject({
       prompt: z.string().min(1),
-      options: z
-        .array(
-          z.strictObject({
-            id: z
-              .string()
-              .min(1)
-              .meta({ description: 'Unique within the block.' }),
-            label: z.string().min(1),
-            hint: z.string().min(1).optional(),
-          }),
-        )
-        .min(2),
+      options: z.array(SelectOption).min(2),
     }),
   }).meta({
     description: md`
