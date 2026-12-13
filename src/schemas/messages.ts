@@ -35,10 +35,6 @@ export const UserMessage = z
       description:
         'When the message reached the API. Messages are listed in the order they were received.',
     }),
-    createdAt: z.iso.datetime().meta({
-      description:
-        'When the message was stored, once the invocation it started succeeded.',
-    }),
     blocks: z
       .array(z.discriminatedUnion('type', [TextBlock, TextResponseBlock]))
       .min(1),
@@ -61,17 +57,6 @@ export const AssistantMessage = z
     receivedAt: z.iso.datetime().meta({
       description:
         'When the agent started the message. Messages are listed in the order they were received.',
-    }),
-    firstOutputAt: z.iso.datetime().meta({
-      description: 'When the first of the message was sent to the client.',
-    }),
-    createdAt: z.iso.datetime().meta({
-      description:
-        'When the message was stored, once the invocation succeeded.',
-    }),
-    updatedAt: z.iso.datetime().meta({
-      description:
-        'When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.',
     }),
     blocks: z.array(Block).meta({
       description: "The message, as blocks in the order they're shown.",

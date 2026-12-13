@@ -1557,10 +1557,6 @@ components:
           type: string
           format: date-time
           description: When the message reached the API. Messages are listed in the order they were received.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation it started succeeded.
         blocks:
           minItems: 1
           type: array
@@ -1572,7 +1568,6 @@ components:
         - type
         - messageType
         - receivedAt
-        - createdAt
         - blocks
       additionalProperties: false
       description: A message from the end user.
@@ -1593,18 +1588,6 @@ components:
           type: string
           format: date-time
           description: When the agent started the message. Messages are listed in the order they were received.
-        firstOutputAt:
-          type: string
-          format: date-time
-          description: When the first of the message was sent to the client.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation succeeded.
-        updatedAt:
-          type: string
-          format: date-time
-          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
         blocks:
           type: array
           items:
@@ -1625,9 +1608,6 @@ components:
         - type
         - messageType
         - receivedAt
-        - firstOutputAt
-        - createdAt
-        - updatedAt
         - blocks
         - feedback
         - feedbackUrl
@@ -1868,10 +1848,6 @@ components:
           type: string
           format: date-time
           description: When the message reached the API. Messages are listed in the order they were received.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation it started succeeded.
         blocks:
           minItems: 1
           type: array
@@ -1892,7 +1868,6 @@ components:
         - type
         - messageType
         - receivedAt
-        - createdAt
         - blocks
       additionalProperties: false
       description: A message from the end user.
@@ -1913,18 +1888,6 @@ components:
           type: string
           format: date-time
           description: When the agent started the message. Messages are listed in the order they were received.
-        firstOutputAt:
-          type: string
-          format: date-time
-          description: When the first of the message was sent to the client.
-        createdAt:
-          type: string
-          format: date-time
-          description: When the message was stored, once the invocation succeeded.
-        updatedAt:
-          type: string
-          format: date-time
-          description: When the message last changed, such as when feedback was recorded. The same as `createdAt` until then.
         blocks:
           type: array
           items:
@@ -1945,9 +1908,6 @@ components:
         - type
         - messageType
         - receivedAt
-        - firstOutputAt
-        - createdAt
-        - updatedAt
         - blocks
         - feedback
         - feedbackUrl

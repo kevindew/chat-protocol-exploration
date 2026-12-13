@@ -67,29 +67,15 @@ import { conceptBreadcrumbs } from '../../site/concepts.ts';
   <p class="measure">
     Every message has a <code>type</code> of <code>message</code>, a{' '}
     <code>messageType</code> of <code>user</code> or <code>assistant</code>, and
-    these times:
+    one time, <code>receivedAt</code>: when the API received the end user’s
+    message, or when the agent started the assistant’s. Messages are in this
+    order.
   </p>
-  <ul class="measure">
-    <li>
-      <code>receivedAt</code>: when the API received the end user’s message, or
-      when the agent started the assistant’s. Messages are in this order.
-    </li>
-    <li>
-      <code>createdAt</code>: when the message was stored. Both messages of an
-      exchange are stored together, once the invocation succeeds, so this comes
-      after the assistant message started.
-    </li>
-  </ul>
-  <p class="measure">An assistant message has two more:</p>
-  <ul class="measure">
-    <li>
-      <code>firstOutputAt</code>: when the first of it was sent to the client.
-    </li>
-    <li>
-      <code>updatedAt</code>: when it last changed, such as when a response or
-      feedback was recorded on it.
-    </li>
-  </ul>
+  <p class="measure">
+    A conversation has <code>firstMessageAt</code> and{' '}
+    <code>lastMessageAt</code>, the <code>receivedAt</code> of its first and
+    latest messages. Both are <code>null</code> until it has a message.
+  </p>
 
   <h2>Returning to the latest conversation</h2>
   <p class="measure">

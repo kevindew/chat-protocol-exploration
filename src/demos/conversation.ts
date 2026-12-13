@@ -196,7 +196,6 @@ export function storedMessages(demo: Demo): Message[] {
       type: 'message',
       messageType: 'user',
       receivedAt: at(t),
-      createdAt: at(t + 6),
       blocks: [
         input.type === 'textInput'
           ? {
@@ -220,9 +219,6 @@ export function storedMessages(demo: Demo): Message[] {
       type: 'message',
       messageType: 'assistant',
       receivedAt: at(t + 1),
-      firstOutputAt: at(t + 2),
-      createdAt: at(t + 6),
-      updatedAt: at(t + 6),
       blocks: blocksFromStream(events),
       feedback: null,
       feedbackUrl: `/agentic-chat/conversations/${demo.conversationId}/messages/${assistantId}/feedback`,
