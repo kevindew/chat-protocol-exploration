@@ -60,9 +60,29 @@ Still to do, each as a block with a `type` of its own:
   a kind of data block, or is dropped, with its text version as
   `fallbackContent`.
 - **Events**: the stream still builds components. Its events become events
-  for blocks, and `componentId` becomes `blockId`. Not yet decided: their
-  names, and the names of the fields inside them, such as the started
-  event's `component` and a data block delta's `fallback`.
+  for blocks, and `componentId` becomes `blockId`. Decided: every event's
+  data has a `type`, and every event's name ends in `Event`, such as
+  `textBlockDeltaEvent`, to tell events apart from other types (a
+  whole-block event would otherwise share the name `textBlock` with the
+  block). The SSE `event` name and the data's `type` are always the same.
+  The draft list, before the suffix:
+  - invocation: `invokeStarted`, `invokeSucceeded`, `invokeFailed`
+  - text blocks: `textBlockStarted`, `textBlockDelta`, `textBlockEnded`,
+    `textBlock`
+  - data blocks: `dataBlockStarted`, `dataBlockDelta`, `dataBlockSnapshot`,
+    `dataBlockEnded`, `dataBlock`, with `dataBlockType` in the started
+    event and `fallbackContentDelta` in the delta
+  - fallback blocks: `fallbackBlockStarted`, `fallbackBlockDelta`,
+    `fallbackBlockEnded`, `fallbackBlock`, with `reason` in the started
+    event
+  - `activitySnapshot`, `activityDelta` and `metadata`, as now
+
+  Events that carry a data block, and the union of events, are versioned,
+  such as `DataBlockStartedEventV20261201`. Not yet decided: whether to
+  keep the whole-block events, whether fallback blocks stream, whether to
+  keep `dataBlockSnapshot`, and whether activity and metadata move to
+  `activityType` and `metadataType`.
+
 - The legacy components, and the concept page's section on them, go once
   nothing uses them.
 
