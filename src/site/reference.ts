@@ -269,7 +269,9 @@ export function viewOf(
     });
     if (variants.length > 0) return { kind: 'oneOf', variants };
   }
-  if (schema.properties) {
+  // An empty object, such as a data block's `data` with nothing in it, has
+  // nothing to drill into.
+  if (schema.properties && Object.keys(schema.properties).length > 0) {
     return {
       kind: 'object',
       fields: Object.entries(schema.properties).map(([name, property]) => {
