@@ -32,7 +32,7 @@ Then open <http://localhost:4321>.
 ## Versions
 
 The API is versioned by date, in the media type:
-`application/vnd.chat+json; version=2026-12-01` for JSON and
+`application/vnd.agentic-chat+json; version=2026-12-01` for JSON and
 `text/event-stream; version=2026-12-01` for streams, in `Accept` and
 `Content-Type`. Plain `application/json` is the default version,
 `2026-12-01`, which changes in place while the design is changing.

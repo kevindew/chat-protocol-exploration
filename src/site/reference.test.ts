@@ -53,7 +53,10 @@ describe('referenceFor', () => {
     expect(headers).toEqual(
       expect.arrayContaining([
         ['Accept', `text/event-stream; version=${version}`],
-        ['Content-Type', `application/vnd.chat+json; version=${version}`],
+        [
+          'Content-Type',
+          `application/vnd.agentic-chat+json; version=${version}`,
+        ],
       ]),
     );
   });

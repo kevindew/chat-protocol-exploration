@@ -39,7 +39,7 @@ info:
     version it was built for in `Accept`, and sends a body in that version
     with `Content-Type`:
 
-    - `application/vnd.chat+json; version=2026-12-01` for JSON
+    - `application/vnd.agentic-chat+json; version=2026-12-01` for JSON
     - `text/event-stream; version=2026-12-01` for a stream
 
     Without a version, as with plain `application/json`, the API uses the
@@ -119,9 +119,9 @@ paths:
             Location:
               $ref: '#/components/headers/ConversationLocation'
           content:
-            application/vnd.chat+json; version=2026-12-01:
+            application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/NewConversation'
-            application/vnd.chat+json; version=2027-03-01:
+            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/NewConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -193,9 +193,9 @@ paths:
             Vary:
               $ref: '#/components/headers/VaryAccept'
           content:
-            application/vnd.chat+json; version=2026-12-01:
+            application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/Conversation'
-            application/vnd.chat+json; version=2027-03-01:
+            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/Conversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -234,9 +234,9 @@ paths:
             Vary:
               $ref: '#/components/headers/VaryAccept'
           content:
-            application/vnd.chat+json; version=2026-12-01:
+            application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/MessagesPageV20261201'
-            application/vnd.chat+json; version=2027-03-01:
+            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/MessagesPageV20270301'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -274,13 +274,13 @@ paths:
       requestBody:
         required: true
         content:
-          application/vnd.chat+json; version=2026-12-01:
+          application/vnd.agentic-chat+json; version=2026-12-01:
             schema:
               $ref: '#/components/schemas/CreateMessageV20261201'
             examples:
               followUp:
                 $ref: '#/components/examples/TextInput'
-          application/vnd.chat+json; version=2027-03-01:
+          application/vnd.agentic-chat+json; version=2027-03-01:
             schema:
               $ref: '#/components/schemas/CreateMessageV20270301'
             examples:
@@ -371,9 +371,9 @@ paths:
       requestBody:
         required: true
         content:
-          application/vnd.chat+json; version=2026-12-01:
+          application/vnd.agentic-chat+json; version=2026-12-01:
             $ref: '#/components/mediaTypes/CreateFeedback'
-          application/vnd.chat+json; version=2027-03-01:
+          application/vnd.agentic-chat+json; version=2027-03-01:
             $ref: '#/components/mediaTypes/CreateFeedback'
       responses:
         '201':
@@ -381,9 +381,9 @@ paths:
           description: The reaction was recorded.
           headers: {}
           content:
-            application/vnd.chat+json; version=2026-12-01:
+            application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/Feedback'
-            application/vnd.chat+json; version=2027-03-01:
+            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/Feedback'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -2124,7 +2124,7 @@ components:
       summary: Unsupported media type
       description: |
         The request body isn't `application/json`, or
-        `application/vnd.chat+json` with a version the API supports.
+        `application/vnd.agentic-chat+json` with a version the API supports.
       content:
         application/json:
           schema:

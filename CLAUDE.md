@@ -79,7 +79,7 @@ precedent before inventing something new.
 ### Versions
 
 The API is versioned by date, in the media type
-(`application/vnd.chat+json; version=…`, `text/event-stream; version=…`),
+(`application/vnd.agentic-chat+json; version=…`, `text/event-stream; version=…`),
 because clients live in an app that end users don't always update.
 
 - Versions are declared in `x-api-versions`. While the design is changing,
