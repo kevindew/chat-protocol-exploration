@@ -39,10 +39,8 @@ on each push to `main`. The site is served under
 
 ## Versions
 
-The API is versioned by date, in the media type:
-`application/vnd.agentic-chat+json; version=2026-12-01` for JSON and
-`text/event-stream; version=2026-12-01` for streams, in `Accept` and
-`Content-Type`. Plain `application/json` is the default version,
+The API is versioned by date, in the `api-version` header, such as
+`api-version: 2026-12-01`. Without it, the API uses the default version,
 `2026-12-01`, which changes in place while the design is changing.
 `2027-03-01` is speculative, exploring what may come next.
 
@@ -76,6 +74,12 @@ Scalar renders OpenAPI 3.2 `itemSchema` streams and their `serializedValue`
 examples, but doesn't yet follow `$ref`s to `components.mediaTypes`. The site
 gives Scalar the document with those references inlined
 (`/openapi/reference.yaml`); `/openapi.yaml` is the document as written.
+
+OpenAPI can't tie a body to a header, so a body that differs between
+versions is `anyOf` each version's schema, marked with `x-versions`. No
+tool reads `x-versions`: Scalar and Redocly show the body as any of the
+versions' schemas. The site's reference and `pnpm check:examples` use it to
+pick each version's schema.
 
 Zod turns the schemas into JSON Schema, but some of what it writes isn't
 what an OpenAPI document wants. `scripts/build-openapi.ts` adds OpenAPI's

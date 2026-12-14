@@ -13,8 +13,8 @@ const spec = loadSpec();
 const versions = apiVersions(spec).map((v) => v.version);
 const version = versions[0]!;
 
-const operation = (id: string): OperationView =>
-  referenceFor(spec, version)
+const operation = (id: string, inVersion = version): OperationView =>
+  referenceFor(spec, inVersion)
     .flatMap((tag) => tag.operations)
     .find((op) => op.id === id)!;
 
@@ -44,21 +44,26 @@ describe('referenceFor', () => {
     expect(feedback.operations.map((op) => op.id)).toEqual(['giveFeedback']);
   });
 
-  it("gives the version's media types as headers", () => {
-    const headers = operation('addMessage').headers.map((h) => [
-      h.name,
-      h.type.map((p) => p.text).join(''),
-    ]);
+  it.each(versions)('gives the version header as %s', (version) => {
+    const { headers, curl } = operation('addMessage', version);
+    const header = headers.find((h) => h.name === 'api-version')!;
 
-    expect(headers).toEqual(
-      expect.arrayContaining([
-        ['Accept', `text/event-stream; version=${version}`],
-        [
-          'Content-Type',
-          `application/vnd.agentic-chat+json; version=${version}`,
-        ],
-      ]),
+    expect(header.type.map((p) => p.text).join('')).toBe(`"${version}"`);
+    expect(curl).toContain(`--header "api-version: ${version}"`);
+  });
+
+  it("gives the request body's schema in the version", () => {
+    const body = (inVersion: string) =>
+      operation('addMessage', inVersion).requestBody!.view;
+
+    // Text is the only kind of input in 2026-12-01, so it has no variants.
+    expect(fieldsOf(body('2026-12-01')).map((f) => f.name)).toContain(
+      'content',
     );
+    expect(variantsOf(body('2027-03-01')).map((v) => v.label)).toEqual([
+      'textInput',
+      'responseInput',
+    ]);
   });
 
   it('gives path and query parameters, but not headers, as parameters', () => {
@@ -119,7 +124,7 @@ describe('referenceFor', () => {
     const { curl } = operation('addMessage');
 
     expect(curl).toContain('curl --request POST "$API_URL/agentic-chat/');
-    expect(curl).toContain(`--header "Accept: text/event-stream; version=`);
+    expect(curl).toContain('--header "Accept: text/event-stream"');
     expect(curl).toContain('--no-buffer');
     expect(curl).toContain(
       `--data '{"type":"textInput","content":"How do I claim it?"}'`,

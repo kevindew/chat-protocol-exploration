@@ -1,11 +1,7 @@
 ---
 import SequenceDiagram from '../components/SequenceDiagram.astro';
 import Page from '../layouts/Page.astro';
-import {
-  JSON_MEDIA_TYPE,
-  STREAM_MEDIA_TYPE,
-  withVersion,
-} from '../lib/media-types.ts';
+import { API_VERSION_HEADER } from '../lib/api-version.ts';
 import { operations, theDefaultVersion, versions } from '../site/spec-data.ts';
 import { sitePath } from '../site/paths.ts';
 
@@ -262,25 +258,18 @@ const participants = [
 
   <h2 id="versions">Versions</h2>
   <p class="measure">
-    The API is versioned by date, in the media type. A client asks for the
-    version it was built for, and keeps getting that version for as long as it’s
-    supported.
+    The API is versioned by date. A client asks for the version it was built
+    for, and keeps getting that version for as long as it’s supported.
   </p>
   <p class="measure">
-    A client asks for a version in the <code>Accept</code> header, and says
-    which version a request body is in with <code>Content-Type</code>:
+    A client sends the version in the <code>{API_VERSION_HEADER}</code> header,
+    on every request. Request and response bodies are in that version:
   </p>
-  <pre><code
-    set:text={[
-      `Accept: ${withVersion(STREAM_MEDIA_TYPE, theDefaultVersion)}`,
-      `Content-Type: ${withVersion(JSON_MEDIA_TYPE, theDefaultVersion)}`,
-    ].join('\n')}
-  /></pre>
+  <pre><code set:text={`${API_VERSION_HEADER}: ${theDefaultVersion}`} /></pre>
   <p class="measure">
-    Without a version, as with plain <code>application/json</code>, the API uses
-    the default version, <code>{theDefaultVersion}</code>. A version the API
-    doesn’t support returns <code>406 Not Acceptable</code>, or{' '}
-    <code>415 Unsupported Media Type</code> for a request body.
+    Without the header, the API uses the default version,{' '}
+    <code>{theDefaultVersion}</code>. A version the API doesn’t support returns{' '}
+    <code>422 Unprocessable Content</code>.
   </p>
   <table class="table">
     <thead>

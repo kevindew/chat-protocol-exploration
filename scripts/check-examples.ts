@@ -6,9 +6,10 @@
 // `itemSchema`, and checks each event's JSON `data` against its
 // `contentSchema`.
 //
-// Each version has its own media type, so an example that uses something
-// its version doesn't have, such as a question in a 2026-12-01 stream,
-// fails its media type's schema.
+// Where a body differs between versions, each example is checked against
+// the schema of every version it's for: those in its `x-versions`, or all
+// of them. So an example that uses something its version doesn't have,
+// such as a response in 2026-12-01, fails.
 import type { ErrorObject } from 'ajv';
 import { parseEventStream } from '../src/lib/event-stream.ts';
 import { loadSpec } from '../src/lib/spec.ts';
@@ -16,13 +17,24 @@ import {
   createSpecValidator,
   describeErrors,
 } from '../src/lib/spec-validator.ts';
-import { lookup, type OpenApiDocument } from '../src/lib/versions.ts';
+import {
+  apiVersions,
+  isForVersion,
+  lookup,
+  schemaForVersion,
+  type OpenApiDocument,
+} from '../src/lib/versions.ts';
 
 type Ref = { $ref: string };
-type Example = { dataValue?: unknown; serializedValue?: string };
+type Schema = Partial<Ref> & { anyOf?: Schema[] };
+type Example = {
+  dataValue?: unknown;
+  serializedValue?: string;
+  'x-versions'?: string[];
+};
 type MediaType = {
-  schema?: Ref | object;
-  itemSchema?: Ref;
+  schema?: Schema;
+  itemSchema?: Schema;
   examples?: Record<string, Example | Ref>;
 };
 type Response = { content?: Record<string, MediaType | Ref> };
@@ -37,6 +49,7 @@ const isRef = (node: unknown): node is Ref =>
 
 function checkSpec(spec: OpenApiDocument) {
   const { validate, validateStreamEvent } = createSpecValidator(spec);
+  const versions = apiVersions(spec).map((v) => v.version);
   const problems: string[] = [];
   let checked = 0;
 
@@ -68,33 +81,58 @@ function checkSpec(spec: OpenApiDocument) {
     });
   };
 
+  /**
+   * The pointers of the schemas an example is checked against, one for each
+   * version it's for, without repeats where versions share a schema.
+   */
+  const schemaPointers = (schema: Schema, pointer: string, example: Example) =>
+    new Set(
+      versions
+        .filter((version) => isForVersion(example, version))
+        .map((version) => {
+          const forVersion = schemaForVersion(schema, version);
+          return forVersion === schema && !isRef(schema)
+            ? pointer
+            : forVersion.$ref!.slice(1);
+        }),
+    );
+
   const checkMediaType = (
     where: string,
     mediaTypeOrRef: MediaType | Ref,
     pointer: string,
   ) => {
     const mediaType = resolve(mediaTypeOrRef);
+    const at = isRef(mediaTypeOrRef) ? mediaTypeOrRef.$ref.slice(1) : pointer;
     for (const [name, exampleOrRef] of Object.entries(
       mediaType.examples ?? {},
     )) {
       const example = resolve(exampleOrRef);
-      const at = `${where} example "${name}"`;
+      const exampleAt = `${where} example "${name}"`;
       if (mediaType.itemSchema) {
         if (typeof example.serializedValue !== 'string') {
-          fail(at, 'a stream example needs a serializedValue');
-        } else {
-          checkEventStream(
-            at,
-            example.serializedValue,
-            mediaType.itemSchema.$ref.slice(1),
-          );
+          fail(exampleAt, 'a stream example needs a serializedValue');
+          continue;
+        }
+        for (const itemSchema of schemaPointers(
+          mediaType.itemSchema,
+          `${at}/itemSchema`,
+          example,
+        )) {
+          checkEventStream(exampleAt, example.serializedValue, itemSchema);
         }
       } else if (mediaType.schema) {
-        checked += 1;
-        const schemaPointer = isRef(mediaType.schema)
-          ? mediaType.schema.$ref.slice(1)
-          : `${pointer}/schema`;
-        report(at, validate(schemaPointer, example.dataValue));
+        for (const schema of schemaPointers(
+          mediaType.schema,
+          `${at}/schema`,
+          example,
+        )) {
+          checked += 1;
+          report(
+            `${exampleAt} against ${schema}`,
+            validate(schema, example.dataValue),
+          );
+        }
       }
     }
   };

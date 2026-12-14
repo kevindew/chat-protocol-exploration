@@ -78,9 +78,8 @@ precedent before inventing something new.
 
 ### Versions
 
-The API is versioned by date, in the media type
-(`application/vnd.agentic-chat+json; version=…`, `text/event-stream; version=…`),
-because clients live in an app that end users don't always update.
+The API is versioned by date, in the `api-version` header, because
+clients live in an app that end users don't always update.
 
 - Versions are declared in `x-api-versions`. While the design is changing,
   `2026-12-01`, the default, changes in place. `2027-03-01` is
@@ -88,16 +87,16 @@ because clients live in an app that end users don't always update.
   accepting a `ResponseInput` (`src/schemas/v20270301/schemas.ts`). It
   reuses 2026-12-01's schemas for everything else. Once a version is released, never
   change what it accepts or returns: add a new version instead.
-- Every request body and successful response has a media type for each
-  version, even where they point to the same schemas, so a versioned
-  `Accept` always matches. Write a body shared by every version once, in
-  `components.mediaTypes`, and refer to it from each version's media type.
-  Every body also has a plain media type, `application/json` or
-  `text/event-stream`, pointing to the default version's body, so move
-  those when the default moves.
-  Errors are plain `application/json`, in every version.
-- Without a version, as with plain `application/json`, the API uses the
-  default version, which only moves when a version is retired.
+- Every operation takes the `ApiVersion` header parameter. Add a new
+  version to its `enum`, and move its `default` when the default moves.
+- Every body has one media type, `application/json` or `text/event-stream`.
+  Where a body differs between versions, its schema (or `itemSchema`) is
+  `anyOf` each version's schema, each marked with the versions it's for in
+  `x-versions`, written once in `components.mediaTypes`. Use `anyOf`, not
+  `oneOf`, as the versions overlap. Mark an example that's only valid in
+  some versions with `x-versions` too.
+- Without the header, the API uses the default version, which only moves
+  when a version is retired.
 - A new kind of data block goes in `src/schemas/data-blocks.ts`, extending
   `DataBlock`, and in the union of each version that has it, such as
   `DataBlocksV20261201`. The version's stream events take their kinds from

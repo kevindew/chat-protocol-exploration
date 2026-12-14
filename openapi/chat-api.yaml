@@ -35,24 +35,24 @@ info:
 
     ## Versions
 
-    The API is versioned by date, in the media type. A client asks for the
-    version it was built for in `Accept`, and sends a body in that version
-    with `Content-Type`:
+    The API is versioned by date. A client sends the version it was built
+    for in the `api-version` header, on every request:
 
-    - `application/vnd.agentic-chat+json; version=2026-12-01` for JSON
-    - `text/event-stream; version=2026-12-01` for a stream
+    ```
+    api-version: 2026-12-01
+    ```
 
-    Without a version, as with plain `application/json`, the API uses the
-    default version, `2026-12-01`. `2027-03-01` is speculative: it explores
-    what may come next, may change at any time and may never be released.
+    Request and response bodies are in that version. Without the header,
+    the API uses the default version, `2026-12-01`. `2027-03-01` is
+    speculative: it explores what may come next, may change at any time and
+    may never be released.
 
-    Every request body and successful response has a media type for each
-    version, even where the body is the same in every version, so a client
-    that asks for a version gets a body in it. Every body can also be plain
-    `application/json` or `text/event-stream`, in the default version.
-    Errors are the same in every
-    version, and some are sent before the version is known, so every error
-    is plain `application/json`.
+    OpenAPI can't tie a body to a header, so where a body differs between
+    versions its schema is `anyOf` each version's schema, and each
+    alternative says which versions it's for in `x-versions`. The
+    alternatives overlap, as a later version mostly adds to an earlier one,
+    so a body can match more than one: only the version says which applies.
+    Errors are the same in every version.
   license:
     name: MIT
     identifier: MIT
@@ -113,6 +113,7 @@ paths:
         Conversations that never get a message expire.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
+        - $ref: '#/components/parameters/ApiVersion'
       responses:
         '201':
           summary: The conversation
@@ -123,14 +124,12 @@ paths:
           content:
             application/json:
               $ref: '#/components/mediaTypes/NewConversation'
-            application/vnd.agentic-chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/NewConversation'
-            application/vnd.agentic-chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/NewConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '406':
           $ref: '#/components/responses/NotAcceptable'
+        '422':
+          $ref: '#/components/responses/InvalidParameters'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -148,10 +147,11 @@ paths:
         This is a fixed path, so it takes precedence over
         `/agentic-chat/conversations/{conversationId}`.
 
-        Clients send the same `Accept` header when they follow the redirect, as
-        with any request: the version is never part of a URL.
+        Clients send the same `api-version` header when they follow the
+        redirect, as with any request: the version is never part of a URL.
       parameters:
         - $ref: '#/components/parameters/EndUserId'
+        - $ref: '#/components/parameters/ApiVersion'
       responses:
         '303':
           summary: See the latest conversation
@@ -184,6 +184,7 @@ paths:
   /agentic-chat/conversations/{conversationId}:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/ConversationId'
     get:
       operationId: getConversation
@@ -195,13 +196,9 @@ paths:
           description: The conversation, without its messages.
           headers:
             Vary:
-              $ref: '#/components/headers/VaryAccept'
+              $ref: '#/components/headers/VaryApiVersion'
           content:
             application/json:
-              $ref: '#/components/mediaTypes/Conversation'
-            application/vnd.agentic-chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/Conversation'
-            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/Conversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -218,6 +215,7 @@ paths:
   /agentic-chat/conversations/{conversationId}/messages:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/ConversationId'
     get:
       operationId: listMessages
@@ -238,14 +236,10 @@ paths:
           description: A page of messages, oldest first.
           headers:
             Vary:
-              $ref: '#/components/headers/VaryAccept'
+              $ref: '#/components/headers/VaryApiVersion'
           content:
             application/json:
-              $ref: '#/components/mediaTypes/MessagesPageV20261201'
-            application/vnd.agentic-chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/MessagesPageV20261201'
-            application/vnd.agentic-chat+json; version=2027-03-01:
-              $ref: '#/components/mediaTypes/MessagesPageV20270301'
+              $ref: '#/components/mediaTypes/MessagesPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -283,39 +277,7 @@ paths:
         required: true
         content:
           application/json:
-            $ref: '#/components/mediaTypes/CreateMessageV20261201'
-          application/vnd.agentic-chat+json; version=2026-12-01:
-            $ref: '#/components/mediaTypes/CreateMessageV20261201'
-          application/vnd.agentic-chat+json; version=2027-03-01:
-            schema:
-              $ref: '#/components/schemas/CreateMessageV20270301'
-            examples:
-              followUp:
-                $ref: '#/components/examples/TextInput'
-              singleSelectResponse:
-                summary: A response to a single select
-                dataValue:
-                  type: responseInput
-                  responseInputType: singleSelect
-                  blockId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
-                  data:
-                    optionId: employed
-              multipleSelectResponse:
-                summary: A response to a multiple select
-                dataValue:
-                  type: responseInput
-                  responseInputType: multipleSelect
-                  blockId: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
-                  data:
-                    optionIds: [universalCredit, childBenefit]
-              confirmationResponse:
-                summary: A response to a confirmation
-                dataValue:
-                  type: responseInput
-                  responseInputType: confirmation
-                  blockId: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
-                  data:
-                    confirmed: true
+            $ref: '#/components/mediaTypes/CreateMessage'
       responses:
         '200':
           summary: The stream
@@ -323,11 +285,7 @@ paths:
           headers: {}
           content:
             text/event-stream:
-              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
-            text/event-stream; version=2026-12-01:
-              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
-            text/event-stream; version=2027-03-01:
-              $ref: '#/components/mediaTypes/InvokeStreamV20270301'
+              $ref: '#/components/mediaTypes/InvokeStream'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -364,6 +322,7 @@ paths:
   /agentic-chat/conversations/{conversationId}/messages/{messageId}/feedback:
     parameters:
       - $ref: '#/components/parameters/EndUserId'
+      - $ref: '#/components/parameters/ApiVersion'
       - $ref: '#/components/parameters/ConversationId'
       - $ref: '#/components/parameters/MessageId'
     post:
@@ -381,10 +340,6 @@ paths:
         content:
           application/json:
             $ref: '#/components/mediaTypes/CreateFeedback'
-          application/vnd.agentic-chat+json; version=2026-12-01:
-            $ref: '#/components/mediaTypes/CreateFeedback'
-          application/vnd.agentic-chat+json; version=2027-03-01:
-            $ref: '#/components/mediaTypes/CreateFeedback'
       responses:
         '201':
           summary: Feedback recorded
@@ -392,10 +347,6 @@ paths:
           headers: {}
           content:
             application/json:
-              $ref: '#/components/mediaTypes/Feedback'
-            application/vnd.agentic-chat+json; version=2026-12-01:
-              $ref: '#/components/mediaTypes/Feedback'
-            application/vnd.agentic-chat+json; version=2027-03-01:
               $ref: '#/components/mediaTypes/Feedback'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -448,6 +399,19 @@ components:
         type: string
         format: uuid
       example: 5b6e1d2c-9f4a-4c7b-8e3d-2a1f0c9b7e56
+    ApiVersion:
+      in: header
+      name: api-version
+      required: false
+      description: |
+        The version of the API the client was built for. Request and
+        response bodies are in this version. Without it, the API uses the
+        default version.
+      schema:
+        type: string
+        enum: ['2026-12-01', '2027-03-01']
+        default: '2026-12-01'
+      example: '2026-12-01'
     ConversationId:
       in: path
       name: conversationId
@@ -485,31 +449,67 @@ components:
       schema:
         type: string
       example: /agentic-chat/conversations/3f1c9a7e-2b4d-4e8a-9c61-5d7f0b2a8e14
-    VaryAccept:
-      description: The response depends on the version in the `Accept` header, so caches must key on it.
+    VaryApiVersion:
+      description: The response depends on the `api-version` header, so caches must key on it.
       required: true
       schema:
         type: string
-        const: Accept
+        const: api-version
+  # A body that differs between versions is anyOf each version's schema,
+  # with the versions each is for in x-versions. An example with
+  # x-versions is only valid in those versions.
   mediaTypes:
-    CreateMessageV20261201:
+    CreateMessage:
       schema:
-        $ref: '#/components/schemas/CreateMessageV20261201'
+        anyOf:
+          - $ref: '#/components/schemas/CreateMessageV20261201'
+            x-versions: ['2026-12-01']
+          - $ref: '#/components/schemas/CreateMessageV20270301'
+            x-versions: ['2027-03-01']
       examples:
         followUp:
           $ref: '#/components/examples/TextInput'
-    MessagesPageV20261201:
+        singleSelectResponse:
+          summary: A response to a single select
+          x-versions: ['2027-03-01']
+          dataValue:
+            type: responseInput
+            responseInputType: singleSelect
+            blockId: 7f2b9d41-3a6c-4e8b-9d05-6c1e8a4f2b73
+            data:
+              optionId: employed
+        multipleSelectResponse:
+          summary: A response to a multiple select
+          x-versions: ['2027-03-01']
+          dataValue:
+            type: responseInput
+            responseInputType: multipleSelect
+            blockId: 2a9f5c83-6e1b-4d07-8c4a-3b7e9d1f6a52
+            data:
+              optionIds: [universalCredit, childBenefit]
+        confirmationResponse:
+          summary: A response to a confirmation
+          x-versions: ['2027-03-01']
+          dataValue:
+            type: responseInput
+            responseInputType: confirmation
+            blockId: 5d1c8b36-9f4e-4a2b-b7d3-0e6a2c9f8b41
+            data:
+              confirmed: true
+    MessagesPage:
       schema:
-        $ref: '#/components/schemas/MessagesPageV20261201'
-    MessagesPageV20270301:
-      schema:
-        $ref: '#/components/schemas/MessagesPageV20270301'
-    InvokeStreamV20261201:
+        anyOf:
+          - $ref: '#/components/schemas/MessagesPageV20261201'
+            x-versions: ['2026-12-01']
+          - $ref: '#/components/schemas/MessagesPageV20270301'
+            x-versions: ['2027-03-01']
+    InvokeStream:
       itemSchema:
-        $ref: '#/components/schemas/StreamEventV20261201'
-    InvokeStreamV20270301:
-      itemSchema:
-        $ref: '#/components/schemas/StreamEventV20270301'
+        anyOf:
+          - $ref: '#/components/schemas/StreamEventV20261201'
+            x-versions: ['2026-12-01']
+          - $ref: '#/components/schemas/StreamEventV20270301'
+            x-versions: ['2027-03-01']
     NewConversation:
       schema:
         $ref: '#/components/schemas/Conversation'
@@ -2140,9 +2140,7 @@ components:
                 message: Unauthorized
     UnsupportedMediaType:
       summary: Unsupported media type
-      description: |
-        The request body isn't `application/json`, or
-        `application/vnd.agentic-chat+json` with a version the API supports.
+      description: The request body isn't `application/json`.
       content:
         application/json:
           schema:
@@ -2152,15 +2150,11 @@ components:
               summary: Not JSON
               dataValue:
                 error: Unsupported Media Type
-            unsupportedVersion:
-              summary: A version that isn't supported
-              dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
     InvalidBody:
       summary: Invalid request
       description: |
-        The body failed validation. A body that isn't valid JSON gets an
-        error without `details`.
+        The body, a header or a parameter failed validation. A body that
+        isn't valid JSON gets an error without `details`.
       content:
         application/json:
           schema:
@@ -2181,6 +2175,8 @@ components:
               summary: A body that isn't JSON
               dataValue:
                 error: Invalid or malformed JSON was provided
+            unsupportedVersion:
+              $ref: '#/components/examples/UnsupportedVersion'
     InvalidParameters:
       summary: Invalid parameters
       description: A header or parameter failed validation.
@@ -2198,6 +2194,8 @@ components:
                   fieldErrors:
                     end-user-id:
                       - end-user-id must be a valid UUID
+            unsupportedVersion:
+              $ref: '#/components/examples/UnsupportedVersion'
     ConversationNotFound:
       summary: Conversation not found
       description: The conversation doesn't exist for this end user, or has expired.
@@ -2234,23 +2232,25 @@ components:
                 error: Internal Server Error
     NotAcceptable:
       summary: Not acceptable
-      description: |
-        The `Accept` header asks for a version the API doesn't support, or for a
-        different version from the request body's `Content-Type`.
+      description: The `Accept` header doesn't allow the response's media type.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            unsupportedVersion:
-              summary: A version that isn't supported
+            notAcceptable:
               dataValue:
-                error: "Version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
-            differentVersions:
-              summary: Versions that differ
-              dataValue:
-                error: Accept and Content-Type must ask for the same version
+                error: Not Acceptable
   examples:
+    UnsupportedVersion:
+      summary: A version that isn't supported
+      dataValue:
+        error: Unprocessable Content
+        details:
+          formErrors: []
+          fieldErrors:
+            api-version:
+              - "api-version 2025-01-01 isn't supported. Supported versions: 2026-12-01, 2027-03-01"
     EmptyConversation:
       summary: A new conversation
       dataValue:

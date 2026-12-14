@@ -1,14 +1,15 @@
 // Lays out the API reference for a version from the OpenAPI document: each
-// request, grouped by tag, with the headers and media types of the version,
-// its request body and its responses. Bodies are given as views a page can
+// request, grouped by tag, with its headers, its request body and its
+// responses in that version. Bodies are given as views a page can
 // drill into, field by field, so the reference covers every object a
 // request uses without listing them separately.
+import { API_VERSION_HEADER } from '../lib/api-version.ts';
 import {
-  JSON_MEDIA_TYPE,
-  STREAM_MEDIA_TYPE,
-  withVersion,
-} from '../lib/media-types.ts';
-import { lookup, type OpenApiDocument } from '../lib/versions.ts';
+  isForVersion,
+  lookup,
+  schemaForVersion,
+  type OpenApiDocument,
+} from '../lib/versions.ts';
 
 export type Schema = {
   $ref?: string;
@@ -22,6 +23,7 @@ export type Schema = {
   properties?: Record<string, Schema>;
   required?: string[];
   oneOf?: Schema[];
+  anyOf?: Schema[];
   contentSchema?: Schema;
   discriminator?: { mapping?: Record<string, string> };
   additionalProperties?: unknown;
@@ -121,7 +123,10 @@ type Parameter = {
 type MediaTypeObject = {
   schema?: Schema;
   itemSchema?: Schema;
-  examples?: Record<string, { dataValue?: unknown; $ref?: string }>;
+  examples?: Record<
+    string,
+    { dataValue?: unknown; $ref?: string; 'x-versions'?: string[] }
+  >;
 };
 type Response = {
   summary?: string;
@@ -302,27 +307,20 @@ export function viewOf(
   return { kind: 'none' };
 }
 
-/**
- * The media type an operation uses for a version: the version's own, or
- * one without a version, as API Gateway's errors are.
- */
-function contentFor<T>(
-  content: Record<string, T> | undefined,
-  version: string,
-): [string, T] | undefined {
-  const entries = Object.entries(content ?? {});
-  return (
-    entries.find(([type]) => type.endsWith(`; version=${version}`)) ??
-    entries.find(([type]) => !type.includes('version='))
-  );
-}
+/** A body has one media type, whatever the version. */
+const contentOf = <T>(content: Record<string, T> | undefined) =>
+  Object.entries(content ?? {})[0];
 
 function bodyOf(
   spec: OpenApiDocument,
+  version: string,
   mediaType: string,
   object: MediaTypeObject,
 ): Body {
-  const schema = object.itemSchema ?? object.schema ?? {};
+  const schema = schemaForVersion(
+    object.itemSchema ?? object.schema ?? {},
+    version,
+  );
   const target = schema.$ref ? (lookup(spec, schema.$ref) as Schema) : schema;
   return {
     mediaType,
@@ -341,11 +339,22 @@ const headerOf = (spec: OpenApiDocument, parameter: Parameter): Header => ({
   description: parameter.description,
 });
 
-/** The first example of a request body, as its JSON. */
-function exampleOf(spec: OpenApiDocument, object: MediaTypeObject) {
-  const first = Object.values(object.examples ?? {})[0];
-  if (!first) return undefined;
-  return resolver(spec)(first).dataValue;
+/** A parameter as it's sent in a version: the version header as that version. */
+const inVersion = (parameter: Parameter, version: string): Parameter =>
+  parameter.name === API_VERSION_HEADER
+    ? { ...parameter, schema: { const: version }, example: version }
+    : parameter;
+
+/** The first example of a request body in a version, as its JSON. */
+function exampleOf(
+  spec: OpenApiDocument,
+  version: string,
+  object: MediaTypeObject,
+) {
+  const resolve = resolver(spec);
+  return Object.values(object.examples ?? {})
+    .map((example) => resolve(example))
+    .find((example) => isForVersion(example, version))?.dataValue;
 }
 
 const shellQuote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;
@@ -398,17 +407,16 @@ function operationView(
   const parameters = [
     ...(pathItem.parameters ?? []),
     ...(operation.parameters ?? []),
-  ].map((p) => resolve<Parameter>(p));
+  ].map((p) => inVersion(resolve<Parameter>(p), version));
 
-  // A media type can be shared between versions, by a reference.
-  const requestContent = contentFor(operation.requestBody?.content, version);
+  const requestContent = contentOf(operation.requestBody?.content);
   const request =
     requestContent &&
     ([requestContent[0], resolve<MediaTypeObject>(requestContent[1])] as const);
   const responses = Object.entries(operation.responses).map(
     ([status, responseOrRef]): ResponseView => {
       const response = resolve<Response>(responseOrRef);
-      const content = contentFor(response.content, version);
+      const content = contentOf(response.content);
       return {
         status,
         summary: response.summary,
@@ -423,7 +431,12 @@ function operationView(
           };
         }),
         body: content
-          ? bodyOf(spec, content[0], resolve<MediaTypeObject>(content[1]))
+          ? bodyOf(
+              spec,
+              version,
+              content[0],
+              resolve<MediaTypeObject>(content[1]),
+            )
           : undefined,
       };
     },
@@ -440,9 +453,9 @@ function operationView(
       ? [
           {
             name: 'Accept',
-            required: true,
+            required: false,
             type: [{ text: accept, code: true }],
-            description: `The version of the response, \`${version}\`.`,
+            description: 'The media type of the response.',
           },
         ]
       : []),
@@ -452,7 +465,7 @@ function operationView(
             name: 'Content-Type',
             required: true,
             type: [{ text: request[0], code: true }],
-            description: `The version of the request body, \`${version}\`.`,
+            description: 'The media type of the request body.',
           },
         ]
       : []),
@@ -469,7 +482,9 @@ function operationView(
       .filter((p) => p.in === 'path' || p.in === 'query')
       .map((p) => headerOf(spec, p)),
     headers,
-    requestBody: request ? bodyOf(spec, request[0], request[1]) : undefined,
+    requestBody: request
+      ? bodyOf(spec, version, request[0], request[1])
+      : undefined,
     responses,
     curl: curlFor({
       method: method.toUpperCase(),
@@ -478,7 +493,7 @@ function operationView(
       accept,
       contentType: request?.[0],
       stream,
-      example: request ? exampleOf(spec, request[1]) : undefined,
+      example: request ? exampleOf(spec, version, request[1]) : undefined,
     }),
   };
 }
@@ -541,9 +556,3 @@ export function authenticationOf(spec: OpenApiDocument): Authentication {
     })),
   };
 }
-
-/** The media types of a version, for the page to name. */
-export const mediaTypesFor = (version: string) => ({
-  json: withVersion(JSON_MEDIA_TYPE, version),
-  stream: withVersion(STREAM_MEDIA_TYPE, version),
-});

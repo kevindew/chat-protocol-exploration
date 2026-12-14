@@ -2,7 +2,8 @@
 import { REFERENCE_TITLE } from '../site/spec-data.ts';
 import { sitePath } from '../site/paths.ts';
 
-// One document describes every version, each in its own media type.
+// One document describes every version, with a body that differs between
+// versions as anyOf each version's schema.
 const sources = [
   { title: REFERENCE_TITLE, url: sitePath('/openapi/reference.yaml') },
 ];

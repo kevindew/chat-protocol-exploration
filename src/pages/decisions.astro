@@ -107,9 +107,27 @@ import { sitePath } from '../site/paths.ts';
       there’ll be a spread of versions in use.
     </li>
     <li>
-      A client asks for a version in the <code>Accept</code> and{' '}
-      <code>Content-Type</code> headers. This fits OpenAPI, and the API still
-      works without them, using the default version.
+      A client asks for a version in the <code>api-version</code> header, on
+      every request. Without it, the API uses the default version.
+    </li>
+    <li>
+      We first put the version in the media type, as a parameter of{' '}
+      <code>Accept</code> and <code>Content-Type</code>, which fits OpenAPI
+      best. But <code>text/event-stream</code> doesn’t define a{' '}
+      <code>version</code> parameter, so a stream’s media type would be
+      non-standard, and tools and proxies may drop or reject it.
+    </li>
+    <li>
+      OpenAPI can’t tie a body to a header, so where a body differs between
+      versions, the document gives each version’s schema in an{' '}
+      <code>anyOf</code>, marked with the versions it’s for in{' '}
+      <code>x-versions</code>. Generic tools show the body as any of them; this
+      site’s reference picks the version’s.
+    </li>
+    <li>
+      It’s <code>anyOf</code>, not <code>oneOf</code>, because the versions
+      overlap: a text message is valid in every version, so it would match more
+      than one alternative and fail <code>oneOf</code>.
     </li>
     <li>The version is only ever in the headers, never in the data.</li>
     <li>Aim to support 2 or 3 versions at a time. More would be confusing.</li>

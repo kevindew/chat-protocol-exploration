@@ -10,11 +10,7 @@ import {
   type StreamEvent,
 } from '../../demos/conversation.ts';
 import { demos } from '../../demos/demos.ts';
-import {
-  JSON_MEDIA_TYPE,
-  STREAM_MEDIA_TYPE,
-  withVersion,
-} from '../../lib/media-types.ts';
+import { API_VERSION_HEADER } from '../../lib/api-version.ts';
 import { sitePath } from '../../site/paths.ts';
 
 const messagesPath = (demo: Demo) =>
@@ -92,8 +88,9 @@ const interactive = (demo: Demo) =>
                   class="request"
                   set:text={[
                     `POST ${messagesPath(demo)}`,
-                    `Content-Type: ${withVersion(JSON_MEDIA_TYPE, version)}`,
-                    `Accept: ${withVersion(STREAM_MEDIA_TYPE, version)}`,
+                    `${API_VERSION_HEADER}: ${version}`,
+                    'Content-Type: application/json',
+                    'Accept: text/event-stream',
                     '',
                     json(exchange.input),
                   ].join('\n')}
@@ -133,7 +130,7 @@ const interactive = (demo: Demo) =>
               class="request"
               set:text={[
                 `GET ${messagesPath(demo)}`,
-                `Accept: ${withVersion(JSON_MEDIA_TYPE, version)}`,
+                `${API_VERSION_HEADER}: ${version}`,
               ].join('\n')}
             />
             <pre
