@@ -1,5 +1,6 @@
 ---
 import '../styles/site.css';
+import { sitePath } from '../site/paths.ts';
 
 type Props = {
   title: string;
@@ -13,11 +14,11 @@ type Props = {
 const { title, section, wide = false, breadcrumbs = [] } = Astro.props;
 
 const navigation = [
-  { key: 'overview', href: '/', text: 'Overview' },
-  { key: 'components', href: '/components/', text: 'Components' },
-  { key: 'reference', href: '/reference/', text: 'API reference' },
-  { key: 'scalar', href: '/scalar/', text: 'Scalar API docs' },
-  { key: 'decisions', href: '/decisions/', text: 'Decisions' },
+  { key: 'overview', href: sitePath('/'), text: 'Overview' },
+  { key: 'components', href: sitePath('/components/'), text: 'Components' },
+  { key: 'reference', href: sitePath('/reference/'), text: 'API reference' },
+  { key: 'scalar', href: sitePath('/scalar/'), text: 'Scalar API docs' },
+  { key: 'decisions', href: sitePath('/decisions/'), text: 'Decisions' },
 ];
 ---
 
@@ -40,7 +41,7 @@ const navigation = [
     </a>
     <header class="header">
       <div class="width-container header__inner">
-        <a class="header__name" href="/">
+        <a class="header__name" href={sitePath('/')}>
           Agentic Chat API
         </a>
         <nav class="header__nav" aria-label="Site">
@@ -85,7 +86,7 @@ const navigation = [
       <footer class="footer">
         <div class="width-container">
           An exploration of today’s Chat API without AG-UI, described in{' '}
-          <a href="/openapi.yaml">OpenAPI 3.2</a>.
+          <a href={sitePath('/openapi.yaml')}>OpenAPI 3.2</a>.
         </div>
       </footer>
     )}

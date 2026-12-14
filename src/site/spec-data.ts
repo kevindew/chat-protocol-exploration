@@ -3,6 +3,7 @@
 import { marked } from 'marked';
 import { loadSpec } from '../lib/spec.ts';
 import { apiVersions, defaultVersion } from '../lib/versions.ts';
+import { sitePath } from './paths.ts';
 
 type RawOperation = {
   operationId: string;
@@ -55,7 +56,7 @@ export function operations(): Operation[] {
         path,
         summary: operation.summary,
         tags,
-        referenceHref: `/reference/#${operation.operationId}`,
+        referenceHref: sitePath(`/reference/#${operation.operationId}`),
       };
     }),
   );

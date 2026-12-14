@@ -10,6 +10,7 @@ import {
   theDefaultVersion,
   versions,
 } from '../../site/spec-data.ts';
+import { sitePath } from '../../site/paths.ts';
 
 // /reference/ shows the default version, and /reference/{version}/ each one.
 export const getStaticPaths = () => [
@@ -36,7 +37,7 @@ const auth = authenticationOf(spec);
       <select class="select" id="version" data-version-select>
         {versions.map((v) => (
           <option
-            value={`/reference/${v.version}/`}
+            value={sitePath(`/reference/${v.version}/`)}
             selected={v.version === version}
           >
             {v.version} ({v.status})

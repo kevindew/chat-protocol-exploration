@@ -7,6 +7,7 @@ import {
   withVersion,
 } from '../lib/media-types.ts';
 import { operations, theDefaultVersion, versions } from '../site/spec-data.ts';
+import { sitePath } from '../site/paths.ts';
 
 const STATUS_TAGS = {
   current: 'tag--green',
@@ -313,19 +314,19 @@ const participants = [
   <h2>Explore the API</h2>
   <ul class="measure">
     <li>
-      <a href="/components/">Components</a>: each kind of data block in a
-      conversation, with the requests and streams that build it.
+      <a href={sitePath('/components/')}>Components</a>: each kind of data block
+      in a conversation, with the requests and streams that build it.
     </li>
     <li>
-      <a href="/reference/">API reference</a>: each request a version accepts,
-      its headers, and what it returns, field by field.
+      <a href={sitePath('/reference/')}>API reference</a>: each request a
+      version accepts, its headers, and what it returns, field by field.
     </li>
     <li>
-      <a href="/scalar/">Scalar API docs</a>: the whole document, rendered by
-      Scalar.
+      <a href={sitePath('/scalar/')}>Scalar API docs</a>: the whole document,
+      rendered by Scalar.
     </li>
     <li>
-      <a href="/openapi.yaml" download>
+      <a href={sitePath('/openapi.yaml')} download>
         The OpenAPI document
       </a>{' '}
       is where everything on this site comes from.

@@ -1,11 +1,12 @@
 ---
 import Page from '../layouts/Page.astro';
+import { sitePath } from '../site/paths.ts';
 ---
 
 <Page
   title="Decisions"
   section="decisions"
-  breadcrumbs={[{ text: 'Home', href: '/' }]}
+  breadcrumbs={[{ text: 'Home', href: sitePath('/') }]}
 >
   <h1>Decisions</h1>
   <p class="lede">
