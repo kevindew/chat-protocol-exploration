@@ -15,7 +15,7 @@ Agentic Chat API, with its paths under `/agentic-chat`. It holds:
 - a site, built with Astro, for presenting the API to colleagues: a home
   page with the key ideas and scope, a demo of each component, an API
   reference generated from the document for each version, Scalar's
-  rendering of the document, and the philosophies behind the design
+  rendering of the document, and the decisions behind the design
 - `NOTES.md`: changes decided but not made yet, open questions, and what
   was taken out to make the API quicker to change. Read it before changing
   the API, and keep it up to date

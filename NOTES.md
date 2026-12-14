@@ -14,8 +14,8 @@ to make the API quicker to change. Update this as the work happens.
   follow on their own.
 - The home page (`src/pages/index.astro`) and the components page are
   partly prose. Check them when a change renames something they mention.
-- `src/pages/philosophies.astro` records the principles the design follows.
-  Check a change against them, and add to them when one is agreed.
+- `src/pages/decisions.astro` records the decisions behind the design.
+  Check a change against them, and add to them when one is made.
 - `pnpm check` checks it all.
 
 ## Decided, not done

@@ -1,0 +1,195 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page
+  title="Decisions"
+  section="decisions"
+  breadcrumbs={[{ text: 'Home', href: '/' }]}
+>
+  <h1>Decisions</h1>
+  <p class="lede">
+    What we decided while designing the API, and why, to keep it consistent as
+    it changes.
+  </p>
+
+  <h2>Replacing AG-UI</h2>
+  <ul class="measure">
+    <li>
+      We were fighting AG-UI more than using it:
+      <ul>
+        <li>
+          It’s close to how the agent works inside, and we want the API to hide
+          that.
+        </li>
+        <li>
+          It’s stateless, but our service keeps state, and clients expect to
+          reload conversations from the server.
+        </li>
+      </ul>
+    </li>
+    <li>Our use of it was becoming less and less consistent with it.</li>
+    <li>We expected it to be hard to give clients versions on top of it.</li>
+  </ul>
+
+  <h2>API design</h2>
+  <ul class="measure">
+    <li>
+      Every path has the prefix <code>/agentic-chat</code>, so a new API can sit
+      beside this one under a prefix of its own. Changes within this API are
+      versions of it, not new APIs.
+    </li>
+    <li>
+      Paths have no <code>/v1</code>, as the version is in the headers of each
+      request.
+    </li>
+    <li>The server creates every id, as the current API does.</li>
+    <li>
+      The overall shape of the API should stay very consistent between versions,
+      with changes mostly to components and their input. Versions make
+      everything harder.
+    </li>
+    <li>
+      As in a typical AI chatbot, posting a message returns the assistant’s
+      message as a stream of Server-Sent Events in the HTTP response.
+    </li>
+    <li>
+      Creating a conversation doesn’t take a message. Two streaming endpoints
+      would be complex, and a simple request that creates an id is less complex
+      than the client providing one.
+    </li>
+    <li>
+      We considered dropping the start and end events of a streamed block, but
+      kept them. They tell a client when a block is complete, so it can close a
+      loop and act on it.
+    </li>
+  </ul>
+
+  <h2>JSON objects</h2>
+  <ul class="measure">
+    <li>
+      Every object has a <code>type</code>.
+    </li>
+    <li>
+      Stream events’ types end in <code>Event</code>, such as{' '}
+      <code>invokeStartedEvent</code>.
+    </li>
+    <li>
+      An object can have one subtype, in a field named after its type, such as a
+      message’s <code>messageType</code>. Needing a second subtype is a sign the
+      type is too broad.
+    </li>
+    <li>
+      Design for extension, so new features don’t need big changes to the API’s
+      structure.
+    </li>
+  </ul>
+
+  <h2>Schemas</h2>
+  <ul class="measure">
+    <li>
+      A schema’s name has a version suffix, such as{' '}
+      <code>MessagesPageV20261201</code>, only when versions differ. The suffix
+      is the earliest version the variant appeared in. No data refers to a
+      version, so adding a suffix later is no big deal.
+    </li>
+    <li>
+      Where we can, an unversioned base schema sets the core structure, and each
+      version’s schema extends it.
+    </li>
+  </ul>
+
+  <h2>Versioning</h2>
+  <ul class="measure">
+    <li>
+      Client apps won’t update quickly, and end users won’t be forced to, so
+      there’ll be a spread of versions in use.
+    </li>
+    <li>
+      A client asks for a version in the <code>Accept</code> and{' '}
+      <code>Content-Type</code> headers. This fits OpenAPI, and the API still
+      works without them, using the default version.
+    </li>
+    <li>The version is only ever in the headers, never in the data.</li>
+    <li>Aim to support 2 or 3 versions at a time. More would be confusing.</li>
+    <li>
+      Anything in the API can change between versions if it needs to, but
+      changes should focus on inputs and outputs. Prefer changes that are
+      backwards compatible, such as adding a field.
+    </li>
+    <li>
+      A new version inherits everything from the version before and overrides
+      what changes, rather than every part opting in to each version.
+    </li>
+    <li>
+      The agent knows the client’s version, and only makes tool calls for
+      components that version has.
+    </li>
+    <li>
+      Fallbacks are ready for when versions don’t match: every data block has
+      fallback text, and older clients get fallback blocks.
+    </li>
+  </ul>
+
+  <h2>Messages</h2>
+  <ul class="measure">
+    <li>
+      Messages store what’s needed to show them: what the end user and assistant
+      see, not a log of everything they did. They’re not meant to rebuild the
+      agent’s memory.
+    </li>
+    <li>
+      Blocks are a flexible way to show components, including ones the end user
+      answers.
+    </li>
+    <li>
+      We expect to add a way to update a message’s state, so a component the end
+      user has interacted with can change, if designs need it.
+    </li>
+    <li>
+      Input components only take answers on the latest message. After that,
+      they’re shown in a fixed state.
+    </li>
+    <li>
+      Text is an array of text content, so it can carry extra information later,
+      such as citations.
+    </li>
+    <li>
+      Messages could come from other parties, such as the system, if needed.
+    </li>
+  </ul>
+
+  <h2>Input components</h2>
+  <ul class="measure">
+    <li>
+      The agent makes one with a tool call whose result is “shown to user”, or
+      similar, so the agent isn’t left waiting.
+    </li>
+    <li>
+      A response reaches the agent as text. This leaves the end user free to
+      ignore the component and reply in text instead.
+    </li>
+    <li>
+      A user message that responds to a component refers to it by the block’s
+      id, so a client can show it differently.
+    </li>
+    <li>There’s scope to take input as JSON rather than text.</li>
+  </ul>
+
+  <h2>Future directions</h2>
+  <ul class="measure">
+    <li>
+      <strong>Interrupts:</strong> explore how a tool call’s id can be passed
+      back to the client, so the end user’s answer can be returned as the tool’s
+      result.
+    </li>
+    <li>
+      <strong>Proactive messages:</strong> these would need a new, if similar,
+      API, with a stream that stays open for the whole session to receive
+      messages.
+    </li>
+    <li>
+      <strong>Steering messages:</strong> these could be part of that API.
+    </li>
+  </ul>
+</Page>

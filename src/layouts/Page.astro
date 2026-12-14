@@ -4,7 +4,7 @@ import '../styles/site.css';
 type Props = {
   title: string;
   /** The section of the site the page is in, for the navigation. */
-  section?: 'overview' | 'components' | 'reference' | 'philosophies';
+  section?: 'overview' | 'components' | 'reference' | 'decisions';
   wide?: boolean;
   /** The pages above this one, from the home page down. */
   breadcrumbs?: { text: string; href: string }[];
@@ -17,7 +17,7 @@ const navigation = [
   { key: 'components', href: '/components/', text: 'Components' },
   { key: 'reference', href: '/reference/', text: 'API reference' },
   { key: 'scalar', href: '/scalar/', text: 'Scalar API docs' },
-  { key: 'philosophies', href: '/philosophies/', text: 'Philosophies' },
+  { key: 'decisions', href: '/decisions/', text: 'Decisions' },
 ];
 ---
 
