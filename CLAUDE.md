@@ -88,8 +88,11 @@ because clients live in an app that end users don't always update.
   accepting a `ResponseInput` (`src/schemas/v20270301/schemas.ts`). It
   reuses 2026-12-01's schemas for everything else. Once a version is released, never
   change what it accepts or returns: add a new version instead.
-- Each version has its own media types on every operation whose body
-  depends on the version, even where they point to the same schemas.
+- Every request body and successful response has a media type for each
+  version, even where they point to the same schemas, so a versioned
+  `Accept` always matches. Write a body shared by every version once, in
+  `components.mediaTypes`, and refer to it from each version's media type.
+  Errors are plain `application/json`, in every version.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.
 - A new kind of data block goes in `src/schemas/data-blocks.ts`, extending

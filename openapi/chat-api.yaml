@@ -45,6 +45,12 @@ info:
     Without a version, as with plain `application/json`, the API uses the
     default version, `2026-12-01`. `2027-03-01` is speculative: it explores
     what may come next, may change at any time and may never be released.
+
+    Every request body and successful response has a media type for each
+    version, even where the body is the same in every version, so a client
+    that asks for a version gets a body in it. Errors are the same in every
+    version, and some are sent before the version is known, so every error
+    is plain `application/json`.
   license:
     name: MIT
     identifier: MIT
@@ -113,12 +119,10 @@ paths:
             Location:
               $ref: '#/components/headers/ConversationLocation'
           content:
-            application/vnd.chat+json:
-              schema:
-                $ref: '#/components/schemas/Conversation'
-              examples:
-                empty:
-                  $ref: '#/components/examples/EmptyConversation'
+            application/vnd.chat+json; version=2026-12-01:
+              $ref: '#/components/mediaTypes/NewConversation'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/NewConversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '406':
@@ -158,7 +162,7 @@ paths:
           description: The end user has no conversations with messages, or they have all expired.
           headers: {}
           content:
-            application/vnd.chat+json:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -189,12 +193,10 @@ paths:
             Vary:
               $ref: '#/components/headers/VaryAccept'
           content:
-            application/vnd.chat+json:
-              schema:
-                $ref: '#/components/schemas/Conversation'
-              examples:
-                withMessages:
-                  $ref: '#/components/examples/Conversation'
+            application/vnd.chat+json; version=2026-12-01:
+              $ref: '#/components/mediaTypes/Conversation'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/Conversation'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -331,7 +333,7 @@ paths:
             response is for doesn't take one.
           headers: {}
           content:
-            application/vnd.chat+json:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -369,32 +371,20 @@ paths:
       requestBody:
         required: true
         content:
-          application/vnd.chat+json:
-            schema:
-              $ref: '#/components/schemas/CreateFeedback'
-            examples:
-              positive:
-                summary: Useful
-                dataValue:
-                  reaction: positive
-              negative:
-                summary: Not useful
-                dataValue:
-                  reaction: negative
+          application/vnd.chat+json; version=2026-12-01:
+            $ref: '#/components/mediaTypes/CreateFeedback'
+          application/vnd.chat+json; version=2027-03-01:
+            $ref: '#/components/mediaTypes/CreateFeedback'
       responses:
         '201':
           summary: Feedback recorded
           description: The reaction was recorded.
           headers: {}
           content:
-            application/vnd.chat+json:
-              schema:
-                $ref: '#/components/schemas/Feedback'
-              examples:
-                recorded:
-                  dataValue:
-                    reaction: positive
-                    createdAt: '2026-12-12T10:16:40.531Z'
+            application/vnd.chat+json; version=2026-12-01:
+              $ref: '#/components/mediaTypes/Feedback'
+            application/vnd.chat+json; version=2027-03-01:
+              $ref: '#/components/mediaTypes/Feedback'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -404,7 +394,7 @@ paths:
             has expired, or is a user message.
           headers: {}
           content:
-            application/vnd.chat+json:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -418,7 +408,7 @@ paths:
           description: The message already has a reaction.
           headers: {}
           content:
-            application/vnd.chat+json:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
@@ -502,6 +492,38 @@ components:
     InvokeStreamV20270301:
       itemSchema:
         $ref: '#/components/schemas/StreamEventV20270301'
+    NewConversation:
+      schema:
+        $ref: '#/components/schemas/Conversation'
+      examples:
+        empty:
+          $ref: '#/components/examples/EmptyConversation'
+    Conversation:
+      schema:
+        $ref: '#/components/schemas/Conversation'
+      examples:
+        withMessages:
+          $ref: '#/components/examples/Conversation'
+    CreateFeedback:
+      schema:
+        $ref: '#/components/schemas/CreateFeedback'
+      examples:
+        positive:
+          summary: Useful
+          dataValue:
+            reaction: positive
+        negative:
+          summary: Not useful
+          dataValue:
+            reaction: negative
+    Feedback:
+      schema:
+        $ref: '#/components/schemas/Feedback'
+      examples:
+        recorded:
+          dataValue:
+            reaction: positive
+            createdAt: '2026-12-12T10:16:40.531Z'
   schemas:
     TextContent:
       type: object
@@ -2104,7 +2126,7 @@ components:
         The request body isn't `application/json`, or
         `application/vnd.chat+json` with a version the API supports.
       content:
-        application/vnd.chat+json:
+        application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
@@ -2122,7 +2144,7 @@ components:
         The body failed validation. A body that isn't valid JSON gets an
         error without `details`.
       content:
-        application/vnd.chat+json:
+        application/json:
           schema:
             anyOf:
               - $ref: '#/components/schemas/ValidationError'
@@ -2145,7 +2167,7 @@ components:
       summary: Invalid parameters
       description: A header or parameter failed validation.
       content:
-        application/vnd.chat+json:
+        application/json:
           schema:
             $ref: '#/components/schemas/ValidationError'
           examples:
@@ -2163,7 +2185,7 @@ components:
       description: The conversation doesn't exist for this end user, or has expired.
       headers: {}
       content:
-        application/vnd.chat+json:
+        application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
@@ -2198,7 +2220,7 @@ components:
         The `Accept` header asks for a version the API doesn't support, or for a
         different version from the request body's `Content-Type`.
       content:
-        application/vnd.chat+json:
+        application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
