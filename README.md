@@ -27,7 +27,15 @@ pnpm install
 pnpm start
 ```
 
-Then open <http://localhost:4321>.
+Then open <http://localhost:4321/chat-protocol-exploration/>.
+
+## Publishing
+
+GitHub Actions runs `pnpm check` on each push and pull request, and
+publishes the site to [GitHub Pages](https://kevindew.github.io/chat-protocol-exploration/)
+on each push to `main`. The site is served under
+`/chat-protocol-exploration`, Astro's `base`, so links within it go through
+`sitePath` in `src/site/paths.ts`.
 
 ## Versions
 
