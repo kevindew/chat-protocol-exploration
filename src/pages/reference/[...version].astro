@@ -134,7 +134,7 @@ const auth = authenticationOf(spec);
             {op.requestBody && (
               <>
                 <h4>Request body</h4>
-                <BodyView body={op.requestBody} />
+                <BodyView body={op.requestBody} operationId={op.id} />
               </>
             )}
 
@@ -150,7 +150,9 @@ const auth = authenticationOf(spec);
                 {response.headers.length > 0 && (
                   <HeaderTable headers={response.headers} />
                 )}
-                {response.body && <BodyView body={response.body} />}
+                {response.body && (
+                  <BodyView body={response.body} operationId={op.id} />
+                )}
               </details>
             ))}
           </div>

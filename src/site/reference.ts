@@ -24,6 +24,7 @@ export type Schema = {
   required?: string[];
   oneOf?: Schema[];
   anyOf?: Schema[];
+  'x-versions'?: string[];
   contentSchema?: Schema;
   discriminator?: { mapping?: Record<string, string> };
   additionalProperties?: unknown;
@@ -75,6 +76,8 @@ export type Body = {
   name?: string;
   description?: string;
   view: SchemaView;
+  /** The versions where the body has a different schema. */
+  otherVersions: string[];
 };
 
 export type ResponseView = {
@@ -317,10 +320,14 @@ function bodyOf(
   mediaType: string,
   object: MediaTypeObject,
 ): Body {
-  const schema = schemaForVersion(
-    object.itemSchema ?? object.schema ?? {},
-    version,
-  );
+  const everyVersion = object.itemSchema ?? object.schema ?? {};
+  const schema = schemaForVersion(everyVersion, version);
+  const otherVersions =
+    schema === everyVersion
+      ? []
+      : (everyVersion.anyOf ?? [])
+          .filter((alternative) => alternative !== schema)
+          .flatMap((alternative) => alternative['x-versions'] ?? []);
   const target = schema.$ref ? (lookup(spec, schema.$ref) as Schema) : schema;
   return {
     mediaType,
@@ -328,6 +335,7 @@ function bodyOf(
     name: schema.$ref ? displayName(spec, schema.$ref) : undefined,
     description: target.description,
     view: viewOf(spec, schema),
+    otherVersions,
   };
 }
 

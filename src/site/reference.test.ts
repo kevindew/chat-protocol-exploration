@@ -66,6 +66,14 @@ describe('referenceFor', () => {
     ]);
   });
 
+  it('gives the other versions where a body differs', () => {
+    const otherVersionsOf = (id: string) =>
+      operation(id, '2027-03-01').requestBody!.otherVersions;
+
+    expect(otherVersionsOf('addMessage')).toEqual(['2026-12-01']);
+    expect(otherVersionsOf('giveFeedback')).toEqual([]);
+  });
+
   it('gives path and query parameters, but not headers, as parameters', () => {
     const parameters = operation('listMessages').parameters.map((p) => [
       p.name,

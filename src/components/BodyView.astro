@@ -1,19 +1,34 @@
 ---
 // A request or response body: its media type, what it is and what it's
-// made of.
+// made of, and the versions where it's different.
 import type { Body } from '../site/reference.ts';
+import { sitePath } from '../site/paths.ts';
 import { markdown } from '../site/spec-data.ts';
 import SchemaView from './SchemaView.astro';
 
-type Props = { body: Body };
+type Props = { body: Body; operationId: string };
 
-const { body } = Astro.props;
+const { body, operationId } = Astro.props;
 ---
 
 <p>
   <code>{body.mediaType}</code>
   {body.name && <span class="secondary"> {body.name}</span>}
 </p>
+{body.otherVersions.length > 0 && (
+  <p class="secondary">
+    Different in{' '}
+    {body.otherVersions.map((version, i) => (
+      <>
+        {i > 0 && ', '}
+        <a href={sitePath(`/reference/${version}/#${operationId}`)}>
+          {version}
+        </a>
+      </>
+    ))}
+    .
+  </p>
+)}
 {body.description && <div set:html={markdown(body.description)} />}
 {body.stream && body.view.kind === 'oneOf' && <p>Each event is one of:</p>}
 <SchemaView view={body.view} />
