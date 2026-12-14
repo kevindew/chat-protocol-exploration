@@ -33,12 +33,11 @@ const versionsIn = (content: Content) =>
     return version ? [version] : [];
   });
 
-const streams = (operation: Operation) =>
-  Object.values(operation.responses).some((response) =>
-    Object.keys(contentOf(response)).some((type) =>
-      type.startsWith('text/event-stream'),
-    ),
-  );
+/** A media type without its version, such as `text/event-stream`. */
+const plain = (type: string) =>
+  type.startsWith('text/event-stream')
+    ? 'text/event-stream'
+    : 'application/json';
 
 /** The bodies an operation takes and gives when it succeeds. */
 const bodiesOf = (operation: Operation) => [
@@ -57,16 +56,14 @@ describe('the OpenAPI document', () => {
       }
     });
 
-    it.skipIf(streams(operation))(
-      'takes and gives plain JSON in the default version',
-      () => {
-        for (const content of bodiesOf(operation)) {
-          expect(content['application/json']).toEqual(
-            content[`application/vnd.agentic-chat+json; version=${theDefault}`],
-          );
-        }
-      },
-    );
+    it('takes and gives plain media types in the default version', () => {
+      for (const content of bodiesOf(operation)) {
+        const [type, body] = Object.entries(content).find(([type]) =>
+          type.endsWith(`; version=${theDefault}`),
+        )!;
+        expect(content[plain(type)]).toEqual(body);
+      }
+    });
 
     it('gives every error as plain JSON', () => {
       for (const [status, response] of Object.entries(operation.responses)) {

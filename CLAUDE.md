@@ -92,8 +92,9 @@ because clients live in an app that end users don't always update.
   version, even where they point to the same schemas, so a versioned
   `Accept` always matches. Write a body shared by every version once, in
   `components.mediaTypes`, and refer to it from each version's media type.
-  Requests that don't stream also have plain `application/json`, pointing
-  to the default version's body, so move those when the default moves.
+  Every body also has a plain media type, `application/json` or
+  `text/event-stream`, pointing to the default version's body, so move
+  those when the default moves.
   Errors are plain `application/json`, in every version.
 - Without a version, as with plain `application/json`, the API uses the
   default version, which only moves when a version is retired.

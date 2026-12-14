@@ -44,8 +44,8 @@ info:
 
     Every request body and successful response has a media type for each
     version, even where the body is the same in every version, so a client
-    that asks for a version gets a body in it. Requests that don't stream
-    also take and give plain `application/json`, in the default version.
+    that asks for a version gets a body in it. Every body can also be plain
+    `application/json` or `text/event-stream`, in the default version.
     Errors are the same in every
     version, and some are sent before the version is known, so every error
     is plain `application/json`.
@@ -278,12 +278,10 @@ paths:
       requestBody:
         required: true
         content:
+          application/json:
+            $ref: '#/components/mediaTypes/CreateMessageV20261201'
           application/vnd.agentic-chat+json; version=2026-12-01:
-            schema:
-              $ref: '#/components/schemas/CreateMessageV20261201'
-            examples:
-              followUp:
-                $ref: '#/components/examples/TextInput'
+            $ref: '#/components/mediaTypes/CreateMessageV20261201'
           application/vnd.agentic-chat+json; version=2027-03-01:
             schema:
               $ref: '#/components/schemas/CreateMessageV20270301'
@@ -320,6 +318,8 @@ paths:
           description: The assistant's message, as a stream of events.
           headers: {}
           content:
+            text/event-stream:
+              $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2026-12-01:
               $ref: '#/components/mediaTypes/InvokeStreamV20261201'
             text/event-stream; version=2027-03-01:
@@ -488,6 +488,12 @@ components:
         type: string
         const: Accept
   mediaTypes:
+    CreateMessageV20261201:
+      schema:
+        $ref: '#/components/schemas/CreateMessageV20261201'
+      examples:
+        followUp:
+          $ref: '#/components/examples/TextInput'
     MessagesPageV20261201:
       schema:
         $ref: '#/components/schemas/MessagesPageV20261201'
