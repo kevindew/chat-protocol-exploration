@@ -48,7 +48,9 @@ info:
 
     Every request body and successful response has a media type for each
     version, even where the body is the same in every version, so a client
-    that asks for a version gets a body in it. Errors are the same in every
+    that asks for a version gets a body in it. Requests that don't stream
+    also take and give plain `application/json`, in the default version.
+    Errors are the same in every
     version, and some are sent before the version is known, so every error
     is plain `application/json`.
   license:
@@ -119,6 +121,8 @@ paths:
             Location:
               $ref: '#/components/headers/ConversationLocation'
           content:
+            application/json:
+              $ref: '#/components/mediaTypes/NewConversation'
             application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/NewConversation'
             application/vnd.agentic-chat+json; version=2027-03-01:
@@ -193,6 +197,8 @@ paths:
             Vary:
               $ref: '#/components/headers/VaryAccept'
           content:
+            application/json:
+              $ref: '#/components/mediaTypes/Conversation'
             application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/Conversation'
             application/vnd.agentic-chat+json; version=2027-03-01:
@@ -234,6 +240,8 @@ paths:
             Vary:
               $ref: '#/components/headers/VaryAccept'
           content:
+            application/json:
+              $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/MessagesPageV20261201'
             application/vnd.agentic-chat+json; version=2027-03-01:
@@ -371,6 +379,8 @@ paths:
       requestBody:
         required: true
         content:
+          application/json:
+            $ref: '#/components/mediaTypes/CreateFeedback'
           application/vnd.agentic-chat+json; version=2026-12-01:
             $ref: '#/components/mediaTypes/CreateFeedback'
           application/vnd.agentic-chat+json; version=2027-03-01:
@@ -381,6 +391,8 @@ paths:
           description: The reaction was recorded.
           headers: {}
           content:
+            application/json:
+              $ref: '#/components/mediaTypes/Feedback'
             application/vnd.agentic-chat+json; version=2026-12-01:
               $ref: '#/components/mediaTypes/Feedback'
             application/vnd.agentic-chat+json; version=2027-03-01:
